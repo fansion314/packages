@@ -507,7 +507,7 @@
     "policy": "7a231e46356cf366e9daa62ed135a0691fa42dcb6b6da014b76be44ef9bd31c9",
     "snapshot": "f93aec6d7e8f4a39b6c671b80c928baf"
   },
-  "cleanup_pending": false,
+  "cleanup_pending": true,
   "keys": {
     "/keys/fansionia.asc": {
       "filename": "fansionia.asc",
@@ -2776,7 +2776,7 @@
       }
     }
   },
-  "pending": "f93aec6d7e8f4a39b6c671b80c928baf",
+  "pending": "",
   "pinned": {
     "/x86_64/denial-0.6.3-1-x86_64.pkg.tar.zst": {
       "filename": "denial-0.6.3-1-x86_64.pkg.tar.zst",
