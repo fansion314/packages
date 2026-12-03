@@ -1,13 +1,13 @@
 {
   "id": "mygo-music",
-  "version": "0.1.25",
+  "version": "0.1.26",
   "pkgrel": 1,
   "package": "mygo-music",
   "runtime": "native-go",
   "version_file": "mygo.config.ts",
   "upstream": {
     "repository": "egoist/mygo-music",
-    "tag": "v0.1.25",
-    "commit": "298c88a03407844ac1c4eb76e3590edfe4577121"
+    "tag": "v0.1.26",
+    "commit": "3fe4c8bb5678fafcb559d2e7cb8689e7126d63f1"
   }
 }
