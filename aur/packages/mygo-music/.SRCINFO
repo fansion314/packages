@@ -1,6 +1,6 @@
 pkgbase = mygo-music
 	pkgdesc = MyGo Music native music player with adjustable interface scale
-	pkgver = 0.1.25
+	pkgver = 0.1.26
 	pkgrel = 1
 	url = https://github.com/fansion314/packages
 	arch = x86_64
@@ -27,8 +27,8 @@ pkgbase = mygo-music
 	options = !lto
 	options = !debug
 	options = !strip
-	source = mygo-music::git+https://github.com/egoist/mygo-music.git#commit=298c88a03407844ac1c4eb76e3590edfe4577121
-	source = packaging::git+https://github.com/fansion314/packages.git#tag=mygo-music-v0.1.25-1
+	source = mygo-music::git+https://github.com/egoist/mygo-music.git#commit=3fe4c8bb5678fafcb559d2e7cb8689e7126d63f1
+	source = packaging::git+https://github.com/fansion314/packages.git#tag=mygo-music-v0.1.26-1
 	sha256sums = SKIP
 	sha256sums = SKIP
 
