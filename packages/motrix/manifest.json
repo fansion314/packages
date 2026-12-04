@@ -1,12 +1,12 @@
 {
   "id": "motrix",
-  "version": "2.4.5",
+  "version": "2.5.2",
   "pkgrel": 1,
   "package": "motrix-electron",
   "upstream": {
     "repository": "agalwood/Motrix",
-    "tag": "v2.4.5",
-    "commit": "6099f17c585e5accb45972283a638229f24ab64b"
+    "tag": "v2.5.2",
+    "commit": "c9c0e6f3b32e4347d138afe427916bf3edc7280d"
   },
   "import": {
     "repository": "fansion314/Motrix",

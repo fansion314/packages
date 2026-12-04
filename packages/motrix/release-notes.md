@@ -1,16 +1,13 @@
-## Motrix 2.4.5 upgrade notes
+## Motrix 2.5.2 upgrade notes
 
-Motrix 2.4.5 enables recoverable download handoffs from paired browser
-extensions by default. Browser Extension 0.1.25 can recover the existing task
-identity after a lost reply. Set `MOTRIX_DOWNLOAD_HANDOFF=0` before launching
-Desktop to stop accepting new handoffs while allowing prepared operations to
-finish. Existing extensions retain their original submission method.
-
-This update also includes the 2.4.4 fixes for engine stalls when adding large
-torrents, visible submission errors, and task recovery after uncertain creation.
+Motrix refreshes the running engine's cached DNS after a network or resolver
+change. New Task can preview supported video pages and offers setup guidance
+when the optional yt-dlp tool is unavailable. See the [upstream release
+notes](https://github.com/agalwood/Motrix/releases/tag/v2.5.2) and
+[media download guide](https://github.com/agalwood/Motrix/blob/v2.5.2/docs/ytdlp-media-downloads.md).
 
 This package uses system Electron and bundles the pinned Motrix aria2
-1.37.0-motrix.25 engine. Native modules are rebuilt and tested against the
+1.37.0-motrix.27 engine. Native modules are rebuilt and tested against the
 system Electron installed in the Arch build environment; its actual version is
 recorded in build-info.json. No Electron runtime is bundled.
 
@@ -21,5 +18,5 @@ engines before restoring a verified backup to a separate path for a downgrade.
 Do not reset or delete the upgraded database as a substitute for recovery.
 
 Users migrating from Motrix v1 should follow the
-[upstream migration guide](https://github.com/agalwood/Motrix/blob/v2.4.5/docs/legacy-migration.md)
+[upstream migration guide](https://github.com/agalwood/Motrix/blob/v2.5.2/docs/legacy-migration.md)
 and retain their original profile and engine database backups.
