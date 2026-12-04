@@ -1,6 +1,6 @@
 # Maintainer: Peilin Fan <peilin.fan@foxmail.com>
 pkgname=pi-dnr-bin
-pkgver=1.6.0
+pkgver=1.8.0
 pkgrel=1
 pkgdesc='Pi coding agent for the shared dnr runtime (prebuilt)'
 arch=('x86_64')
@@ -45,4 +45,4 @@ package() {
 }
 
 # Pinned by fansion314/packages after verifying the published release bytes.
-sha256sums=('e37c2c819f4415b61a1ce2550a9151ebdfbfe84056548b9bbbc359a86f1ec1d5' 'ecb485fdb9dc3f1b64ddcfc2d1397dae3a70371bc0749c3e60ac5350ce48c1c7')
+sha256sums=('d66f460b8ff8590a837cc87aaf2a9140086efaa698cf43ea8f776d6fc31929af' 'eef62ad1f62f26ed80483edf2039ded026284b2095266886ff46321241a97c3e')
