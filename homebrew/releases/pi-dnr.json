@@ -1,16 +1,16 @@
 {
   "repository": "fansion314/pi",
-  "tag": "pi-dnr-v1.8.0-1",
-  "version": "1.8.0",
+  "tag": "pi-dnr-v1.10.0-1",
+  "version": "1.10.0",
   "release": 1,
   "revision": 1,
-  "asset": "pi-dnr-1.8.0-1-macos-arm64-r1.tar.gz",
-  "url": "https://github.com/fansion314/pi/releases/download/pi-dnr-v1.8.0-1/pi-dnr-1.8.0-1-macos-arm64-r1.tar.gz",
-  "github_digest": "sha256:7d4e03e7c921ff2880c4a440c7fe15a3c8dba821f0fccaca470a15118c14582b",
-  "sha256": "7d4e03e7c921ff2880c4a440c7fe15a3c8dba821f0fccaca470a15118c14582b",
+  "asset": "pi-dnr-1.10.0-1-macos-arm64-r1.tar.gz",
+  "url": "https://github.com/fansion314/pi/releases/download/pi-dnr-v1.10.0-1/pi-dnr-1.10.0-1-macos-arm64-r1.tar.gz",
+  "github_digest": "sha256:4c9b13b0f3fd688b1dee91b550f5379172b37ed0f1c18a0be64574e28953e8ad",
+  "sha256": "4c9b13b0f3fd688b1dee91b550f5379172b37ed0f1c18a0be64574e28953e8ad",
   "key": [
     1,
-    8,
+    10,
     0,
     1,
     1
