@@ -1,36 +1,36 @@
 {
   "repository": "fansion314/pi",
-  "reference": "4f6e09f83a9d1bde68593f42b45bf44370320f24",
+  "reference": "798974f52df3276d357cc53143c65ac98e990b60",
   "packages": {
     "pi-dnr": {
-      "version": "0:1.8.0-1",
+      "version": "0:1.10.0-1",
       "files": {
-        ".SRCINFO": "f70cc0b3f8ccb8a841e632e0aca340f76d21c4470200dd6a5cf8664ab2454913",
+        ".SRCINFO": "7708ee437746928c91f221b336f32c68bf07807ad39757d382ca772db3724f54",
         ".gitignore": "bac4d7d6a614b4202ab387e7607036337ee12e20a94a47112e579bdfc7dffd83",
-        "PKGBUILD": "84c804f842aaaf05be4296968aa9b94c85eeed8a1436dc2eb6d20c0380aa0b92",
+        "PKGBUILD": "6cb4b89c1f432b074d467c7130763adfa84aab50c3d13d7298e7c3f550454e4d",
         "README.md": "a275e468178b0fc75bb292057548e44ee03da521e1361e9508a71d412fdafa0f",
-        "release-notes.md": "13367f0d067accbe19c67ac711b3067ac201b413f42a240dd2405ed1ad63a9f5"
+        "release-notes.md": "5df5312cda4e4e3e58b34bbebf8986c2fe656fe1a7084a93c0a6456756d28d2a"
       },
       "assets": []
     },
     "pi-dnr-bin": {
-      "version": "0:1.8.0-1",
+      "version": "0:1.10.0-1",
       "files": {
-        ".SRCINFO": "a65d126054f0aaa2355692474353957de90564e4ecf3fa8521c8f7adf884d8a1",
+        ".SRCINFO": "077e9042a2a04d104f61306d0d9ab80d5e457c0abbb6fdd4ff7e4d9d266b2e4e",
         ".gitignore": "bac4d7d6a614b4202ab387e7607036337ee12e20a94a47112e579bdfc7dffd83",
-        "PKGBUILD": "b7a4ab294184743056898f8a5d22083e88fb27205c47a9c973adbf3f54225b84",
+        "PKGBUILD": "ad73e99527bbb93df88ca4fc57023cca4403ed404761ea3e231d82bd80c9be8a",
         "README.md": "01d6ad6f29278d6526b2017c51b1257ba13c77be88632226b98bc267e7b87f4c"
       },
       "assets": [
         {
-          "url": "https://github.com/fansion314/pi/releases/download/pi-dnr-v1.8.0-1/pi-dnr-1.8.0-1-x86_64.pkg.tar.zst",
-          "sha256": "d66f460b8ff8590a837cc87aaf2a9140086efaa698cf43ea8f776d6fc31929af",
-          "size": 7366519
+          "url": "https://github.com/fansion314/pi/releases/download/pi-dnr-v1.10.0-1/pi-dnr-1.10.0-1-x86_64.pkg.tar.zst",
+          "sha256": "2d67066ffeddcd8ddaa42e198c5a4c1c6c1e0dea60380bb49f85ea685b3e8e28",
+          "size": 7405618
         },
         {
-          "url": "https://github.com/fansion314/pi/releases/download/pi-dnr-v1.8.0-1/pi-dnr-1.8.0-1-x86_64.pkg.tar.zst.sha256",
-          "sha256": "eef62ad1f62f26ed80483edf2039ded026284b2095266886ff46321241a97c3e",
-          "size": 100
+          "url": "https://github.com/fansion314/pi/releases/download/pi-dnr-v1.10.0-1/pi-dnr-1.10.0-1-x86_64.pkg.tar.zst.sha256",
+          "sha256": "96599d9cad6497dab97b5dd3e56cba5b4fb35ec71b86f12ce5e74017ef44b239",
+          "size": 101
         }
       ]
     }

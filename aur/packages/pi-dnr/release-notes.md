@@ -1,13 +1,11 @@
-# Pi DNR 1.8.0-1
+# Pi DNR 1.10.0-1
 
-Synchronizes the DNR fork with upstream Pi v1.8.0 at
-`867444aa64f64a5dd69efe74a620530fa5fd37ea`. Use dnr 0.4.0 or newer.
+Synchronizes the DNR fork with upstream Pi v1.10.0 at
+`23b38e60d3506a7fefc2b31db65e680f4d7a8350`. Use dnr 0.4.0 or newer.
 
-- Adds stateless MCP 2026-07-28, an `mcp.json` schema, and `pi.appendUsage()`
-  for extension usage accounting. `/model` can list unloaded llama.cpp models.
-- Upgrades from 1.6 include changes to notice settings, session storage for
-  resumed sessions, and custom OpenRouter image API names. Review the upstream
-  breaking changes before upgrading extensions or custom models.
+- Improves redraw performance in long sessions.
+- Extensions using `codemode.reachesTools` to advertise tools registered later
+  should migrate to `pi.registerPendingNamespace()` before upgrading.
 - Preserves DeepSeek Responses (`deepseek`) and Chat Completions
   (`deepseek-completions`) using `DEEPSEEK_API_KEY`.
 - Keeps Azure Foundry DeepSeek on Chat Completions with Azure-specific thinking
@@ -15,8 +13,8 @@ Synchronizes the DNR fork with upstream Pi v1.8.0 at
 - Retains DNP v4 with Linux x64 and macOS ARM64 native helpers, the DNR ESM
   launcher, schemas, resources, and the self-contained Codemode worker.
 
-See the [upstream 1.8.0](https://github.com/earendil-works/pi/releases/tag/v1.8.0)
-and [1.7.0](https://github.com/earendil-works/pi/releases/tag/v1.7.0) release notes.
+See the [upstream 1.10.0](https://github.com/earendil-works/pi/releases/tag/v1.10.0)
+and [1.9.0](https://github.com/earendil-works/pi/releases/tag/v1.9.0) release notes.
 
 GitHub Actions builds the Arch package, cross-platform `pi.dnp`, and macOS ARM64
 Homebrew archive. The Arch package installs verified Linux groups under
@@ -26,4 +24,4 @@ separate. Checksums, signatures, and build records accompany the release assets.
 The Arch build records `Fansionia Packages <packages@fansionia.world>` as its
 packager and checks the value before publication.
 
-The DNR-only tag is `pi-dnr-v1.8.0-1`.
+The DNR-only tag is `pi-dnr-v1.10.0-1`.
