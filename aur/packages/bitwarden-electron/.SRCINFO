@@ -1,6 +1,6 @@
 pkgbase = bitwarden-electron
 	pkgdesc = Bitwarden official binaries using the latest system Electron
-	pkgver = 2026.11.0
+	pkgver = 2026.11.1
 	pkgrel = 1
 	url = https://github.com/bitwarden/clients
 	arch = x86_64
@@ -17,15 +17,15 @@ pkgbase = bitwarden-electron
 	depends = libxtst
 	depends = libxss
 	depends = libnss_nis
-	provides = bitwarden=2026.11.0
+	provides = bitwarden=2026.11.1
 	conflicts = bitwarden
 	conflicts = bitwarden-bin
 	conflicts = bitwarden-electron-bin
 	options = !strip
 	options = !debug
-	source = https://github.com/bitwarden/clients/releases/download/desktop-v2026.11.0/bit-Bitwarden-2026.11.0-amd64.deb
+	source = https://github.com/bitwarden/clients/releases/download/desktop-v2026.11.1/bit-Bitwarden-2026.11.1-amd64.deb
 	source = bitwarden.sh
-	sha256sums = e8c95d91a96661ea827fbc0626d76a1ef7825ee54c8f46f23f218d7c1c88c95a
+	sha256sums = a77faef16477aa9b8cb50df774ee5ac88db9139d02ef4d75eb09a410903bdce5
 	sha256sums = d13e5137334dfda41999aeabff4c29cfe4b1a15bb7d14e5c9ebe7bed7fc8c829
 
 pkgname = bitwarden-electron
