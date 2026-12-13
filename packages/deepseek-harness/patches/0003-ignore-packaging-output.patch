@@ -1,11 +1,11 @@
 diff --git a/.gitignore b/.gitignore
-index 4d52487a062851b12daf464fe5b862bad6b1885d..12b970bcfca55a001ed6ec6be98c65d1822e9f38 100644
+index 085fb6d07318b1fbcdae005b78c2b5588afa8802..1d54d5dafc0818feb2f45533b653366df5d76760 100644
 --- a/.gitignore
 +++ b/.gitignore
-@@ -50,3 +50,10 @@ native/system/test/bin/
- 
- # Generated company-signed CUA release record.
- /packages/experimental/cua-macos/cua-helper.json
+@@ -57,3 +57,10 @@ native/system/test/bin/
+ # Node heap snapshots and fatal-error reports that the source launchers write to the repository root.
+ /Heap.*.heapsnapshot
+ /report.*.json
 +/.arch-build/
 +/release/
 +/aur/*/src/

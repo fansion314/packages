@@ -79,6 +79,8 @@ function deploy(name: string, source: string, destination: string): void {
     if (name === '@deepseek-ai/dsh-desktop' && entry !== ''
       && !['package.json', 'lib', 'renderer', 'resources', 'node_modules'].includes(entry.split(sep)[0]!)) return false
     const modules = `node_modules${sep}`
+    // Upstream replaces sharp with a prebuilt Electron package. Arch builds it against system libvips.
+    if (name === 'dsh-python-runtime-closure' && (entry === 'node_modules/sharp' || entry.startsWith('node_modules/sharp/'))) return true
     return !entry.startsWith(modules)
       || desktopRuntimeFileExclusion(entry.slice(modules.length), { platform: 'linux', arch: 'x64' }, officeEngine) === undefined
   } })
@@ -94,6 +96,13 @@ try {
 const host = join(dsh, 'node_modules/@deepseek-ai/dsh-desktop-host')
 copy('apps/desktop-host/lib', join(host, 'lib'))
 copy('apps/desktop-host/package.json', join(host, 'package.json'))
+copy('apps/desktop-host/cordis.patch.yml', join(host, 'cordis.patch.yml'))
+// The Python CLI closure omits these Desktop Host plugins.
+for (const source of ['packages/host/authentication-desktop', 'packages/boot/remote-config']) {
+  const { name } = JSON.parse(readFileSync(join(source, 'package.json'), 'utf8')) as { name: string }
+  const target = join(dsh, 'node_modules', name)
+  for (const entry of ['package.json', 'lib/index.js', 'locale']) copy(join(source, entry), join(target, entry))
+}
 copy('apps/desktop/lib', join(app, 'lib'))
 copy('aur/entry.cjs', join(app, 'entry.cjs'))
 copy('aur/system-runtime.mjs', join(app, 'system-runtime.mjs'))

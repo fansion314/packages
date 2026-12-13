@@ -12,7 +12,7 @@ depends=('electron' 'libvips' 'python' 'python-numpy' 'python-pandas'
          'python-docx' 'python-pptx' 'python-openpyxl' 'python-pillow' 'python-lxml'
          'python-xlsxwriter' 'python-tzdata' 'python-dateutil' 'python-six'
          'python-typing_extensions' 'python-et-xmlfile' 'ripgrep' 'gcc-libs' 'glibc' 'xdg-utils' 'xdg-user-dirs')
-makedepends=('git' 'python' 'rust' 'clang' 'cmake' 'nodejs>=24.9.0' 'pnpm' 'node-gyp' 'pkgconf')
+makedepends=('git' 'python' 'rust' 'clang' 'cmake' 'nodejs>=24.22.3' 'pnpm' 'node-gyp' 'pkgconf')
 conflicts=('dsh-electron-bin')
 options=('!strip')
 _packaging_ref='@PACKAGING_REF@'
@@ -23,6 +23,12 @@ sha256sums=('SKIP' 'SKIP')
 prepare() {
   python "$srcdir/packaging/scripts/package.py" apply deepseek-harness "$srcdir/deepseek-harness"
   cd deepseek-harness
+  local node_version
+  node_version=$(node -p 'process.versions.node')
+  if [[ $node_version != 24.* ]] && (( $(vercmp "$node_version" 26.13.1) < 0 )); then
+    error 'DSH requires Node.js ^24.22.3 or >=26.13.1'
+    return 1
+  fi
   export ELECTRON_SKIP_BINARY_DOWNLOAD=1
   pnpm install --frozen-lockfile
 }
