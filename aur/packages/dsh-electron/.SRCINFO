@@ -1,16 +1,17 @@
 pkgbase = dsh-electron
 	pkgdesc = DeepSeek Harness desktop using system Electron
-	pkgver = 0.2.2rc.5
+	pkgver = 0.3.0rc.1
 	pkgrel = 1
 	url = https://github.com/fansion314/packages
 	arch = x86_64
 	license = MIT
+	makedepends = musl
 	makedepends = git
 	makedepends = python
 	makedepends = rust
 	makedepends = clang
 	makedepends = cmake
-	makedepends = nodejs>=24.9.0
+	makedepends = nodejs>=24.22.3
 	makedepends = pnpm
 	makedepends = node-gyp
 	makedepends = pkgconf
@@ -19,6 +20,8 @@ pkgbase = dsh-electron
 	depends = python
 	depends = python-numpy
 	depends = python-pandas
+	depends = python-pypdf
+	depends = bubblewrap
 	depends = python-docx
 	depends = python-pptx
 	depends = python-openpyxl
@@ -37,8 +40,8 @@ pkgbase = dsh-electron
 	depends = xdg-user-dirs
 	conflicts = dsh-electron-bin
 	options = !strip
-	source = deepseek-harness::git+https://github.com/deepseek-ai/deepseek-harness.git#commit=9c2670d3bce5275e0d1610272958121af87787bb
-	source = packaging::git+https://github.com/fansion314/packages.git#tag=deepseek-harness-v0.2.2-rc.5-1
+	source = deepseek-harness::git+https://github.com/deepseek-ai/deepseek-harness.git#commit=bb6cdc38265d7e445b9ae6e18ff025cc918a9b87
+	source = packaging::git+https://github.com/fansion314/packages.git#tag=deepseek-harness-v0.3.0-rc.1-1
 	sha256sums = SKIP
 	sha256sums = SKIP
 

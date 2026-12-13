@@ -1,6 +1,6 @@
 pkgbase = dsh-electron-bin
 	pkgdesc = DeepSeek Harness desktop using system Electron (prebuilt)
-	pkgver = 0.2.2rc.5
+	pkgver = 0.3.0rc.1
 	pkgrel = 1
 	url = https://github.com/fansion314/packages
 	arch = x86_64
@@ -10,6 +10,8 @@ pkgbase = dsh-electron-bin
 	depends = python
 	depends = python-numpy
 	depends = python-pandas
+	depends = python-pypdf
+	depends = bubblewrap
 	depends = python-docx
 	depends = python-pptx
 	depends = python-openpyxl
@@ -26,11 +28,11 @@ pkgbase = dsh-electron-bin
 	depends = glibc
 	depends = xdg-utils
 	depends = xdg-user-dirs
-	provides = dsh-electron=0.2.2rc.5
+	provides = dsh-electron=0.3.0rc.1
 	conflicts = dsh-electron
-	noextract = dsh-electron-0.2.2rc.5-1-x86_64.pkg.tar.zst
+	noextract = dsh-electron-0.3.0rc.1-1-x86_64.pkg.tar.zst
 	options = !strip
-	source = https://github.com/fansion314/packages/releases/download/deepseek-harness-v0.2.2-rc.5-1/dsh-electron-0.2.2rc.5-1-x86_64.pkg.tar.zst
-	sha256sums = 5291779455131c60341a88629de2f343d2a9206126129e40c18c9fa02d3fd107
+	source = https://github.com/fansion314/packages/releases/download/deepseek-harness-v0.3.0-rc.1-1/dsh-electron-0.3.0rc.1-1-x86_64.pkg.tar.zst
+	sha256sums = bac682abc6c0a5f4cd63d55cf80fde450e7ad23214ceeebcb2bf51416f5fceef
 
 pkgname = dsh-electron-bin
