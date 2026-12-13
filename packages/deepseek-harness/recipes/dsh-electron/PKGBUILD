@@ -8,11 +8,11 @@ pkgdesc='DeepSeek Harness desktop using system Electron'
 arch=('x86_64')
 url='https://github.com/@REPOSITORY@'
 license=('MIT')
-depends=('electron' 'libvips' 'python' 'python-numpy' 'python-pandas'
+depends=('electron' 'libvips' 'python' 'python-numpy' 'python-pandas' 'python-pypdf' 'bubblewrap'
          'python-docx' 'python-pptx' 'python-openpyxl' 'python-pillow' 'python-lxml'
          'python-xlsxwriter' 'python-tzdata' 'python-dateutil' 'python-six'
          'python-typing_extensions' 'python-et-xmlfile' 'ripgrep' 'gcc-libs' 'glibc' 'xdg-utils' 'xdg-user-dirs')
-makedepends=('git' 'python' 'rust' 'clang' 'cmake' 'nodejs>=24.22.3' 'pnpm' 'node-gyp' 'pkgconf')
+makedepends=('musl' 'git' 'python' 'rust' 'clang' 'cmake' 'nodejs>=24.22.3' 'pnpm' 'node-gyp' 'pkgconf')
 conflicts=('dsh-electron-bin')
 options=('!strip')
 _packaging_ref='@PACKAGING_REF@'
@@ -25,7 +25,8 @@ prepare() {
   cd deepseek-harness
   local node_version
   node_version=$(node -p 'process.versions.node')
-  if [[ $node_version != 24.* ]] && (( $(vercmp "$node_version" 26.13.1) < 0 )); then
+  if (( $(vercmp "$node_version" 24.22.3) < 0 )) ||
+     { [[ $node_version != 24.* ]] && (( $(vercmp "$node_version" 26.13.1) < 0 )); }; then
     error 'DSH requires Node.js ^24.22.3 or >=26.13.1'
     return 1
   fi
@@ -36,6 +37,7 @@ prepare() {
 build() {
   cd deepseek-harness
   DSH_CLIENT_TITLE='DeepSeek Harness' pnpm run build
+  node native/system/scripts/build.ts
   DSH_ARCH_PKGREL="$pkgrel" pnpm exec tsx aur/build.ts
 }
 

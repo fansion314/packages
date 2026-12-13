@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const distributions = ['numpy', 'pandas', 'python-dateutil', 'six', 'tzdata', 'python-docx', 'python-pptx',
-  'openpyxl', 'Pillow', 'lxml', 'XlsxWriter', 'typing_extensions', 'et_xmlfile']
+  'openpyxl', 'Pillow', 'lxml', 'XlsxWriter', 'typing_extensions', 'et_xmlfile', 'pypdf']
 
 /**
  * Create or reuse metadata and links for the currently installed system packages.
@@ -16,7 +16,7 @@ const distributions = ['numpy', 'pandas', 'python-dateutil', 'six', 'tzdata', 'p
  */
 export function prepareSystemRuntime(appRoot, cacheRoot) {
   const python = JSON.parse(execFileSync('/usr/bin/python', ['-I', '-B', '-c',
-    'import importlib.metadata as m, json, platform, sys; import numpy, pandas, docx, pptx, openpyxl, PIL, lxml, xlsxwriter; print(json.dumps({"version": platform.python_version(), "packages": {n: m.version(n) for n in json.loads(sys.argv[1])}}))',
+    'import importlib.metadata as m, json, platform, sys; import numpy, pandas, docx, pptx, openpyxl, PIL, lxml, xlsxwriter, pypdf; print(json.dumps({"version": platform.python_version(), "packages": {n: m.version(n) for n in json.loads(sys.argv[1])}}))',
     JSON.stringify(distributions)], { encoding: 'utf8' }))
   const node = execFileSync('/usr/lib/electron/electron', ['-p', 'process.versions.node'], {
     encoding: 'utf8', env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },

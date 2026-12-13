@@ -11,6 +11,8 @@ const resources = resolve(process.argv[3]!)
 const version = process.argv[4]!
 assert.equal(process.versions.electron?.split('.')[0], '44')
 const runtime = join(app, 'app.asar', 'dsh')
+const launcher = join(app, 'app.asar.unpacked/dsh/node_modules/@deepseek-ai/node-addon-system-linux-x64/bin/landlock-run')
+assert.ok((lstatSync(launcher).mode & 0o111) !== 0, 'Landlock launcher must be executable outside ASAR')
 const descriptor = readDesktopRuntime(runtime)
 assert.equal(descriptor.release.version, version)
 assert.equal(descriptor.platform, process.platform)

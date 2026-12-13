@@ -1,11 +1,6 @@
-This follows the upstream 0.2.2 release-candidate channel. It preserves system Electron,
-Linux tray behavior, persistent interface scale, window state, and system-managed
-workspace dependencies.
+This community Arch build follows [DeepSeek Harness 0.3.0-rc.1](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.1).
+It adds a code review page, MCP and CLI connector management, and Web remote connection settings.
 
-Upstream rc.5 routes web searches for DeepSeek models through DeepSeek's server-side
-search at no per-search charge. Other models default to the DeepSeek Search API.
-Arch package updates continue through pacman/paru.
-
-Existing custom plugins and SDK integrations should follow the upstream rc.2 upgrade
-guide. Archiving sessions now cleans eligible Git worktrees by default while retaining
-branches and commits; disable that cleanup in DSH settings to retain those directories.
+The package keeps system Electron, Linux tray controls, persistent interface scale and window state.
+It uses system libvips and Python packages including pypdf. Linux sandbox support includes bubblewrap
+and the upstream Landlock launcher. Update through pacman or paru.

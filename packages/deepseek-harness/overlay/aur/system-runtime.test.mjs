@@ -28,7 +28,8 @@ test('concurrent launches reuse metadata and link system runtimes without copyin
     const runtime = join(paths[0], 'primary-runtime')
     const manifest = JSON.parse(await readFile(join(runtime, 'runtime.json'), 'utf8'))
     assert.equal(manifest.platform, 'linux')
-    assert.equal(Object.keys(manifest.pythonPackages).length, 13)
+    assert.equal(Object.keys(manifest.pythonPackages).length, 14)
+    assert.ok(manifest.pythonPackages.pypdf)
     const pythonBin = join(runtime, 'dependencies/python/bin')
     const interpreter = `python${manifest.python.split('.').slice(0, 2).join('.')}`
     assert.ok((await lstat(join(pythonBin, interpreter))).isFile())

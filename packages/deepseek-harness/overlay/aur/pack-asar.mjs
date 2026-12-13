@@ -24,7 +24,7 @@ export async function packDesktopAsar(app, staging) {
   const office = await officePackageDirectories(join(staging, 'dsh'), { platform: 'linux', arch: 'x64' })
   const archive = join(app, 'app.asar')
   await createPackageWithOptions(staging, archive, {
-    unpack: '{*.node,*.dylib,*.dll,*.so,*.so.*,*.exe,spawn-helper,rg}',
+    unpack: '{*.node,*.dylib,*.dll,*.so,*.so.*,*.exe,spawn-helper,landlock-run,rg}',
     unpackDir: `{${office.map(directory => relative(staging, directory)).join(',')}}`,
   })
   return archive
