@@ -206,12 +206,12 @@ index 0000000000000000000000000000000000000000..12c6a3c96b4cd56c41225580f490e0bc
 +@keyframes spin { to { transform: rotate(360deg); } }
 diff --git a/packages/client/ui-settings-general/src/client/DesktopScaleRow.tsx b/packages/client/ui-settings-general/src/client/DesktopScaleRow.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..7c52db71a3de8da9cffae6578f1796cd23a38871
+index 0000000000000000000000000000000000000000..0bea74cde5017b4d6fae586f969bb14c449d0ff6
 --- /dev/null
 +++ b/packages/client/ui-settings-general/src/client/DesktopScaleRow.tsx
-@@ -0,0 +1,57 @@
+@@ -0,0 +1,60 @@
 +/** Desktop workspace zoom control and its shell-owned save notification. */
-+import { useState } from 'react'
++import { useCallback, useState } from 'react'
 +import { Button, IconChevronDownOutlineRegular, Menu, IconLoadingOutlineRegular, Toast } from '@deepseek-ai/dsh-client-ui-primitives/client'
 +import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 +import type { DesktopScaleSource } from './desktop-scale-source.ts'
@@ -235,6 +235,8 @@ index 0000000000000000000000000000000000000000..7c52db71a3de8da9cffae6578f1796cd
 +export function DesktopScaleRow({ useScale, setScale, retry, t }: Props & PropsRuntime<'settings.general.item'>) {
 +  const view = useScale(value => value)
 +  const [open, setOpen] = useState(false)
++  const close = useCallback(() => { setOpen(false) }, [])
++  const select = useCallback((id: string) => { setOpen(false); setScale(Number(id)) }, [setScale])
 +  return <div className={css.row}>
 +    <div className={css.text}>
 +      <div className={css.title}>{t('desktop.scale.title')}</div>
@@ -242,10 +244,10 @@ index 0000000000000000000000000000000000000000..7c52db71a3de8da9cffae6578f1796cd
 +    </div>
 +    {view.loading ? <IconLoadingOutlineRegular className={css.loading} /> : view.failed || view.state === undefined
 +      ? <Button variant="outline" size="sm" onClick={retry}>{t('desktop.scale.retry')}</Button>
-+      : <Menu open={open} onClose={() => { setOpen(false) }} portal align="end"
++      : <Menu open={open} onClose={close} portal align="end"
 +        selectedId={String(view.state.factor)}
 +        items={view.state.options.map(factor => ({ id: String(factor), label: `${Math.round(factor * 100)}%` }))}
-+        onSelect={(id) => { setOpen(false); setScale(Number(id)) }}
++        onSelect={select}
 +        anchor={<button type="button" className={css.selector} disabled={view.saving}
 +          aria-label={t('desktop.scale.title')} aria-haspopup="menu" aria-expanded={open}
 +          onClick={() => { setOpen(value => !value) }}>
@@ -262,10 +264,11 @@ index 0000000000000000000000000000000000000000..7c52db71a3de8da9cffae6578f1796cd
 +export function DesktopScaleNotice({ useScale, dismiss, t }: Props & PropsRuntime<'shell.overlay'>) {
 +  const view = useScale(value => value)
 +  const notice = view.notice
++  const onDone = useCallback(() => { if (notice !== undefined) dismiss(notice.id) }, [dismiss, notice])
 +  if (notice === undefined) return null
 +  return <Toast key={notice.id} {...notice.saved ? { tone: 'success' as const } : {}}
 +    text={notice.saved ? t('desktop.scale.saved') : t('desktop.scale.error')}
-+    onDone={() => { dismiss(notice.id) }} />
++    onDone={onDone} />
 +}
 diff --git a/packages/client/ui-settings-general/src/client/desktop-scale-source.ts b/packages/client/ui-settings-general/src/client/desktop-scale-source.ts
 new file mode 100644
