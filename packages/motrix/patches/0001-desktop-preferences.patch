@@ -184,19 +184,19 @@ index c246a40..30e7b86 100644
      }
    }
 diff --git a/src/main/index.ts b/src/main/index.ts
-index 1b2a94f..a7f3624 100644
+index 5a30640..ea7f8c3 100644
 --- a/src/main/index.ts
 +++ b/src/main/index.ts
-@@ -446,6 +446,9 @@ const settingsManager = new SettingsManager(settingsPath, {
-       )
-     }
-     eventBus.emit(Events.SettingsChanged, { old, updated })
+@@ -433,6 +433,9 @@ const settingsManager = new SettingsManager(settingsPath, {
+       geoipManager,
+       speedLimitController,
+     })
 +    if (old.app.uiScale !== updated.app.uiScale) {
 +      windowManager?.applyUiScale()
 +    }
      if (
-       old.media.ytdlpEnabled !== updated.media.ytdlpEnabled ||
-       old.media.ytdlpBinaryPath !== updated.media.ytdlpBinaryPath ||
+       windowManager &&
+       process.platform === 'darwin' &&
 diff --git a/src/main/platform/tray-icon.test.ts b/src/main/platform/tray-icon.test.ts
 index f15f3fb..bdad8fa 100644
 --- a/src/main/platform/tray-icon.test.ts
@@ -313,7 +313,7 @@ index d3b1050..1825c41 100644
        nodeIntegration: false,
        contextIsolation: true,
 diff --git a/src/main/window/window-manager.ts b/src/main/window/window-manager.ts
-index e2ca03c..886a4a8 100644
+index 43254b8..09fd88b 100644
 --- a/src/main/window/window-manager.ts
 +++ b/src/main/window/window-manager.ts
 @@ -360,6 +360,14 @@ export class WindowManager {
@@ -341,7 +341,7 @@ index e2ca03c..886a4a8 100644
          preload: this.deps.preloadPath,
          nodeIntegration: false,
          contextIsolation: true,
-@@ -681,7 +692,13 @@ export class WindowManager {
+@@ -686,7 +697,13 @@ export class WindowManager {
      // publishing the same stale native value over the transition.
      // Cocoa can leave the maximized state via a manual resize without emitting
      // unmaximize, so reconcile once the resize gesture finishes as well.
@@ -417,28 +417,33 @@ index de3b525..83b46b9 100644
      {
        platform: 'darwin',
 diff --git a/src/renderer/routes/settings/cards/appearance-dialog.tsx b/src/renderer/routes/settings/cards/appearance-dialog.tsx
-index 7ed8f5e..202fa83 100644
+index a866e02..d01c742 100644
 --- a/src/renderer/routes/settings/cards/appearance-dialog.tsx
 +++ b/src/renderer/routes/settings/cards/appearance-dialog.tsx
-@@ -23,7 +23,9 @@ import {
-   FormDescription,
-   FormField,
-   FormLabel,
-+  FormMessage,
- } from '@renderer/components/ui/form'
+@@ -9,7 +9,13 @@ import {
+   useSettingsSubmit,
+ } from '@renderer/components/settings-kit/use-settings-form'
+ import { useSettingsLoad } from '@renderer/components/settings-kit/use-settings-load'
+-import { FormControl, FormField, FormLabel } from '@renderer/components/ui/form'
++import {
++  FormControl,
++  FormDescription,
++  FormField,
++  FormLabel,
++} from '@renderer/components/ui/form'
 +import { Input } from '@renderer/components/ui/input'
- import {
-   ScrollArea,
-   ScrollAreaContent,
-@@ -49,6 +51,7 @@ import {
-   SUPPORTED_LOCALES,
- } from '@shared/constants/locales'
+ import { Separator } from '@renderer/components/ui/separator'
+ import { useByteFormat } from '@renderer/hooks/use-byte-format'
+ import { pickDirty } from '@renderer/lib/form-utils'
+@@ -18,6 +24,7 @@ import { useSidebarColorState } from '@renderer/lib/sidebar-color'
+ import { transport } from '@renderer/lib/transport'
+ import { SUPPORTED_LOCALES } from '@shared/constants/locales'
  import { DEFAULT_APP_SETTINGS } from '@shared/schemas'
 +import { UI_SCALE_MAX, UI_SCALE_MIN } from '@shared/schemas/app-settings'
  import { resolveByteUnitSystem } from '@shared/schemas/byte-unit-system'
  import type { MotrixAppSettings } from '@shared/types/settings'
  import { useEffect } from 'react'
-@@ -60,6 +63,7 @@ import { SidebarColorPicker } from './sidebar-color-picker'
+@@ -29,6 +36,7 @@ import { SidebarColorPicker } from './sidebar-color-picker'
  type AppearanceFields = Pick<
    MotrixAppSettings,
    | 'theme'
@@ -446,66 +451,57 @@ index 7ed8f5e..202fa83 100644
    | 'sidebarColor'
    | 'reduceMotion'
    | 'hardwareAcceleration'
-@@ -77,6 +81,7 @@ type AppearanceFields = Pick<
- // fields it edits. Keep this Pick<> in sync if the schema fields change.
+@@ -43,6 +51,7 @@ type AppearanceFields = Pick<
+ 
  const DEFAULTS: AppearanceFields = {
    theme: DEFAULT_APP_SETTINGS.theme,
 +  uiScale: DEFAULT_APP_SETTINGS.uiScale,
    sidebarColor: DEFAULT_APP_SETTINGS.sidebarColor,
    reduceMotion: DEFAULT_APP_SETTINGS.reduceMotion,
    hardwareAcceleration: DEFAULT_APP_SETTINGS.hardwareAcceleration,
-@@ -114,6 +119,7 @@ export function AppearanceDialog({
-     if (all?.app) {
-       form.reset({
-         theme: all.app.theme,
-+        uiScale: all.app.uiScale ?? DEFAULTS.uiScale,
-         sidebarColor: all.app.sidebarColor ?? DEFAULTS.sidebarColor,
-         reduceMotion: all.app.reduceMotion ?? DEFAULTS.reduceMotion,
-         hardwareAcceleration:
-@@ -492,6 +498,43 @@ export function AppearanceDialog({
-                         </SettingsFormRow>
-                       )}
-                     />
-+                    {transport.platform !== 'web' && (
-+                      <FormField
-+                        control={form.control}
-+                        name="uiScale"
-+                        render={({ field }) => (
-+                          <SettingsFormRow>
-+                            <div className="space-y-1">
-+                              <FormLabel>
-+                                {t('settings.appearance.uiScale')}
-+                              </FormLabel>
-+                              <FormDescription className="text-xs">
-+                                {t('settings.appearance.uiScaleDesc')}
-+                              </FormDescription>
-+                              <FormMessage />
-+                            </div>
-+                            <FormControl>
-+                              <Input
-+                                {...field}
-+                                type="number"
-+                                min={UI_SCALE_MIN}
-+                                max={UI_SCALE_MAX}
-+                                step={1}
-+                                className="h-8 w-30"
-+                                value={
-+                                  Number.isFinite(field.value)
-+                                    ? field.value
-+                                    : ''
-+                                }
-+                                onChange={(event) =>
-+                                  field.onChange(event.target.valueAsNumber)
-+                                }
-+                              />
-+                            </FormControl>
-+                          </SettingsFormRow>
-+                        )}
-+                      />
-+                    )}
-                     {(isMac || isWindows || isLinux) && (
-                       <>
-                         <Separator className="my-4" />
+@@ -82,6 +91,7 @@ export function AppearanceDialog({
+     if (!all?.app) throw new Error('Missing settings baseline')
+     form.reset({
+       theme: all.app.theme,
++      uiScale: all.app.uiScale ?? DEFAULTS.uiScale,
+       sidebarColor: all.app.sidebarColor ?? DEFAULTS.sidebarColor,
+       reduceMotion: all.app.reduceMotion ?? DEFAULTS.reduceMotion,
+       hardwareAcceleration:
+@@ -261,6 +271,34 @@ export function AppearanceDialog({
+         label={t('settings.appearance.keepStatsBarVisible')}
+         description={t('settings.appearance.keepStatsBarVisibleDesc')}
+       />
++      {transport.platform !== 'web' && (
++        <FormField
++          control={form.control}
++          name="uiScale"
++          render={({ field }) => (
++            <SettingsFormRow>
++              <div className="space-y-1">
++                <FormLabel>{t('settings.appearance.uiScale')}</FormLabel>
++                <FormDescription className="text-xs">
++                  {t('settings.appearance.uiScaleDesc')}
++                </FormDescription>
++              </div>
++              <FormControl>
++                <Input
++                  {...field}
++                  type="number"
++                  min={UI_SCALE_MIN}
++                  max={UI_SCALE_MAX}
++                  step={1}
++                  className="h-8 w-30"
++                  value={Number.isFinite(field.value) ? field.value : ''}
++                  onChange={(event) => field.onChange(event.target.valueAsNumber)}
++                />
++              </FormControl>
++            </SettingsFormRow>
++          )}
++        />
++      )}
+       {(isMac || isWindows || isLinux) && (
+         <>
+           <Separator className="my-4" />
 diff --git a/src/renderer/routes/settings/cards/settings-form-schemas.ts b/src/renderer/routes/settings/cards/settings-form-schemas.ts
 index 04d66fe..242bfb1 100644
 --- a/src/renderer/routes/settings/cards/settings-form-schemas.ts
@@ -519,10 +515,10 @@ index 04d66fe..242bfb1 100644
    reduceMotion: true,
    hardwareAcceleration: true,
 diff --git a/src/shared/locales/ar.json b/src/shared/locales/ar.json
-index 06332a9..fc81e48 100644
+index b6eefb2..278da60 100644
 --- a/src/shared/locales/ar.json
 +++ b/src/shared/locales/ar.json
-@@ -2020,6 +2020,8 @@
+@@ -1883,6 +1883,8 @@
        "themeAuto": "النظام",
        "themeDark": "داكنة",
        "themeLight": "فاتحة",
@@ -532,10 +528,10 @@ index 06332a9..fc81e48 100644
        "trayIconColorAuto": "اتباع سمة التطبيق",
        "trayIconColorDark": "أيقونة داكنة (لوحة فاتحة)",
 diff --git a/src/shared/locales/bg.json b/src/shared/locales/bg.json
-index 2ca30a0..91f54ab 100644
+index 2ad9583..a7e449e 100644
 --- a/src/shared/locales/bg.json
 +++ b/src/shared/locales/bg.json
-@@ -1944,6 +1944,8 @@
+@@ -1815,6 +1815,8 @@
        "themeAuto": "Системна",
        "themeDark": "Тъмна",
        "themeLight": "Светла",
@@ -545,10 +541,10 @@ index 2ca30a0..91f54ab 100644
        "trayIconColorAuto": "Според темата на приложението",
        "trayIconColorDark": "Тъмна икона (светъл панел)",
 diff --git a/src/shared/locales/ca.json b/src/shared/locales/ca.json
-index 8aa65b1..deff48d 100644
+index 3b2b3be..a04a9d9 100644
 --- a/src/shared/locales/ca.json
 +++ b/src/shared/locales/ca.json
-@@ -1963,6 +1963,8 @@
+@@ -1832,6 +1832,8 @@
        "themeAuto": "Del sistema",
        "themeDark": "Fosc",
        "themeLight": "Clar",
@@ -558,10 +554,10 @@ index 8aa65b1..deff48d 100644
        "trayIconColorAuto": "Seguir el tema de l'aplicació",
        "trayIconColorDark": "Icona fosca (tauler clar)",
 diff --git a/src/shared/locales/de.json b/src/shared/locales/de.json
-index 01d6712..7052b59 100644
+index 0e5de38..e1b85c3 100644
 --- a/src/shared/locales/de.json
 +++ b/src/shared/locales/de.json
-@@ -1409,6 +1409,8 @@
+@@ -1302,6 +1302,8 @@
        "dockProgress": "Downloadfortschritt im Dock anzeigen",
        "dockProgressDesc": "Zeigt den Gesamtfortschritt aktiver Downloads auf dem Dock-Symbol an.",
        "traySpeedometerDesc": "Download- und Upload-Geschwindigkeit neben dem Anwendungssymbol anzeigen.",
@@ -571,10 +567,10 @@ index 01d6712..7052b59 100644
        "trayIconColorDesc": "Wählen Sie eine Farbe, die sich von Ihrer Systemleiste abhebt.",
        "trayIconColorAuto": "Anwendungsdesign folgen",
 diff --git a/src/shared/locales/el.json b/src/shared/locales/el.json
-index 1477d63..043733f 100644
+index e8f0f5b..24a002c 100644
 --- a/src/shared/locales/el.json
 +++ b/src/shared/locales/el.json
-@@ -1944,6 +1944,8 @@
+@@ -1815,6 +1815,8 @@
        "themeAuto": "Συστήματος",
        "themeDark": "Σκοτεινό",
        "themeLight": "Φωτεινό",
@@ -584,10 +580,10 @@ index 1477d63..043733f 100644
        "trayIconColorAuto": "Σύμφωνα με το θέμα της εφαρμογής",
        "trayIconColorDark": "Σκοτεινό εικονίδιο (φωτεινή γραμμή)",
 diff --git a/src/shared/locales/en-US.json b/src/shared/locales/en-US.json
-index ea98b63..bfaf4bd 100644
+index 4381da2..cb41d1e 100644
 --- a/src/shared/locales/en-US.json
 +++ b/src/shared/locales/en-US.json
-@@ -1397,6 +1397,8 @@
+@@ -1290,6 +1290,8 @@
      },
      "appearance": {
        "theme": "Theme",
@@ -597,10 +593,10 @@ index ea98b63..bfaf4bd 100644
        "themeLight": "Light",
        "themeDark": "Dark",
 diff --git a/src/shared/locales/es.json b/src/shared/locales/es.json
-index 3172303..509f56f 100644
+index 0b82e0e..b70c5d9 100644
 --- a/src/shared/locales/es.json
 +++ b/src/shared/locales/es.json
-@@ -1423,6 +1423,8 @@
+@@ -1314,6 +1314,8 @@
        "dockProgress": "Mostrar el progreso de las descargas en el Dock",
        "dockProgressDesc": "Muestra el progreso conjunto de las descargas activas en el icono del Dock.",
        "traySpeedometerDesc": "Muestra la velocidad de descarga y subida junto al icono de la aplicación.",
@@ -610,10 +606,10 @@ index 3172303..509f56f 100644
        "trayIconColorDesc": "Elige un color que destaque en el panel del sistema.",
        "trayIconColorAuto": "Usar el tema de la aplicación",
 diff --git a/src/shared/locales/fa.json b/src/shared/locales/fa.json
-index a53d59f..6e2cfed 100644
+index 2f5d70f..195aa87 100644
 --- a/src/shared/locales/fa.json
 +++ b/src/shared/locales/fa.json
-@@ -1944,6 +1944,8 @@
+@@ -1815,6 +1815,8 @@
        "themeAuto": "سیستم",
        "themeDark": "تیره",
        "themeLight": "روشن",
@@ -623,10 +619,10 @@ index a53d59f..6e2cfed 100644
        "trayIconColorAuto": "پیروی از پوستهٔ برنامه",
        "trayIconColorDark": "آیکون تیره (پنل روشن)",
 diff --git a/src/shared/locales/fr.json b/src/shared/locales/fr.json
-index af41fec..db67f27 100644
+index a016992..e362563 100644
 --- a/src/shared/locales/fr.json
 +++ b/src/shared/locales/fr.json
-@@ -1962,6 +1962,8 @@
+@@ -1831,6 +1831,8 @@
        "themeAuto": "Système",
        "themeDark": "Sombre",
        "themeLight": "Clair",
@@ -636,10 +632,10 @@ index af41fec..db67f27 100644
        "trayIconColorAuto": "Suivre le thème de l’application",
        "trayIconColorDark": "Icône sombre (panneau clair)",
 diff --git a/src/shared/locales/hu.json b/src/shared/locales/hu.json
-index f16b677..5edda43 100644
+index 96bf6b3..3f10b16 100644
 --- a/src/shared/locales/hu.json
 +++ b/src/shared/locales/hu.json
-@@ -1397,6 +1397,8 @@
+@@ -1290,6 +1290,8 @@
      },
      "appearance": {
        "theme": "Téma",
@@ -649,10 +645,10 @@ index f16b677..5edda43 100644
        "themeLight": "Világos",
        "themeDark": "Sötét",
 diff --git a/src/shared/locales/id.json b/src/shared/locales/id.json
-index 83d6232..d688d77 100644
+index 8e3c861..0a4675d 100644
 --- a/src/shared/locales/id.json
 +++ b/src/shared/locales/id.json
-@@ -1395,6 +1395,8 @@
+@@ -1290,6 +1290,8 @@
        "dockProgress": "Tampilkan progres unduhan di Dock",
        "dockProgressDesc": "Tampilkan progres gabungan unduhan aktif pada ikon Dock.",
        "traySpeedometerDesc": "Lihat kecepatan unduh dan unggah di samping ikon aplikasi.",
@@ -662,10 +658,10 @@ index 83d6232..d688d77 100644
        "trayIconColorDesc": "Pilih warna yang terlihat jelas pada panel sistem.",
        "trayIconColorAuto": "Ikuti tema aplikasi",
 diff --git a/src/shared/locales/it.json b/src/shared/locales/it.json
-index fa0da75..745fcef 100644
+index 0d3f609..8e5febe 100644
 --- a/src/shared/locales/it.json
 +++ b/src/shared/locales/it.json
-@@ -1423,6 +1423,8 @@
+@@ -1314,6 +1314,8 @@
        "dockProgress": "Mostra l’avanzamento dei download nel Dock",
        "dockProgressDesc": "Mostra l’avanzamento complessivo dei download attivi sull’icona del Dock.",
        "traySpeedometerDesc": "Visualizza le velocità di download e caricamento accanto all’icona dell’app.",
@@ -675,10 +671,10 @@ index fa0da75..745fcef 100644
        "trayIconColorDesc": "Scegli un colore ben visibile sul pannello di sistema.",
        "trayIconColorAuto": "Segui il tema dell’app",
 diff --git a/src/shared/locales/ja.json b/src/shared/locales/ja.json
-index 0239357..d7c04d1 100644
+index 4f9e85c..aabffed 100644
 --- a/src/shared/locales/ja.json
 +++ b/src/shared/locales/ja.json
-@@ -1395,6 +1395,8 @@
+@@ -1290,6 +1290,8 @@
        "dockProgress": "Dock にダウンロードの進捗を表示",
        "dockProgressDesc": "Dock アイコンに実行中のダウンロード全体の進捗を表示します。",
        "traySpeedometerDesc": "アプリのアイコンの横にダウンロード速度とアップロード速度を表示します。",
@@ -688,10 +684,10 @@ index 0239357..d7c04d1 100644
        "trayIconColorDesc": "システムパネル上で見やすい色を選択します。",
        "trayIconColorAuto": "アプリのテーマに合わせる",
 diff --git a/src/shared/locales/ko.json b/src/shared/locales/ko.json
-index 81761ae..9b73cbc 100644
+index 630abcc..1fa6f7a 100644
 --- a/src/shared/locales/ko.json
 +++ b/src/shared/locales/ko.json
-@@ -1395,6 +1395,8 @@
+@@ -1290,6 +1290,8 @@
        "dockProgress": "Dock에 다운로드 진행률 표시",
        "dockProgressDesc": "Dock 아이콘에 진행 중인 다운로드의 전체 진행률을 표시합니다.",
        "traySpeedometerDesc": "앱 아이콘 옆에 다운로드 및 업로드 속도를 표시합니다.",
@@ -701,10 +697,10 @@ index 81761ae..9b73cbc 100644
        "trayIconColorDesc": "시스템 패널에서 잘 보이는 색상을 선택하세요.",
        "trayIconColorAuto": "앱 테마 따르기",
 diff --git a/src/shared/locales/nb.json b/src/shared/locales/nb.json
-index 02468f9..cd0f624 100644
+index 273dfc7..87ba041 100644
 --- a/src/shared/locales/nb.json
 +++ b/src/shared/locales/nb.json
-@@ -1944,6 +1944,8 @@
+@@ -1815,6 +1815,8 @@
        "themeAuto": "System",
        "themeDark": "Mørkt",
        "themeLight": "Lyst",
@@ -714,10 +710,10 @@ index 02468f9..cd0f624 100644
        "trayIconColorAuto": "Følg appens tema",
        "trayIconColorDark": "Mørkt ikon (lyst panel)",
 diff --git a/src/shared/locales/nl.json b/src/shared/locales/nl.json
-index 2561614..7ade154 100644
+index 89b9137..7b4d300 100644
 --- a/src/shared/locales/nl.json
 +++ b/src/shared/locales/nl.json
-@@ -1944,6 +1944,8 @@
+@@ -1815,6 +1815,8 @@
        "themeAuto": "Systeem",
        "themeDark": "Donker",
        "themeLight": "Licht",
@@ -727,10 +723,10 @@ index 2561614..7ade154 100644
        "trayIconColorAuto": "Appthema volgen",
        "trayIconColorDark": "Donker pictogram (licht paneel)",
 diff --git a/src/shared/locales/pl.json b/src/shared/locales/pl.json
-index ccd6e56..500deaa 100644
+index 212f977..19b6121 100644
 --- a/src/shared/locales/pl.json
 +++ b/src/shared/locales/pl.json
-@@ -1437,6 +1437,8 @@
+@@ -1326,6 +1326,8 @@
        "dockProgress": "Pokazuj postęp pobierania w Docku",
        "dockProgressDesc": "Pokazuj łączny postęp aktywnych pobrań na ikonie w Docku.",
        "traySpeedometerDesc": "Wyświetlaj prędkość pobierania i wysyłania obok ikony aplikacji.",
@@ -740,10 +736,10 @@ index ccd6e56..500deaa 100644
        "trayIconColorDesc": "Wybierz kolor widoczny na panelu systemowym.",
        "trayIconColorAuto": "Zgodnie z motywem aplikacji",
 diff --git a/src/shared/locales/pt-BR.json b/src/shared/locales/pt-BR.json
-index 836bb27..2935d8d 100644
+index a2bc424..864cd2a 100644
 --- a/src/shared/locales/pt-BR.json
 +++ b/src/shared/locales/pt-BR.json
-@@ -1423,6 +1423,8 @@
+@@ -1314,6 +1314,8 @@
        "dockProgress": "Mostrar progresso dos downloads no Dock",
        "dockProgressDesc": "Mostra o progresso combinado dos downloads ativos no ícone do Dock.",
        "traySpeedometerDesc": "Mostra as velocidades de download e upload ao lado do ícone do aplicativo.",
@@ -753,10 +749,10 @@ index 836bb27..2935d8d 100644
        "trayIconColorDesc": "Escolha uma cor que se destaque no painel do sistema.",
        "trayIconColorAuto": "Seguir o tema do aplicativo",
 diff --git a/src/shared/locales/ro.json b/src/shared/locales/ro.json
-index 76bb319..1320dd0 100644
+index 82a1cf2..2f08667 100644
 --- a/src/shared/locales/ro.json
 +++ b/src/shared/locales/ro.json
-@@ -1963,6 +1963,8 @@
+@@ -1832,6 +1832,8 @@
        "themeAuto": "Sistem",
        "themeDark": "Întunecată",
        "themeLight": "Luminoasă",
@@ -766,10 +762,10 @@ index 76bb319..1320dd0 100644
        "trayIconColorAuto": "Urmează tema aplicației",
        "trayIconColorDark": "Pictogramă de culoare închisă (panou luminos)",
 diff --git a/src/shared/locales/ru.json b/src/shared/locales/ru.json
-index 2279985..9fc44fe 100644
+index f172f63..4fa9e8c 100644
 --- a/src/shared/locales/ru.json
 +++ b/src/shared/locales/ru.json
-@@ -1437,6 +1437,8 @@
+@@ -1326,6 +1326,8 @@
        "dockProgress": "Показывать прогресс загрузок в Dock",
        "dockProgressDesc": "Показывать общий прогресс активных загрузок на значке в Dock.",
        "traySpeedometerDesc": "Отображать скорость загрузки и отдачи рядом со значком приложения.",
@@ -778,11 +774,24 @@ index 2279985..9fc44fe 100644
        "trayIconColor": "Цвет значка в трее",
        "trayIconColorDesc": "Выберите цвет, который хорошо виден на системной панели.",
        "trayIconColorAuto": "Как в теме приложения",
+diff --git a/src/shared/locales/sv.json b/src/shared/locales/sv.json
+index 5b29624..cfab707 100644
+--- a/src/shared/locales/sv.json
++++ b/src/shared/locales/sv.json
+@@ -1290,6 +1290,8 @@
+     },
+     "appearance": {
+       "theme": "Tema",
++      "uiScale": "Gränssnittsskala (%)",
++      "uiScaleDesc": "75–200 %. Ändringarna tillämpas på alla fönster när du sparar.",
+       "themeAuto": "Systemets tema",
+       "themeLight": "Ljust",
+       "themeDark": "Mörkt",
 diff --git a/src/shared/locales/th.json b/src/shared/locales/th.json
-index 14d837d..6cba6b4 100644
+index b27705c..fee80d7 100644
 --- a/src/shared/locales/th.json
 +++ b/src/shared/locales/th.json
-@@ -1925,6 +1925,8 @@
+@@ -1798,6 +1798,8 @@
        "themeAuto": "ระบบ",
        "themeDark": "มืด",
        "themeLight": "สว่าง",
@@ -792,10 +801,10 @@ index 14d837d..6cba6b4 100644
        "trayIconColorAuto": "ตามธีมแอป",
        "trayIconColorDark": "ไอคอนสีเข้ม (แผงสีอ่อน)",
 diff --git a/src/shared/locales/tr.json b/src/shared/locales/tr.json
-index b8a2bbe..6534b07 100644
+index c57fb7c..375e16a 100644
 --- a/src/shared/locales/tr.json
 +++ b/src/shared/locales/tr.json
-@@ -1409,6 +1409,8 @@
+@@ -1302,6 +1302,8 @@
        "taskbarProgressDesc": "Etkin indirmelerin toplam ilerlemesini ana pencerenin görev çubuğu düğmesinde gösterir.",
        "dockProgress": "Dock’ta indirme ilerlemesini göster",
        "dockProgressDesc": "Etkin indirmelerin toplam ilerlemesini Dock simgesinde gösterir.",
@@ -805,10 +814,10 @@ index b8a2bbe..6534b07 100644
        "trayIconColorDesc": "Sistem panelinizde belirgin görünen bir renk seçin.",
        "trayIconColorAuto": "Uygulama temasını kullan",
 diff --git a/src/shared/locales/uk.json b/src/shared/locales/uk.json
-index eafc637..26ff23b 100644
+index f7fe9f3..b86b4c0 100644
 --- a/src/shared/locales/uk.json
 +++ b/src/shared/locales/uk.json
-@@ -1982,6 +1982,8 @@
+@@ -1849,6 +1849,8 @@
        "themeAuto": "Системна",
        "themeDark": "Темна",
        "themeLight": "Світла",
@@ -818,10 +827,10 @@ index eafc637..26ff23b 100644
        "trayIconColorAuto": "За темою застосунку",
        "trayIconColorDark": "Темний значок (світла панель)",
 diff --git a/src/shared/locales/vi.json b/src/shared/locales/vi.json
-index 7fbbf9d..57700ca 100644
+index 3422d0b..77d9655 100644
 --- a/src/shared/locales/vi.json
 +++ b/src/shared/locales/vi.json
-@@ -1395,6 +1395,8 @@
+@@ -1290,6 +1290,8 @@
        "dockProgress": "Hiển thị tiến độ tải xuống trên Dock",
        "dockProgressDesc": "Hiển thị tiến độ tổng hợp của các lượt tải đang hoạt động trên biểu tượng Dock.",
        "traySpeedometerDesc": "Xem tốc độ tải xuống và tải lên bên cạnh biểu tượng ứng dụng.",
@@ -831,10 +840,10 @@ index 7fbbf9d..57700ca 100644
        "trayIconColorDesc": "Chọn màu dễ nhìn trên thanh hệ thống.",
        "trayIconColorAuto": "Theo chủ đề ứng dụng",
 diff --git a/src/shared/locales/zh-CN.json b/src/shared/locales/zh-CN.json
-index 921544e..50b3aa0 100644
+index b83f1f5..7aefae9 100644
 --- a/src/shared/locales/zh-CN.json
 +++ b/src/shared/locales/zh-CN.json
-@@ -1383,6 +1383,8 @@
+@@ -1278,6 +1278,8 @@
      },
      "appearance": {
        "theme": "主题",
@@ -844,10 +853,10 @@ index 921544e..50b3aa0 100644
        "themeLight": "浅色",
        "themeDark": "深色",
 diff --git a/src/shared/locales/zh-TW.json b/src/shared/locales/zh-TW.json
-index 576fbb7..66d17ea 100644
+index ad02637..1e7f8d5 100644
 --- a/src/shared/locales/zh-TW.json
 +++ b/src/shared/locales/zh-TW.json
-@@ -1383,6 +1383,8 @@
+@@ -1278,6 +1278,8 @@
      },
      "appearance": {
        "theme": "主題",
@@ -883,13 +892,13 @@ index fa1bb61..1a4ae39 100644
      for (const showDownloadProgress of [undefined, null, 'true', 1]) {
        expect(
 diff --git a/src/shared/schemas/app-settings.ts b/src/shared/schemas/app-settings.ts
-index 6c0cd05..825a38f 100644
+index 01bfe5e..4c80d3b 100644
 --- a/src/shared/schemas/app-settings.ts
 +++ b/src/shared/schemas/app-settings.ts
-@@ -17,6 +17,8 @@ import { DEFAULT_TRAY_ICON_COLOR, trayIconColorSchema } from './tray-icon-color'
- import { windowMinimumDimensionSchema } from './window-bounds'
+@@ -17,6 +17,8 @@ import { windowMinimumDimensionSchema } from './window-bounds'
  
  export const appUpdateChannelSchema = z.enum(['stable', 'beta'])
+ export type AppUpdateChannel = z.infer<typeof appUpdateChannelSchema>
 +export const UI_SCALE_MIN = 75
 +export const UI_SCALE_MAX = 200
  export const DOWNLOADS_TABS = ['all', 'active', 'completed', 'error'] as const
@@ -903,16 +912,3 @@ index 6c0cd05..825a38f 100644
    sidebarColor: sidebarColorSchema.catch('cyan'),
    reduceMotion: z.boolean().catch(false),
    hardwareAcceleration: z.boolean().catch(true),
-diff --git a/src/shared/types/settings.ts b/src/shared/types/settings.ts
-index 8b6a363..c5d6ea3 100644
---- a/src/shared/types/settings.ts
-+++ b/src/shared/types/settings.ts
-@@ -231,6 +231,8 @@ export interface MotrixAppSettings {
-   mainWindowMinWidth: number
-   mainWindowMinHeight: number
-   theme: 'system' | 'light' | 'dark'
-+  /** Desktop interface scale in percent. */
-+  uiScale: number
-   sidebarColor: SidebarColor
-   reduceMotion: boolean
-   hardwareAcceleration: boolean
