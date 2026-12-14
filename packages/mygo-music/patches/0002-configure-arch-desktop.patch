@@ -13,3 +13,36 @@ index 6eb9926..a77a421 100644
  		a.settings = loadSettings()
  		a.settings.applyAppearance()
  		i18n.SetLanguage(i18n.Resolve(a.settings.Language, systemLanguages()))
+diff --git a/internal/app/menu.go b/internal/app/menu.go
+index cb0a6e6..f304605 100644
+--- a/internal/app/menu.go
++++ b/internal/app/menu.go
+@@ -19,7 +19,6 @@ func (a *app) setMenu() {
+ 	name := mygo.App.Name()
+ 	appMenu := []*mygo.MenuItem{
+ 		{Role: mygo.RoleAbout, Label: Tf("About %s", name)},
+-		{Label: T("Check for Updates…"), Click: run(checkForUpdates)},
+ 		mygo.Separator(),
+ 		{Label: T("Settings…"), Accelerator: "CmdOrCtrl+,", Click: run(a.openSettings)},
+ 		mygo.Separator(),
+diff --git a/internal/app/tray.go b/internal/app/tray.go
+index d91f5be..3f11b9c 100644
+--- a/internal/app/tray.go
++++ b/internal/app/tray.go
+@@ -104,7 +104,7 @@ func (a *app) refreshTray() {
+ }
+ 
+ // trayMenu is the icon's menu: the window, the player's controls,
+-// settings, updates, and quitting.
++// settings, and quitting.
+ func (a *app) trayMenu() *mygo.Menu {
+ 	run := func(fn func()) func(*mygo.MenuItem, *mygo.Window) {
+ 		return func(*mygo.MenuItem, *mygo.Window) {
+@@ -129,7 +129,6 @@ func (a *app) trayMenu() *mygo.Menu {
+ 		{Label: T("Like/Unlike"), Click: run(a.likeCurrent)},
+ 		mygo.Separator(),
+ 		{Label: T("Settings…"), Click: run(front(a.openSettings))},
+-		{Label: T("Check for Updates…"), Click: run(front(checkForUpdates))},
+ 		mygo.Separator(),
+ 		{Label: Tf("Quit %s", name), Click: func(*mygo.MenuItem, *mygo.Window) { mygo.App.Quit() }},
+ 	})
