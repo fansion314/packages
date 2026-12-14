@@ -7,7 +7,7 @@ pkgdesc='MyGo Music native music player with adjustable interface scale'
 arch=('x86_64')
 url='https://github.com/@REPOSITORY@'
 license=('AGPL-3.0-only')
-depends=('glibc' 'gtk3' 'libsecret' 'libpulse' 'alsa-lib' 'gst-plugins-base' 'gst-libav' 'hicolor-icon-theme')
+depends=('glibc' 'gtk4>=1:4.14' 'libsecret' 'libpulse' 'alsa-lib' 'gst-plugins-base' 'gst-libav' 'hicolor-icon-theme')
 optdepends=('gnome-keyring: store login credentials' 'libayatana-appindicator: system tray integration')
 makedepends=('git' 'go>=1.27.3' 'python' 'nodejs>=24' 'desktop-file-utils' 'imagemagick' 'kiconthemes' 'xorg-xprop' 'xdotool')
 conflicts=('mygo-music-bin' 'mygo-music-git')

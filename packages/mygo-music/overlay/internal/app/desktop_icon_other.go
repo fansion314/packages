@@ -2,4 +2,5 @@
 
 package app
 
-func configureDesktopIcon() {}
+func setDesktopProgramName() {}
+func configureDesktopIcon()  {}

@@ -4,29 +4,40 @@ package app
 
 import (
 	"log"
+	"os"
+	"path/filepath"
 
 	"github.com/ebitengine/purego"
+	"github.com/egoist/mygo"
 )
 
-// configureDesktopIcon runs on the GTK main thread before any windows exist.
-// Keep X11's WM_CLASS and Wayland's app_id aligned with the installed desktop
-// entry, and give all windows (including Settings) the themed application icon.
+// GTK reads the program name at initialization to set WM_CLASS and app_id.
+func setDesktopProgramName() {
+	lib, err := purego.Dlopen("libglib-2.0.so.0", purego.RTLD_NOW|purego.RTLD_GLOBAL)
+	if err != nil {
+		log.Printf("set desktop program name: %v", err)
+		return
+	}
+	// Keep GLib loaded so GTK sees the same program name when it initializes.
+	var set func(string)
+	purego.RegisterLibFunc(&set, lib, "g_set_prgname")
+	set("dev.egoist.music")
+}
+
+// Set the packaged icon for X11 windows. Wayland uses the desktop entry.
 func configureDesktopIcon() {
-	for _, api := range []struct {
-		library, symbol, value string
-	}{
-		{"libglib-2.0.so.0", "g_set_prgname", "dev.egoist.music"},
-		{"libgdk-3.so.0", "gdk_set_program_class", "dev.egoist.music"},
-		{"libgtk-3.so.0", "gtk_window_set_default_icon_name", "mygo-music"},
-	} {
-		lib, err := purego.Dlopen(api.library, purego.RTLD_NOW|purego.RTLD_GLOBAL)
-		if err != nil {
-			log.Printf("configure desktop icon: %v", err)
-			return
-		}
-		var set func(string)
-		purego.RegisterLibFunc(&set, lib, api.symbol)
-		set(api.value)
-		purego.Dlclose(lib)
+	exe, err := os.Executable()
+	if err != nil {
+		log.Printf("find executable for desktop icon: %v", err)
+		return
+	}
+	path := filepath.Join(filepath.Dir(exe), "../share/icons/hicolor/128x128/apps/mygo-music.png")
+	png, err := os.ReadFile(path)
+	if err != nil {
+		log.Printf("read desktop icon: %v", err)
+		return
+	}
+	if err := mygo.App.Dock.SetIcon(png); err != nil {
+		log.Printf("set desktop icon: %v", err)
 	}
 }
