@@ -1,5 +1,5 @@
-Longbridge 1.2.0 adds stock discussions, a message center, related ETFs on
-stock pages, and earnings calendar filters. It also adds CSV and Excel
-watchlist import and export and redesigns the order details view.
+Longbridge 1.3.1 adds LongbridgeAI chart drawing and layout generation, a new
+chart engine, Quotes Store access, redesigned price alerts, calendar spread
+options, Passkey login, and lower background CPU and memory usage.
 
 [Upstream release notes](https://longbridge.com/changelog/longbridge-pro)
