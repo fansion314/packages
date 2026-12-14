@@ -1,9 +1,9 @@
 diff --git a/internal/app/interface_scale_test.go b/internal/app/interface_scale_test.go
 new file mode 100644
-index 0000000..fc1723c
+index 0000000..6998fff
 --- /dev/null
 +++ b/internal/app/interface_scale_test.go
-@@ -0,0 +1,87 @@
+@@ -0,0 +1,91 @@
 +package app
 +
 +import (
@@ -33,10 +33,14 @@ index 0000000..fc1723c
 +			mygo.App.SetPath(mygo.PathUserData, t.TempDir())
 +			a := newTestApp()
 +			a.settings = loadSettings()
-+			var settingsZoom float32
-+			tt := ui.NewTester(func(c *ui.Context) {
-+				a.settingsView(c)
-+				settingsZoom = c.Zoom()
++			var mainContext, settingsContext *ui.Context
++			main := ui.NewTester(func() {
++				mainContext = ui.Current()
++				a.view()
++			}, 1600, 1600)
++			tt := ui.NewTester(func() {
++				settingsContext = ui.Current()
++				a.settingsView()
 +			}, 1600, 1600)
 +			tt.Frame()
 +			if err := tt.Click(T("Scale")); err != nil {
@@ -45,19 +49,19 @@ index 0000000..fc1723c
 +			tt.Key(0, ui.KeyEnd)
 +			tt.Key(0, ui.KeyEnter)
 +			tt.Frame()
-+			if a.settings.InterfaceScale != 2 || settingsZoom != 2 {
-+				t.Fatalf("selection %v, settings zoom %v", a.settings.InterfaceScale, settingsZoom)
++			main.Frame()
++			if a.settings.InterfaceScale != 2 || settingsContext.Zoom() != 2 || mainContext.Zoom() != 2 {
++				t.Fatalf("selection %v, settings zoom %v, main zoom %v", a.settings.InterfaceScale, settingsContext.Zoom(), mainContext.Zoom())
 +			}
 +			restored := newTestApp()
 +			restored.settings = loadSettings()
-+			var mainZoom float32
-+			main := ui.NewTester(func(c *ui.Context) {
-+				restored.view(c)
-+				mainZoom = c.Zoom()
++			restarted := ui.NewTester(func() {
++				mainContext = ui.Current()
++				restored.view()
 +			}, 1600, 1600)
-+			main.Frame()
-+			if mainZoom != 2 {
-+				t.Fatalf("restored main zoom %v", mainZoom)
++			restarted.Frame()
++			if mainContext.Zoom() != 2 {
++				t.Fatalf("restored main zoom %v", mainContext.Zoom())
 +			}
 +		})
 +	}
@@ -92,7 +96,7 @@ index 0000000..fc1723c
 +	}
 +}
 diff --git a/internal/app/settings.go b/internal/app/settings.go
-index 0cff3e1..d9f90ce 100644
+index 5b0185c..86993d4 100644
 --- a/internal/app/settings.go
 +++ b/internal/app/settings.go
 @@ -2,6 +2,7 @@ package app
@@ -112,16 +116,16 @@ index 0cff3e1..d9f90ce 100644
  	// GrowFromCover opens Now Playing out of the player bar's cover, and
  	// closes it back into it: an experiment the listener turns on. Off, it
  	// slides up from the bottom of the window.
-@@ -88,7 +91,7 @@ type settings struct {
+@@ -94,7 +97,7 @@ type settings struct {
  }
  
  func defaultSettings() settings {
--	return settings{Language: i18n.System, NotchActivity: true, Quality: "high", Appearance: "system", Volume: 0.8, Normalize: true, AppIcon: "dock-and-menubar", CacheMB: 2048}
-+	return settings{Language: i18n.System, NotchActivity: true, Quality: "high", Appearance: "system", InterfaceScale: 1, Volume: 0.8, Normalize: true, AppIcon: "dock-and-menubar", CacheMB: 2048}
+-	return settings{Language: i18n.System, NotchActivity: true, Quality: "high", Appearance: "system", Volume: 0.8, Normalize: true, AppIcon: "dock-and-menubar", CacheMB: 2048, Agents: true}
++	return settings{Language: i18n.System, NotchActivity: true, Quality: "high", Appearance: "system", InterfaceScale: 1, Volume: 0.8, Normalize: true, AppIcon: "dock-and-menubar", CacheMB: 2048, Agents: true}
  }
  
  func settingsPath() (string, error) {
-@@ -108,6 +111,7 @@ func loadSettings() settings {
+@@ -114,6 +117,7 @@ func loadSettings() settings {
  		}
  		s.path = path
  	}
@@ -129,7 +133,7 @@ index 0cff3e1..d9f90ce 100644
  	return s
  }
  
-@@ -162,3 +166,19 @@ var cacheLimits = []struct {
+@@ -168,3 +172,19 @@ var cacheLimits = []struct {
  	{5120, N("5 GB")},
  	{10240, N("10 GB")},
  }
@@ -150,57 +154,68 @@ index 0cff3e1..d9f90ce 100644
 +	{1.25, "125%"}, {1.5, "150%"}, {1.75, "175%"}, {2, "200%"},
 +}
 diff --git a/internal/app/ui_main.go b/internal/app/ui_main.go
-index 33aea70..7d3f0c8 100644
+index 59aaa83..3261ee4 100644
 --- a/internal/app/ui_main.go
 +++ b/internal/app/ui_main.go
-@@ -13,6 +13,7 @@ import (
- const sidebarWidth = 232
+@@ -15,6 +15,7 @@ const sidebarWidth = 232
  
- func (a *app) view(c *ui.Context) {
-+	c.SetZoom(validInterfaceScale(a.settings.InterfaceScale))
- 	t := *c.Theme()
- 	a.pal = paletteFor(&t)
+ func (a *app) view() {
+ 	c := ui.Current()
++	a.watchInterfaceScale(c)
+ 	c.SetThemes(appThemes())
+ 	a.pal = appPalette
  	p := a.pal
 diff --git a/internal/app/ui_settings.go b/internal/app/ui_settings.go
-index 13a1068..68c37e8 100644
+index 65affdb..b006074 100644
 --- a/internal/app/ui_settings.go
 +++ b/internal/app/ui_settings.go
-@@ -145,6 +145,7 @@ func settingsMatch(query string, texts ...string) bool {
+@@ -159,8 +159,18 @@ func settingsMatch(query string, texts ...string) bool {
+ 	return false
  }
  
- func (a *app) settingsView(c *ui.Context) {
-+	c.SetZoom(validInterfaceScale(a.settings.InterfaceScale))
- 	t := *c.Theme()
- 	p := paletteFor(&t)
- 	useAccent(&t, p)
-@@ -341,6 +342,25 @@ func (a *app) settingsSections(c *ui.Context, p palette) []settingsSection {
++func (a *app) watchInterfaceScale(c *ui.Context) {
++	ui.Watch(func() float32 {
++		a.settingsRev.Get()
++		return validInterfaceScale(a.settings.InterfaceScale)
++	}, func(scale, _ float32) {
++		c.SetZoom(scale)
++	})
++}
++
+ func (a *app) settingsView() {
+ 	c := ui.Current()
++	a.watchInterfaceScale(c)
+ 	c.SetThemes(appThemes())
+ 	p := a.pal
+ 	c.Root().Style(style.Background(p.bg))
+@@ -478,6 +488,25 @@ func (a *app) settingsSections(p palette) []settingsSection {
  				a.setLanguage(code)
- 			}
+ 			})
  		})
 +		row(T("Interface Scale"), T("Changes text and controls immediately; follows the system display scale at 100%"), func() {
 +			labels := make([]string, len(interfaceScales))
-+			chosen := "100%"
 +			for i, scale := range interfaceScales {
 +				labels[i] = scale.label
-+				if scale.value == validInterfaceScale(s.InterfaceScale) {
-+					chosen = scale.label
-+				}
 +			}
-+			if ui.Select(c.Key("interface-scale"), &chosen, labels).Label(T("Scale")).Width(170).Changed() {
-+				for _, scale := range interfaceScales {
-+					if scale.label == chosen {
-+						s.InterfaceScale = scale.value
++			choice("interface-scale", T("Scale"), labels, func() int {
++				a.settingsRev.Get()
++				for i, scale := range interfaceScales {
++					if scale.value == s.InterfaceScale {
++						return i
 +					}
 +				}
++				return 2 // 100%
++			}, func(i int) {
++				s.InterfaceScale = interfaceScales[i].value
 +				s.save()
-+				a.redraw()
-+			}
++				bump(a.settingsRev)
++			})
 +		})
  		row(T("Appearance"), "", func() {
  			modes := []string{"system", "light", "dark"}
- 			i := 0
+ 			idxOf := func() int {
 diff --git a/internal/i18n/zh_cn.go b/internal/i18n/zh_cn.go
-index 95cf5b9..73ca94b 100644
+index ce93c1e..bfc8d32 100644
 --- a/internal/i18n/zh_cn.go
 +++ b/internal/i18n/zh_cn.go
 @@ -2,6 +2,9 @@ package i18n

@@ -1,11 +1,11 @@
 diff --git a/internal/app/app.go b/internal/app/app.go
-index 5477c23..c0ba30c 100644
+index 6eb9926..a77a421 100644
 --- a/internal/app/app.go
 +++ b/internal/app/app.go
-@@ -332,8 +332,9 @@ func Run() error {
- 		queueAt:     -1,
- 		cacheUsed:   -1,
+@@ -523,8 +523,9 @@ func Run() error {
+ 		return nil
  	}
+ 	a := newApp()
 -	a.useUpdater(i18n.Resolve(loadSettings().Language, systemLanguages()))
 +	// Distribution packages are updated by pacman/paru, never the upstream updater.
  	mygo.App.WhenReady(func() {
