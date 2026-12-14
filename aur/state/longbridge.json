@@ -1,26 +1,26 @@
 {
   "repository": "fansion314/packages",
-  "reference": "longbridge-v1.2.0-1",
+  "reference": "longbridge-v1.3.1-1",
   "packages": {
     "longbridge": {
-      "version": "0:1.2.0-1",
+      "version": "0:1.3.1-1",
       "files": {
-        ".SRCINFO": "3d0c217681fa8c46aeaa2f1be08d4c8731640501a595409af8bd696049d16e59",
-        "PKGBUILD": "fa3ab7a64b1e40f51c6d78a4a7356e97b5d57bf809bc5b42572a3ec143479bf5"
+        ".SRCINFO": "c28808e9f96e56fbadec49570b86848bb0e642d9bbc4d681eea1a773321eebff",
+        "PKGBUILD": "591dbef725edfc7ee35cbf5095e35f14553dd523a2208bf630d3fa5d5672a438"
       },
       "assets": []
     },
     "longbridge-bin": {
-      "version": "0:1.2.0-1",
+      "version": "0:1.3.1-1",
       "files": {
-        ".SRCINFO": "181257cc1520e7b5d0fa1a7f9d2cc3fb993f6e5e0c2814ecb805e53c20670875",
-        "PKGBUILD": "0e118cec373e17daa10c4bd68961782a1734fdda2c2a171d046b07714eee2f3a"
+        ".SRCINFO": "4ce5f38bb0196249b4dbd1bae202aaeb1419dd143503744c88e8ea935bdd5e0c",
+        "PKGBUILD": "c27f4debad9da25db25261f92f9a3abafd6f86d5f7413b4355d86bd7387b0bd9"
       },
       "assets": [
         {
-          "url": "https://github.com/fansion314/packages/releases/download/longbridge-v1.2.0-1/longbridge-1.2.0-1-x86_64.pkg.tar.zst",
-          "sha256": "a5a40d4240e78847d63c9170c8ba8d2c1547a022c63d01d1ab8650bab1780642",
-          "size": 123680927
+          "url": "https://github.com/fansion314/packages/releases/download/longbridge-v1.3.1-1/longbridge-1.3.1-1-x86_64.pkg.tar.zst",
+          "sha256": "8873d4db6cadb117b610a475eb1cb437536d101f87f0ca493d708746fbfab1b3",
+          "size": 131016837
         }
       ]
     }

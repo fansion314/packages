@@ -1,6 +1,6 @@
 pkgbase = longbridge
 	pkgdesc = Longbridge trading platform desktop application (official Linux binary)
-	pkgver = 1.2.0
+	pkgver = 1.3.1
 	pkgrel = 1
 	url = https://longbridge.com/desktop
 	arch = x86_64
@@ -29,7 +29,7 @@ pkgbase = longbridge
 	conflicts = longbridge-desktop
 	options = !strip
 	options = !debug
-	source = longbridge-1.2.0-linux-x86_64.tar.gz::https://assets.lbkrs.com/github/release/longbridge-desktop/stable/longbridge-v1.2.0-g7595e75-linux-x86_64.tar.gz
-	sha256sums = f2a70851026b303c7df83caf77673e224fb21c502b6f202a995b2887fa43b507
+	source = longbridge-1.3.1-linux-x86_64.tar.gz::https://assets.lbkrs.com/github/release/longbridge-desktop/stable/longbridge-v1.3.1-g144cc32-linux-x86_64.tar.gz
+	sha256sums = aa6e4b3405d68e59b5b5e80190c6c20884de76c57eb61c3cb594642fed6ead24
 
 pkgname = longbridge
