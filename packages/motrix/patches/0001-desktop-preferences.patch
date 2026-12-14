@@ -357,10 +357,10 @@ index 43254b8..09fd88b 100644
      win.on('unmaximize', publish)
      win.on('enter-full-screen', () => {
 diff --git a/src/renderer/routes/settings/cards/appearance-dialog.test.tsx b/src/renderer/routes/settings/cards/appearance-dialog.test.tsx
-index de3b525..83b46b9 100644
+index de3b525..a42b04e 100644
 --- a/src/renderer/routes/settings/cards/appearance-dialog.test.tsx
 +++ b/src/renderer/routes/settings/cards/appearance-dialog.test.tsx
-@@ -71,6 +71,55 @@ beforeEach(async () => {
+@@ -71,6 +71,58 @@ beforeEach(async () => {
  })
  
  describe('<AppearanceDialog>', () => {
@@ -411,13 +411,16 @@ index de3b525..83b46b9 100644
 +      expect.anything()
 +    )
 +    expect(scale).toHaveAttribute('aria-invalid', 'true')
++    expect(scale).toHaveAccessibleDescription(
++      /Enter a whole number from 75 to 200\./
++    )
 +  })
 +
    it.each([
      {
        platform: 'darwin',
 diff --git a/src/renderer/routes/settings/cards/appearance-dialog.tsx b/src/renderer/routes/settings/cards/appearance-dialog.tsx
-index a866e02..d01c742 100644
+index a866e02..35c7a1d 100644
 --- a/src/renderer/routes/settings/cards/appearance-dialog.tsx
 +++ b/src/renderer/routes/settings/cards/appearance-dialog.tsx
 @@ -9,7 +9,13 @@ import {
@@ -467,7 +470,7 @@ index a866e02..d01c742 100644
        sidebarColor: all.app.sidebarColor ?? DEFAULTS.sidebarColor,
        reduceMotion: all.app.reduceMotion ?? DEFAULTS.reduceMotion,
        hardwareAcceleration:
-@@ -261,6 +271,34 @@ export function AppearanceDialog({
+@@ -261,6 +271,36 @@ export function AppearanceDialog({
          label={t('settings.appearance.keepStatsBarVisible')}
          description={t('settings.appearance.keepStatsBarVisibleDesc')}
        />
@@ -492,7 +495,9 @@ index a866e02..d01c742 100644
 +                  step={1}
 +                  className="h-8 w-30"
 +                  value={Number.isFinite(field.value) ? field.value : ''}
-+                  onChange={(event) => field.onChange(event.target.valueAsNumber)}
++                  onChange={(event) =>
++                    field.onChange(event.target.valueAsNumber)
++                  }
 +                />
 +              </FormControl>
 +            </SettingsFormRow>
