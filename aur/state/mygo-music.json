@@ -1,26 +1,26 @@
 {
   "repository": "fansion314/packages",
-  "reference": "mygo-music-v0.1.26-1",
+  "reference": "mygo-music-v0.1.27-1",
   "packages": {
     "mygo-music": {
-      "version": "0:0.1.26-1",
+      "version": "0:0.1.27-1",
       "files": {
-        ".SRCINFO": "e64f52b3267f06332c18581a5d4b3cbc7fa63683f698af205d345eb327faa309",
-        "PKGBUILD": "b2f5de6de8ddf9a828881a592580034f584a14b9f16881cffe9d2d6a49c94c63"
+        ".SRCINFO": "b8ee038157fd837d8bb8230cdffdc42844501448ed8eb47da9617fe9d5c5aab3",
+        "PKGBUILD": "8e5e3e5a557783e7894ea9415feb33b1b91e837363464c7747af54551ffd773e"
       },
       "assets": []
     },
     "mygo-music-bin": {
-      "version": "0:0.1.26-1",
+      "version": "0:0.1.27-1",
       "files": {
-        ".SRCINFO": "dc3cde345f5a8cdcf40d262bc1e88503f978b1cb7fdc3e3b328963efb59c6789",
-        "PKGBUILD": "8166fc87430578dbb1c50823cd3a164f0bfea35fc20b3e6b2b2ed2596f5c0bbb"
+        ".SRCINFO": "ccccae934fc50485857f9e026812b830ddbe90aa81190fb39dee9f2d96bf6d7d",
+        "PKGBUILD": "fd86d212f54e7677ccaba3809ccd4003ca263b803147b7bfda26872b609b38e0"
       },
       "assets": [
         {
-          "url": "https://github.com/fansion314/packages/releases/download/mygo-music-v0.1.26-1/mygo-music-0.1.26-1-x86_64.pkg.tar.zst",
-          "sha256": "35eaf8c95fd24f7acd5215e5cbd1bb143e000d6834b824b07a41daa01ee80b89",
-          "size": 10392493
+          "url": "https://github.com/fansion314/packages/releases/download/mygo-music-v0.1.27-1/mygo-music-0.1.27-1-x86_64.pkg.tar.zst",
+          "sha256": "b83496d748dc2b404144cd98f70ddb9c1484a784fde10d47f636b273b2966f97",
+          "size": 12210625
         }
       ]
     }

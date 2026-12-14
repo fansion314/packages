@@ -1,6 +1,6 @@
 pkgbase = mygo-music
 	pkgdesc = MyGo Music native music player with adjustable interface scale
-	pkgver = 0.1.26
+	pkgver = 0.1.27
 	pkgrel = 1
 	url = https://github.com/fansion314/packages
 	arch = x86_64
@@ -15,10 +15,12 @@ pkgbase = mygo-music
 	makedepends = xorg-xprop
 	makedepends = xdotool
 	depends = glibc
-	depends = gtk3
+	depends = gtk4>=1:4.14
 	depends = libsecret
 	depends = libpulse
 	depends = alsa-lib
+	depends = gst-plugins-base
+	depends = gst-libav
 	depends = hicolor-icon-theme
 	optdepends = gnome-keyring: store login credentials
 	optdepends = libayatana-appindicator: system tray integration
@@ -27,8 +29,8 @@ pkgbase = mygo-music
 	options = !lto
 	options = !debug
 	options = !strip
-	source = mygo-music::git+https://github.com/egoist/mygo-music.git#commit=3fe4c8bb5678fafcb559d2e7cb8689e7126d63f1
-	source = packaging::git+https://github.com/fansion314/packages.git#tag=mygo-music-v0.1.26-1
+	source = mygo-music::git+https://github.com/egoist/mygo-music.git#commit=e8b9ef8faf0a8e5deebc556013de92ddeb2b103b
+	source = packaging::git+https://github.com/fansion314/packages.git#tag=mygo-music-v0.1.27-1
 	sha256sums = SKIP
 	sha256sums = SKIP
 
