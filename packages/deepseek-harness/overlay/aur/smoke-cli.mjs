@@ -22,7 +22,7 @@ try {
   const version = JSON.parse(await readFile(join(app, 'package.json'), 'utf8')).version
   assert.equal((await run(['--version'])).stdout.trim(), version)
   assert.match((await run(['web', '--help'])).stdout, /Serve the DeepSeek Harness browser UI/)
-  for (const profile of ['headless', 'sdk', 'sdk-minimal', 'acp']) {
+  for (const profile of ['headless', 'sdk', 'sdk-minimal', 'acp', 'cua-mcp']) {
     const result = await run(['--profile', profile, '--dump-default-config'])
     assert.ok(result.stdout.includes('name:'), `${profile} ships its composition`)
   }

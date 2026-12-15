@@ -1,15 +1,14 @@
 diff --git a/apps/desktop/README.i18n.yaml b/apps/desktop/README.i18n.yaml
-index 4cc5304a63443266551a5644883ea8a4b65ca6f1..3713d7d3049093c22fe1f9cfe129c9ce4c40c856 100644
 --- a/apps/desktop/README.i18n.yaml
 +++ b/apps/desktop/README.i18n.yaml
 @@ -15,14 +15,14 @@
    en: 127ea90553cb6af7
    zh: 7b1c5aec8558c684
  /deepseek-harness-desktop/application-overview:
--  en: 65a4d4f8fcfeaa63
--  zh: 57d228c1d812430e
-+  en: 8444362b5aae36f4
-+  zh: ef3e0e8dd4684938
+-  en: 74773b0bb2257cb1
+-  zh: c96a0024bf6e17c1
++  en: efc2760d5819e230
++  zh: 50791287bf8fec6c
  /deepseek-harness-desktop/terminal-command:
    en: 988bf8bb84cf7c9a
    zh: 28cefc949c7f52ce
@@ -19,9 +18,9 @@ index 4cc5304a63443266551a5644883ea8a4b65ca6f1..3713d7d3049093c22fe1f9cfe129c9ce
 +  en: 7cb9c7db78dcce58
 +  zh: de6722617a7767b6
  /deepseek-harness-desktop/key-technical-decisions:
-   en: 19642526da04f108
-   zh: 506ea427d46bb38f
-@@ -33,8 +33,8 @@
+   en: c4352414bfb711ae
+   zh: 7ecdc0cf2a308505
+@@ -33,17 +33,17 @@
    en: 372297005b57a08b
    zh: 074a635ac17e4362
  /deepseek-harness-desktop/installation-ownership:
@@ -30,9 +29,9 @@ index 4cc5304a63443266551a5644883ea8a4b65ca6f1..3713d7d3049093c22fe1f9cfe129c9ce
 +  en: ddcf48216c54db97
 +  zh: 781855ae48a4c6af
  /deepseek-harness-desktop/installation-ownership/runtime-and-plugin-activation:
-   en: 4951cd3ee659eb33
-   zh: 96bdd6358dad587a
-@@ -42,8 +42,8 @@
+   en: dbf798f33f42d263
+   zh: 97d728554b256f5c
+ /deepseek-harness-desktop/installation-ownership/host-environment:
    en: 98cf848762482d48
    zh: 74f9100a39ec8c2f
  /deepseek-harness-desktop/develop:
@@ -109,18 +108,6 @@ index 0000000000000000000000000000000000000000..b2e27689818a3deec9b730396cf8654f
 +  - menuitem "150%"
 +  - menuitem "175%"
 +  - menuitem "200%"
-diff --git a/apps/web/tsconfig.json b/apps/web/tsconfig.json
-index f82ede0ee3e714a38749a72ea3e4954e480cc3a6..575e70ce6e423e5003d71323db730930838343b4 100644
---- a/apps/web/tsconfig.json
-+++ b/apps/web/tsconfig.json
-@@ -171,6 +171,7 @@
-     "tests/settings-import.e2e.ts",
-     "tests/desktop-updates.e2e.ts",
-     "tests/desktop-channel.e2e.ts",
-+    "tests/desktop-scale.e2e.ts",
-     "tests/developer-tools-settings.e2e.ts",
-     "tests/models-settings.e2e.ts",
-     "tests/model-row-drop.e2e.ts",
 diff --git a/packages/client/ui-settings-general/README.i18n.yaml b/packages/client/ui-settings-general/README.i18n.yaml
 index 6b5004e4bd21728cff83ece671416d6170086edf..73124b48d94db72e583d24b53c41dd518c850e49 100644
 --- a/packages/client/ui-settings-general/README.i18n.yaml

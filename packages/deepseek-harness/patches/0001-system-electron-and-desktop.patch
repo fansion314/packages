@@ -1161,15 +1161,3 @@ index 6fbbf62728e2f6fe9f924aaac084b9837a25399b..97e625e140690b86f44dd0868ca57fe4
  
      - id: skill-office
        name: '@deepseek-ai/dsh-skill-office'
-diff --git a/tsconfig.host.json b/tsconfig.host.json
-index 5364f0558499ef9a025ad0bac2648a5bc0a9cbb0..b3465c1352a9214959d89813b609793ef3affc87 100644
---- a/tsconfig.host.json
-+++ b/tsconfig.host.json
-@@ -55,6 +55,7 @@
-     "apps/web/tests/code-preview.e2e.ts",
-     "apps/web/tests/new-file-preview-settings.e2e.ts",
-     "apps/web/tests/scaffold.ts",
-+    "apps/web/tests/desktop-scale.e2e.ts",
-     "apps/web/tests/clock.e2e.ts",
-     "apps/web/tests/voice-input.e2e.ts",
-     "apps/web/tests/voice-input-cloud.e2e.ts",
