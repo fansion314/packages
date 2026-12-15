@@ -1,6 +1,6 @@
 pkgbase = motrix-electron-bin
 	pkgdesc = Motrix download manager using system Electron (prebuilt Arch package)
-	pkgver = 2.6.0
+	pkgver = 2.6.1
 	pkgrel = 1
 	url = https://github.com/fansion314/packages
 	arch = x86_64
@@ -12,9 +12,9 @@ pkgbase = motrix-electron-bin
 	depends = xdg-utils
 	optdepends = libayatana-appindicator: system tray integration
 	optdepends = ffmpeg: media downloads
-	provides = motrix=2.6.0
-	provides = motrix2=2.6.0
-	provides = motrix-electron=2.6.0
+	provides = motrix=2.6.1
+	provides = motrix2=2.6.1
+	provides = motrix-electron=2.6.1
 	conflicts = motrix
 	conflicts = motrix-bin
 	conflicts = motrix-git
@@ -22,9 +22,9 @@ pkgbase = motrix-electron-bin
 	conflicts = motrix2
 	conflicts = motrix2-bin
 	conflicts = motrix-electron
-	noextract = motrix-electron-2.6.0-1-x86_64.pkg.tar.zst
+	noextract = motrix-electron-2.6.1-1-x86_64.pkg.tar.zst
 	options = !strip
-	source = https://github.com/fansion314/packages/releases/download/motrix-v2.6.0-1/motrix-electron-2.6.0-1-x86_64.pkg.tar.zst
-	sha256sums = 537d620fb74cc7d83bcea45227e6c32dd8804abc5c898f3e9c30ce3681ec4bcd
+	source = https://github.com/fansion314/packages/releases/download/motrix-v2.6.1-1/motrix-electron-2.6.1-1-x86_64.pkg.tar.zst
+	sha256sums = 877f5bb87a78c00c92d168e92295bb97c83681ac96fb02875d0cdadf5f69ffe0
 
 pkgname = motrix-electron-bin
