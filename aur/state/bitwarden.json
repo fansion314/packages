@@ -1,27 +1,27 @@
 {
   "repository": "fansion314/packages",
-  "reference": "bitwarden-v2026.11.1-1",
+  "reference": "bitwarden-v2026.11.2-1",
   "packages": {
     "bitwarden-electron": {
-      "version": "0:2026.11.1-1",
+      "version": "0:2026.11.2-1",
       "files": {
-        ".SRCINFO": "da2a582acac5e5959cf099615eccd129e6e8ce974eab564f78916da25ad4a9b0",
-        "PKGBUILD": "3fba687fd5029680ff5333a4a19c4d6090a3889f5ec1237cd892f2486ec59e7a",
+        ".SRCINFO": "2376449cfe5617ee74833197f6c12001ede7eefe726c355b3882c0fce5fffc6c",
+        "PKGBUILD": "e05da11557810747a6beeca8afafb8d1e9ac7cf6201c767a7ab37ab4149f0898",
         "bitwarden.sh": "d13e5137334dfda41999aeabff4c29cfe4b1a15bb7d14e5c9ebe7bed7fc8c829"
       },
       "assets": []
     },
     "bitwarden-electron-bin": {
-      "version": "0:2026.11.1-1",
+      "version": "0:2026.11.2-1",
       "files": {
-        ".SRCINFO": "046adefd017314b36c6fa372b11878af452fa5fbe413f8cb61d923921318b404",
-        "PKGBUILD": "cf2d70fb96fb01210fdbc1ee838ef7dc4d6425df0bcb4490f8c42ea747dd7655"
+        ".SRCINFO": "14a06e18bf9a4c4f8780c552cdf0fc83814cc55d13bcc0d3190bebdbff4d4b14",
+        "PKGBUILD": "b3ee6765249528e07162e1cf88276d012ca911e5d045ae95a28ed4294a54d69d"
       },
       "assets": [
         {
-          "url": "https://github.com/fansion314/packages/releases/download/bitwarden-v2026.11.1-1/bitwarden-electron-2026.11.1-1-x86_64.pkg.tar.zst",
-          "sha256": "3bd26e920e6b7c34d8f1b53276328dbce8b935d88a82b7d39a99ad1d4803919f",
-          "size": 29030004
+          "url": "https://github.com/fansion314/packages/releases/download/bitwarden-v2026.11.2-1/bitwarden-electron-2026.11.2-1-x86_64.pkg.tar.zst",
+          "sha256": "3841e1dcb8cb8e57b968c98828cbcf36dacc4c0242c710fd04bf300495313db3",
+          "size": 29030455
         }
       ]
     }
