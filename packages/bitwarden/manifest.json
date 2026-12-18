@@ -1,6 +1,6 @@
 {
   "id": "bitwarden",
-  "version": "2026.11.1",
+  "version": "2026.11.2",
   "pkgrel": 1,
   "package": "bitwarden-electron",
   "import": {
