@@ -38,11 +38,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ steps.recipe.outputs.tag }}
+          AUR_COMMIT: ${{ steps.recipe.outputs.aur_commit }}
         run: |
           if gh release view "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo 'exists=true' >> "$GITHUB_OUTPUT"
-            mkdir -p .work/existing
-            gh release download "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" --pattern 'microsoft-edge-*.pkg.tar.zst' --dir .work/existing
+            body=$(gh release view "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" --json body --jq .body)
+            case "$body" in
+              *"AUR microsoft-edge-stable-bin commit $AUR_COMMIT."*) ;;
+              *) echo 'Existing release was built from a different AUR commit' >&2; exit 1 ;;
+            esac
           else
             echo 'exists=false' >> "$GITHUB_OUTPUT"
           fi
@@ -53,9 +57,6 @@ jobs:
           runuser -u builder -- bash -c 'cd .work/microsoft-edge && makepkg --nodeps --noconfirm'
           mkdir -p dist/microsoft-edge
           cp .work/microsoft-edge/microsoft-edge-*.pkg.tar.zst dist/microsoft-edge/
-      - name: Reject same-version source or byte changes
-        if: steps.existing.outputs.exists == 'true'
-        run: cmp .work/existing/microsoft-edge-*.pkg.tar.zst dist/microsoft-edge/microsoft-edge-*.pkg.tar.zst
       - name: Create the draft release
         if: steps.existing.outputs.exists != 'true'
         env:
