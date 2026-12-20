@@ -40,11 +40,11 @@ def version_key(tag):
     # Package tags have fixed, validated prefixes; numeric ordering includes the
     # prerelease channel and packaging revision instead of publication dates.
     version = tag.split('-v', 1)[-1].removeprefix('v')
-    match = re.fullmatch(r'(\d+)(?:\.(\d+)\.(\d+))?(?:-(alpha|beta|rc)\.(\d+))?(?:-(?:dnr\.)?(\d+))?', version)
+    match = re.fullmatch(r'(\d+)(?:\.(\d+)\.(\d+))?(?:\.(\d+))?(?:-(alpha|beta|rc)\.(\d+))?(?:-(?:dnr\.)?(\d+))?', version)
     if not match:
         raise ValueError('Cannot order release tag: '+tag)
-    major, minor, patch, channel, pre, packaging = match.groups()
-    return (int(major), int(minor or 0), int(patch or 0),
+    major, minor, patch, fourth, channel, pre, packaging = match.groups()
+    return (int(major), int(minor or 0), int(patch or 0), int(fourth or 0),
             {'alpha': 0, 'beta': 1, 'rc': 2, None: 3}[channel], int(pre or 0), int(packaging or 1))
 
 
@@ -146,6 +146,13 @@ def discover(settings, previous=None, mirror_state=None):
     packages = []
     for project in settings['projects']:
         repository = project['repository']
+        if project.get('maintenance'):
+            records = [p for p in previous['packages'] if p.get('project') == project['id']
+                       and p['repository'] == repository and p['name'] in project['packages']]
+            if len(records) != len(project['packages']):
+                raise ReleaseIncomplete('No frozen package record for '+project['id'])
+            packages.extend(records)
+            continue
         try:
             if repository not in releases:
                 releases[repository] = [r for page in github(f'repos/{repository}/releases?per_page=100') for r in page]
@@ -516,7 +523,7 @@ def worker(site, settings, active, candidate, phase, destination):
                     f'Mirror signing key: {settings["public_url"]}/mirror/keys/fansionia.asc\n\n'
                     'sudo pacman -Sy fansionia/fansionia-keyring\n'
                     'sudo pacman -Su\n'
-                    'sudo pacman -S dnr pi-dnr etcher-dnr motrix-electron dsh-electron bitwarden-electron obsidian-electron\n')
+                    'sudo pacman -S dnr pi-dnr etcher-dnr motrix-electron dsh-electron bitwarden-electron obsidian-electron microsoft-edge\n')
     config = {'schema': 1, 'active': selected, 'candidate': candidate, 'phase': phase,
               'snapshots': snapshots, 'assets': assets, 'instructions': instructions}
     if settings.get('mirror'):

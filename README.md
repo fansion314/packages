@@ -2,20 +2,20 @@
 
 统一维护 Homebrew、签名 pacman 二进制仓库和 paru PKGBUILD 仓库。
 GitHub 源码与发布地址：**https://github.com/fansion314/packages**。
-应用保留原名称、配置目录和用户数据；DNR、Pi、Etcher 的源码仍在各自仓库维护。
+应用保留原名称、配置目录和用户数据。DNR、Pi、Etcher 已进入维护状态，仓库继续提供最后验证版本。
 
 | 应用 | pacman 包名 | paru 预编译配方 | Homebrew |
 | --- | --- | --- | --- |
-| DNR / DNC | `dnr`、`dnc` | `dnr-bin`、`dnc-bin` | `dnr`（包含两条命令） |
-| DNR CEF / WebView 后端 | `dnr-cef` / `dnr-webview` | `dnr-cef-bin` / `dnr-webview-bin` | — |
-| Pi | `pi-dnr` | `pi-dnr-bin` | `pi-dnr` |
-| Etcher | `etcher-dnr` | `etcher-dnr-bin` | cask `etcher-dnr` |
+| DNR / DNC（维护状态） | `dnr`、`dnc` | `dnr-bin`、`dnc-bin` | `dnr`（包含两条命令） |
+| DNR CEF / WebView 后端（维护状态） | `dnr-cef` / `dnr-webview` | `dnr-cef-bin` / `dnr-webview-bin` | — |
+| Pi（维护状态） | `pi-dnr` | `pi-dnr-bin` | `pi-dnr` |
+| Etcher（维护状态） | `etcher-dnr` | `etcher-dnr-bin` | cask `etcher-dnr` |
 | Motrix | `motrix-electron` | `motrix-electron-bin` | — |
 | DeepSeek Harness | `dsh-electron` | `dsh-electron-bin` | — |
 | Bitwarden | `bitwarden-electron` | `bitwarden-electron-bin` | — |
 | MyGo Music | `mygo-music` | `mygo-music-bin` | — |
-| HGhub | `hghub` | `hghub-bin` | — |
 | Longbridge | `longbridge` | `longbridge-bin` | — |
+| Microsoft Edge | `microsoft-edge` | 上游 AUR `microsoft-edge-stable-bin` | — |
 | Obsidian | `obsidian-electron` | `obsidian-electron-bin` | — |
 | Clash Momo | `clash-momo` | `clash-momo-bin` | cask `clash-momo` |
 | Mihomomo | `mihomomo` | `mihomomo-bin` | `mihomomo` |
@@ -26,13 +26,14 @@ GitHub 源码与发布地址：**https://github.com/fansion314/packages**。
 支持本地音乐和用户自行安装的插件；包内不附带 Provider 或插件。通过可重放
 补丁增加设置中的界面缩放（75%–200%，立即生效并保存）。
 
-HGhub 是基于上游固定版本源码构建的社区 Linux 版本，使用系统 WebKitGTK 4.1
-和 GStreamer 播放组件，沿用 `com.hghub.huangguo` 应用身份与配置目录。
-“设置 → 外观 → 界面缩放”支持 75%–200%，立即生效并记忆；窗口内可用
-`Ctrl++` / `Ctrl+=`、`Ctrl+-` 和 `Ctrl+0` 放大、缩小或恢复 100%。
-版本更新通过 pacman/paru 完成。遵循上游 PolyForm Noncommercial 1.0.0
-许可证，包内保留完整许可证与 Required Notice；这是包含 Linux 适配和缩放补丁的
-社区构建，非上游官方 Linux 安装包。
+### 维护状态
+
+DNR/DNC、Pi-DNR 和 Etcher-DNR 已停止发布更新。pacman、paru 和 Homebrew
+仍保留最后验证版本，后续不会产生新版本。
+
+Microsoft Edge 的 pacman 包由上游 AUR `microsoft-edge-stable-bin` 构建，
+包名改为 `microsoft-edge`，会替换同名的上游 stable-bin 包。paru 配方仓库
+不改写上游 AUR 配方。
 
 Longbridge 重打包官方 stable Linux x86_64 成品，保留原始可执行文件、
 `com.longbridge.app.desktop` 身份及配置目录；使用系统 GTK3/WebKitGTK 4.1。
@@ -103,8 +104,8 @@ sudo pacman -Syu fansionia-keyring
 sudo pacman -S dnr dnc pi-dnr etcher-dnr
 sudo pacman -S motrix-electron dsh-electron bitwarden-electron obsidian-electron
 sudo pacman -S mygo-music
-sudo pacman -S hghub
 sudo pacman -S longbridge
+sudo pacman -S microsoft-edge
 sudo pacman -S clash-momo  # 自动安装 mihomomo 和系统 Electron
 sudo pacman -S fansionia/droidloom-runtime fansionia/droidloom-image fansionia/droidloom-base
 ```
@@ -148,13 +149,12 @@ paru -S dnr-bin pi-dnr-bin etcher-dnr-bin
 paru -S motrix-electron-bin dsh-electron-bin
 paru -S bitwarden-electron-bin obsidian-electron-bin
 paru -S mygo-music-bin  # 源码构建可选 mygo-music
-paru -S hghub-bin       # 源码构建可选 hghub
 paru -S longbridge-bin  # 官方 tarball 重打包可选 longbridge
 paru -S clash-momo mihomomo
 ```
 
 可用 `paru -S fansionia/dnr-bin` 明确选择本配方仓库。保留 paru 的正常配方审阅。
-应用配方还提供去掉 `-bin` 的变体：Motrix/DSH/MyGo Music/HGhub 从源码构建，
+应用配方还提供去掉 `-bin` 的变体：Motrix/DSH/MyGo Music 从源码构建，
 Bitwarden/Obsidian 的配方重打包官方成品。源码与 bin 变体是替代关系。
 
 ## macOS：用 Homebrew
@@ -187,10 +187,10 @@ Homebrew 要求 tap 名称为 `用户/仓库` 两段，不能只写 `fansionia`�
 依赖同一 tap 的 Mihomomo。信任配方后也可用短包名安装。
 
 CNB 的 `main` 自动维护 Homebrew 配方、版本记录及使用说明；开发代码与 CI
-仍在 GitHub。镜像配方及内部运行时依赖均从 CNB Release 附件下载，归档和
-`.sha256` 文件与 GitHub 原件完全一致。首次同步覆盖当前五个受支持项目，
-之后自动跟进新版本；使用独立的 `homebrew-…` Release 标签，不参与 pacman
-镜像附件清理。
+仍在 GitHub。DNR、Pi-DNR 和 Etcher-DNR 在 Homebrew 中保留最后验证版本，
+不再跟进新版本。其他仍维护的配方及内部运行时依赖从 CNB Release 附件下载，
+归档和 `.sha256` 文件与 GitHub 原件完全一致。使用独立的 `homebrew-…`
+Release 标签，不参与 pacman 镜像附件清理。
 
 已添加 `fansionia/tap` 后，切换到 CNB：
 
@@ -234,7 +234,7 @@ Worker 嵌入映射配置，不使用 KV，不运行时拉 JSON。保留最近�
 
 发布源主动通知下游，每 15 分钟另有定时兜底；GitHub 调度可能延迟。
 本仓库的标签发布会异步调度 `main` 上的 `downstream.yml`，须独立跟进该运行及正式域名安装结果。
-Homebrew 安装验证、原生 Arch 构建/包测试和正式域名 pacman 安装均在 CI 执行。Homebrew 主源同步可按项目指定 `dnr`、`pi`、`etcher`、`mihomomo` 或 `clash-momo`；留空同步全部项目。随后固定验证后的维护提交，上传并匿名校验 CNB 附件、测试完整候选 tap，再快进发布 CNB `main`，最后从公开镜像执行双向切换和完整安装验收。镜像失败不会撤回已验证的 GitHub 更新；失败的镜像步骤须修复或重跑，无版本变化时也会检查镜像是否完成。
+Homebrew 安装验证、原生 Arch 构建/包测试和正式域名 pacman 安装均在 CI 执行。Homebrew 主源同步仍保留维护状态项目的最后版本，但只对 `mihomomo` 和 `clash-momo` 跟进新版本。随后固定验证后的维护提交，上传并匿名校验 CNB 附件、测试完整候选 tap，再快进发布 CNB `main`，最后从公开镜像执行双向切换和完整安装验收。镜像失败不会撤回已验证的 GitHub 更新；失败的镜像步骤须修复或重跑，无版本变化时也会检查镜像是否完成。
 CI 烟雾测试不代表手动 GUI 或物理 USB 设备已经验收。
 
 ## 维护入口
@@ -246,7 +246,7 @@ CI 烟雾测试不代表手动 GUI 或物理 USB 设备已经验收。
 - `packages/<id>/recipes/`、`patches/`、`overlay/`：配方与最小兼容改动。
 - `homebrew/`、`aur/`：生成器、测试、配方来源及同步记录。
 - `Formula/`、`Casks/`、`aur/packages/` 是生成结果，应修源模板后由 CI 更新。
-- DNR/Pi/Etcher 仍从各自源码仓库发布；内部项目用
+- DNR/Pi/Etcher 保留最后验证版本，不再从各自源码仓库发布；内部项目用
   `<id>-v<version>-<pkgrel>` 标签在本仓库发布。完整历史导入点见 `imports.json`。
 - 旧 `homebrew-dnr`、`aur` 及内部项目的用户 fork 退为历史归档；新版维护统一在本仓库，旧 Release 仍用于历史下载。
 

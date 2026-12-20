@@ -1,0 +1,89 @@
+name: Build Microsoft Edge pacman package
+on:
+  schedule:
+    - cron: '0 0 * * 6'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: microsoft-edge-release
+  cancel-in-progress: false
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-24.04
+    container: archlinux:base
+    timeout-minutes: 120
+    steps:
+      - run: pacman -Syu --noconfirm --needed git python github-cli base-devel imagemagick gtk3 libcups nss alsa-lib libxtst libdrm mesa libxml2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Prepare the exact upstream AUR recipe
+        id: recipe
+        run: |
+          python3 arch/microsoft-edge.py .work/microsoft-edge
+          python3 - .work/microsoft-edge/.fansionia-edge.json >> "$GITHUB_OUTPUT" <<'PY'
+          import json, sys
+          info = json.load(open(sys.argv[1]))
+          print('pkgver='+info['pkgver'])
+          print('pkgrel='+info['pkgrel'])
+          print('aur_commit='+info['aur_commit'])
+          print('tag=microsoft-edge-v'+info['pkgver']+'-'+info['pkgrel'])
+          PY
+      - name: Check an existing immutable release
+        id: existing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.recipe.outputs.tag }}
+        run: |
+          if gh release view "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'exists=true' >> "$GITHUB_OUTPUT"
+            mkdir -p .work/existing
+            gh release download "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" --pattern 'microsoft-edge-*.pkg.tar.zst' --dir .work/existing
+          else
+            echo 'exists=false' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build as an unprivileged Arch user
+        run: |
+          useradd --create-home builder
+          chown -R builder:builder .work/microsoft-edge
+          runuser -u builder -- bash -c 'cd .work/microsoft-edge && makepkg --nodeps --noconfirm'
+          mkdir -p dist/microsoft-edge
+          cp .work/microsoft-edge/microsoft-edge-*.pkg.tar.zst dist/microsoft-edge/
+      - name: Reject same-version source or byte changes
+        if: steps.existing.outputs.exists == 'true'
+        run: cmp .work/existing/microsoft-edge-*.pkg.tar.zst dist/microsoft-edge/microsoft-edge-*.pkg.tar.zst
+      - name: Create the draft release
+        if: steps.existing.outputs.exists != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.recipe.outputs.tag }}
+          AUR_COMMIT: ${{ steps.recipe.outputs.aur_commit }}
+        run: |
+          gh release create "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" --draft --latest=false --target main \
+            --title "Microsoft Edge ${{ steps.recipe.outputs.pkgver }}-${{ steps.recipe.outputs.pkgrel }}" \
+            --notes "Built from AUR microsoft-edge-stable-bin commit $AUR_COMMIT. The pacman identity is microsoft-edge."
+      - name: Sign the exact pacman archive
+        if: steps.existing.outputs.exists != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCH_SIGNING_PRIVATE_KEY: ${{ secrets.ARCH_SIGNING_PRIVATE_KEY }}
+          ARCH_SIGNING_PASSPHRASE: ${{ secrets.ARCH_SIGNING_PASSPHRASE }}
+          ARCH_SIGNING_KEY_ID: ${{ secrets.ARCH_SIGNING_KEY_ID }}
+          RELEASE_TAG: ${{ steps.recipe.outputs.tag }}
+        run: python3 arch/sign.py directory dist/microsoft-edge --tag "$RELEASE_TAG"
+      - name: Upload and publish the signed release
+        if: steps.existing.outputs.exists != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.recipe.outputs.tag }}
+        run: |
+          gh release upload "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" dist/microsoft-edge/*
+          gh release edit "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" --draft=false --latest=false
+      - name: Dispatch pacman publication
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 arch/dispatch.py microsoft-edge arch

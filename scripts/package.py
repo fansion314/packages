@@ -11,7 +11,7 @@ import tarfile
 import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
-IDS = ('bitwarden', 'obsidian', 'motrix', 'deepseek-harness', 'mygo-music', 'hghub', 'longbridge')
+IDS = ('bitwarden', 'obsidian', 'motrix', 'deepseek-harness', 'mygo-music', 'longbridge')
 REPOSITORY = 'fansion314/packages'
 
 
@@ -194,10 +194,7 @@ def runtime_note(info):
                 'Includes the persistent interface scale setting. Updates use pacman/paru. ')
     if runtime == 'tauri-webkitgtk':
         return ('Community Linux build with Linux compatibility fixes and persistent interface scale controls. '
-                'Uses Tauri 2 and system WebKitGTK 4.1; no Electron runtime. '
-                'Preserves the upstream com.hghub.huangguo application identity. Updates use pacman/paru. '
-                'Distributed under PolyForm Noncommercial 1.0.0; the full license and Required Notice '
-                'are installed under /usr/share/licenses/hghub/LICENSE. ')
+                'Uses Tauri 2 and system WebKitGTK 4.1; no Electron runtime. ')
     return 'Uses system Electron; the Electron runtime is not bundled. '
 
 

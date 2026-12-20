@@ -242,10 +242,15 @@ def check_local_sources(files):
 
 
 def sync(project, github, full=False):
-    reference, upstream = recipe_files(project, github)
     proposals, records = {}, {}
     state_path = ROOT/'state'/f'{project["id"]}.json'
     old = json.loads(state_path.read_text()) if state_path.exists() else {}
+    if project.get('maintenance'):
+        if old.get('repository') != project['repository'] or set(old.get('packages', {})) != set(project['packages']):
+            raise ValueError('Missing frozen package state for '+project['id'])
+        print(project['id']+': frozen maintenance package')
+        return []
+    reference, upstream = recipe_files(project, github)
     for name, directory in project['packages'].items():
         prefix = directory + '/' if directory else ''
         files = {path[len(prefix):]: data for path, data in upstream.items()

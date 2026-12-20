@@ -20,6 +20,7 @@ PROJECTS = {
     "pi-dnr": ("fansion314/pi", r"pi-dnr-v(\d+\.\d+\.\d+)-(\d+)", r"pi-dnr-{version}-{release}-macos-arm64-r([1-9]\d*)\.tar\.gz"),
     "etcher-dnr": ("fansion314/etcher", r"v(\d+\.\d+\.\d+)-dnr\.(\d+)", r"etcher-dnr-{version}-{release}-macos-arm64-r([1-9]\d*)\.tar\.gz"),
 }
+MAINTENANCE = {'dnr', 'pi-dnr', 'etcher-dnr'}
 
 
 def run(*args):
@@ -266,6 +267,12 @@ end
 
 
 def sync(project):
+    if project in MAINTENANCE:
+        state_path = ROOT/'releases'/f'{project}.json'
+        if not state_path.is_file():
+            raise ValueError(f'Missing frozen Homebrew state for {project}')
+        print(f'{project}: frozen maintenance package')
+        return
     repository = PROJECTS[project][0]
     # Paginate so unrelated releases cannot hide a supported stable release.
     pages = json.loads(run('gh', 'api', '--paginate', '--slurp', f'repos/{repository}/releases?per_page=100'))

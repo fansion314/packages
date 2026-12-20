@@ -6,9 +6,7 @@ project=${2:-}
 if [[ $kind == homebrew ]]; then
   case $project in
     '') homebrew_project= ;;
-    dnr|mihomomo|clash-momo) homebrew_project=$project ;;
-    pi) homebrew_project=pi-dnr ;;
-    etcher) homebrew_project=etcher-dnr ;;
+    mihomomo|clash-momo) homebrew_project=$project ;;
     *) echo "Unknown Homebrew project: $project" >&2; exit 2 ;;
   esac
 fi

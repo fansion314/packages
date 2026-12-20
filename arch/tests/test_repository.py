@@ -35,24 +35,6 @@ class RepositoryTests(unittest.TestCase):
 
     project = {'id': 'foo', 'repository': 'test/foo', 'tag_pattern': r'^v\d+\.\d+\.\d+$', 'packages': ['foo']}
 
-    def test_hghub_selects_only_its_signed_pacman_asset(self):
-        settings = json.loads((ROOT/'sources.json').read_text())
-        project = next(p for p in settings['projects'] if p['id'] == 'hghub')
-        self.assertEqual(project['packages'], ['hghub'])
-        tag = 'hghub-v1.2.0-1'
-        filename = 'hghub-1.2.0-1-x86_64.pkg.tar.zst'
-        url = f'https://github.com/fansion314/packages/releases/download/{tag}/{filename}'
-        assets = [{'name': filename, 'digest': 'sha256:'+'a'*64, 'browser_download_url': url},
-                  {'name': filename+'.sig', 'digest': 'sha256:'+'b'*64, 'browser_download_url': url+'.sig'}]
-        releases = [{'tag_name': 'obsidian-v99.0.0-1', 'draft': False, 'assets': []},
-                    {'tag_name': tag, 'draft': False, 'assets': assets}]
-        selected = repository.select_release(project, releases)
-        self.assertEqual([(p['name'], p['tag']) for p in selected], [('hghub', tag)])
-        self.assertEqual(selected[0]['filename'], filename)
-        self.assertEqual(selected[0]['signature_url'], url+'.sig')
-        with self.assertRaisesRegex(ValueError, 'completely signed'):
-            repository.select_release(project, [dict(releases[1], assets=assets[:1])])
-
     def test_shared_momo_repository_selects_each_tag_family(self):
         settings = json.loads((ROOT/'sources.json').read_text())
         projects = [p for p in settings['projects'] if p['id'] in ('clash-momo', 'mihomomo')]
@@ -103,6 +85,21 @@ class RepositoryTests(unittest.TestCase):
         tags = ['motrix-v2.0.0-beta.52-2', 'motrix-v2.0.0-1', 'motrix-v2.0.0-2', 'motrix-v2.0.10-1']
         self.assertEqual(sorted(reversed(tags), key=repository.version_key), tags)
         self.assertLess(repository.version_key('v0.5.5'), repository.version_key('v0.5.6'))
+        self.assertLess(repository.version_key('microsoft-edge-v159.0.4402.69-1'),
+                        repository.version_key('microsoft-edge-v159.0.4402.70-1'))
+
+    def test_maintenance_project_reuses_frozen_records_without_querying_upstream(self):
+        settings = {'projects': [{'id': 'dnr', 'repository': 'fansion314/dnr',
+                                  'maintenance': True, 'packages': ['dnr']}]}
+        previous = {'packages': [{'project': 'dnr', 'repository': 'fansion314/dnr',
+                                  'name': 'dnr', 'filename': 'dnr-0.5.6-1-x86_64.pkg.tar.zst',
+                                  'version': '0.5.6-1', 'architecture': 'x86_64',
+                                  'tag': 'v0.5.6', 'url': 'https://example.test/dnr',
+                                  'sha256': 'a'*64, 'signature_url': 'https://example.test/dnr.sig',
+                                  'signature_sha256': 'b'*64}]}
+        with patch.object(repository, 'github') as github:
+            self.assertEqual(repository.discover(settings, previous), previous['packages'])
+        github.assert_not_called()
 
     def test_package_prefix_does_not_match_backend_variants(self):
         release = self.release()

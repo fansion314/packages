@@ -5,6 +5,12 @@ package identities. Only already-built `.pkg.tar.zst` assets are indexed; the
 repository job never rebuilds or repackages applications. Runtime dependencies
 absent from Arch official repositories are maintained explicitly under `support/`.
 
+DNR, Pi-DNR and Etcher-DNR are frozen maintenance projects. Their last verified
+packages remain in the signed database, while discovery reuses previous package
+records without querying their upstream releases. Microsoft Edge is built in CI
+from the exact upstream AUR `microsoft-edge-stable-bin` recipe and published with
+the Fansionia package identity `microsoft-edge`.
+
 ## Upstream pacman repositories
 
 `sources.json` accepts an ordered `upstreams` list. Each entry contains an `id`
@@ -93,7 +99,7 @@ On 2026-11-12, openSUSE's `downloadcontent` OBS backend returned HTTP 503 for
 both the msime database and `msime-bin 0.16.1-1`. Discovery moved to the official
 GWDG openSUSE mirror. The complete 107,075,069-byte package and original
 signature matched the accepted SHA-256 values and verified with the existing
-msime key. The pending HGhub snapshot can use its verified CNB originals and
+msime key. A pending snapshot can use its verified CNB originals and
 continue without rebuilding, re-signing or replacing msime.
 
 `publish-pacman.yml` checks all sources twice an hour (UTC minutes 9 and 39;

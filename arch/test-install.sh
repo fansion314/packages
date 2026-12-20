@@ -62,7 +62,7 @@ if has_package droidloom-runtime || has_package droidloom-image || has_package d
   pacman -Qk "${droidloom[@]}"
 fi
 applications=()
-for package in dnr dnc pi-dnr etcher-dnr motrix-electron dsh-electron bitwarden-electron obsidian-electron mygo-music hghub longbridge clash-momo mihomomo python-pptx; do
+for package in dnr dnc pi-dnr etcher-dnr motrix-electron dsh-electron bitwarden-electron obsidian-electron mygo-music longbridge clash-momo mihomomo microsoft-edge python-pptx; do
   if has_package "$package"; then applications+=("$package"); fi
 done
 if ((${#applications[@]})); then
@@ -77,16 +77,8 @@ test -s /usr/share/icons/hicolor/512x512/apps/longbridge.png
 ldd /usr/lib/longbridge/longbridge.app/bin/longbridge > /tmp/longbridge-ldd.txt
 ! grep -F 'not found' /tmp/longbridge-ldd.txt
 fi
-if has_package hghub; then
-test -x /usr/bin/hghub
-test -r /usr/share/applications/com.hghub.huangguo.desktop
-grep -F 'Exec=hghub' /usr/share/applications/com.hghub.huangguo.desktop
-grep -F 'PolyForm Noncommercial License 1.0.0' /usr/share/licenses/hghub/LICENSE
-grep -F 'Required Notice: Copyright (c) 2026 HGhub contributors' /usr/share/licenses/hghub/LICENSE
-ldd /usr/bin/hghub > /tmp/hghub-ldd.txt
-! grep -F 'not found' /tmp/hghub-ldd.txt
-grep -F 'libwebkit2gtk-4.1.so' /tmp/hghub-ldd.txt
-grep -F 'libgtk-3.so' /tmp/hghub-ldd.txt
+if has_package microsoft-edge; then
+microsoft-edge --version
 fi
 if has_package mihomomo; then
 mihomomo -v

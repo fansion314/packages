@@ -12,7 +12,8 @@
         "dnr-webview-bin": "packaging/aur/dnr-webview-bin",
         "dnc": "packaging/aur/dnc",
         "dnc-bin": "packaging/aur/dnc-bin"
-      }
+      },
+      "maintenance": true
     },
     {
       "id": "pi",
@@ -20,7 +21,8 @@
       "packages": {
         "pi-dnr": "packaging/aur/pi-dnr",
         "pi-dnr-bin": "packaging/aur/pi-dnr-bin"
-      }
+      },
+      "maintenance": true
     },
     {
       "id": "etcher",
@@ -28,7 +30,8 @@
       "packages": {
         "etcher-dnr": "packaging/aur/etcher-dnr",
         "etcher-dnr-bin": "packaging/aur/etcher-dnr-bin"
-      }
+      },
+      "maintenance": true
     },
     {
       "id": "motrix",
@@ -84,7 +87,10 @@
       "retires": [
         {
           "id": "mygo-cloudmusic",
-          "packages": ["mygo-cloudmusic", "mygo-cloudmusic-bin"]
+          "packages": [
+            "mygo-cloudmusic",
+            "mygo-cloudmusic-bin"
+          ]
         }
       ],
       "release_bundle": {
@@ -94,18 +100,6 @@
       "packages": {
         "mygo-music": "aur/mygo-music",
         "mygo-music-bin": "aur/mygo-music-bin"
-      }
-    },
-    {
-      "id": "hghub",
-      "repository": "fansion314/packages",
-      "release_bundle": {
-        "tag_pattern": "^hghub-v([0-9]+)\\.([0-9]+)\\.([0-9]+)(?:-(alpha|beta|rc)\\.([0-9]+))?-([1-9][0-9]*)$",
-        "asset_suffix": "-aur.tar.gz"
-      },
-      "packages": {
-        "hghub": "aur/hghub",
-        "hghub-bin": "aur/hghub-bin"
       }
     },
     {

@@ -82,7 +82,7 @@ class PackageTests(unittest.TestCase):
 
     def test_source_recipes_pin_upstream_and_packaging_inputs(self):
         with tempfile.TemporaryDirectory() as directory:
-            for name in ['motrix', 'deepseek-harness', 'mygo-music', 'hghub']:
+            for name in ['motrix', 'deepseek-harness', 'mygo-music']:
                 package.recipes(name, directory, 'a'*64)
                 info = package.manifest(name)
                 recipe = (Path(directory)/info['package']/'PKGBUILD').read_text()
@@ -112,7 +112,6 @@ class PackageTests(unittest.TestCase):
         note = package.runtime_note({'runtime': 'tauri-webkitgtk'})
         self.assertIn('Community Linux build', note)
         self.assertIn('WebKitGTK 4.1', note)
-        self.assertIn('PolyForm Noncommercial', note)
 
     def test_existing_runtime_metadata_remains_compatible(self):
         with patch.object(package, 'run', return_value='electron fixture') as run:
