@@ -1,26 +1,26 @@
 {
   "repository": "fansion314/packages",
-  "reference": "motrix-v2.6.1-1",
+  "reference": "motrix-v2.7.1-1",
   "packages": {
     "motrix-electron": {
-      "version": "0:2.6.1-1",
+      "version": "0:2.7.1-1",
       "files": {
-        ".SRCINFO": "e9c68d2d6d3f495e6bc556b602c8ae10fec7a68c8f53b33586ef6ab88c046db9",
-        "PKGBUILD": "13eaaed8364ab263099d64309364fb034d0f00c49b6249e07cb381a53eb4a9ae"
+        ".SRCINFO": "41f01972a1fae09842e9ebd7074511ae1902eca51898a9cbf92f81361604bf9b",
+        "PKGBUILD": "9478c7f98e32bd5a8a6a652972c7716fbd7ab3b8ad44b53a08ccb14aad98b561"
       },
       "assets": []
     },
     "motrix-electron-bin": {
-      "version": "0:2.6.1-1",
+      "version": "0:2.7.1-1",
       "files": {
-        ".SRCINFO": "e01ea1ebdebce2ca0f200a84094eab56ab6617ca4cf091715c2913efeeba90a3",
-        "PKGBUILD": "8389668f5db2aeb8c3a0867400a822da425ea0a623d2c23be6e803c517be087d"
+        ".SRCINFO": "55a050a42d71b0fb84e1b813e1a3e74597292c5b589c80f7ec34c60f9c7a8e7e",
+        "PKGBUILD": "ab9f9514516903f6634930e85473da0e676608d042695cbf40b5f77eee733658"
       },
       "assets": [
         {
-          "url": "https://github.com/fansion314/packages/releases/download/motrix-v2.6.1-1/motrix-electron-2.6.1-1-x86_64.pkg.tar.zst",
-          "sha256": "877f5bb87a78c00c92d168e92295bb97c83681ac96fb02875d0cdadf5f69ffe0",
-          "size": 19907533
+          "url": "https://github.com/fansion314/packages/releases/download/motrix-v2.7.1-1/motrix-electron-2.7.1-1-x86_64.pkg.tar.zst",
+          "sha256": "aee149ac2a5f9787ab170a9f90041cc0a548bb43559eff71e06167b854d4e04a",
+          "size": 19916795
         }
       ]
     }

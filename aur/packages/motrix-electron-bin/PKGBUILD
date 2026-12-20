@@ -1,9 +1,9 @@
 # Maintainer: fansion314 <https://github.com/fansion314>
 pkgname=motrix-electron-bin
-pkgver=2.6.1
+pkgver=2.7.1
 pkgrel=1
-_version=2.6.1
-_tag=motrix-v2.6.1-1
+_version=2.7.1
+_tag=motrix-v2.7.1-1
 pkgdesc='Motrix download manager using system Electron (prebuilt Arch package)'
 arch=('x86_64')
 url='https://github.com/fansion314/packages'
@@ -17,7 +17,7 @@ _package="motrix-electron-${pkgver}-${pkgrel}-x86_64.pkg.tar.zst"
 source=("${url}/releases/download/${_tag}/${_package}")
 noextract=("${_package}")
 # Replaced with the verified release digest by arch-release.yml.
-sha256sums=('877f5bb87a78c00c92d168e92295bb97c83681ac96fb02875d0cdadf5f69ffe0')
+sha256sums=('aee149ac2a5f9787ab170a9f90041cc0a548bb43559eff71e06167b854d4e04a')
 
 package() {
   bsdtar -xf "$srcdir/$_package" -C "$pkgdir" usr
