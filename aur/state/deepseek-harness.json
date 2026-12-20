@@ -1,26 +1,26 @@
 {
   "repository": "fansion314/packages",
-  "reference": "deepseek-harness-v0.3.0-rc.2-1",
+  "reference": "deepseek-harness-v0.3.0-rc.4-1",
   "packages": {
     "dsh-electron": {
-      "version": "0:0.3.0rc.2-1",
+      "version": "0:0.3.0rc.4-1",
       "files": {
-        ".SRCINFO": "a422259de07a87b6fbb20febe5ef090b85d2f25f09c536a19308c21003bc50fc",
-        "PKGBUILD": "35d9ec1dff9e78f8e47d610f94e267b55e01f8734c9db6175de0d95a28416de9"
+        ".SRCINFO": "38193aac776a13b3da8811eba417914bb20a8afd5e5e78e54f0dc9b3d58e0f62",
+        "PKGBUILD": "d6e48e4afc0b596e89d93bd059ca07fe155c6481a898dc248887d278f3c6734a"
       },
       "assets": []
     },
     "dsh-electron-bin": {
-      "version": "0:0.3.0rc.2-1",
+      "version": "0:0.3.0rc.4-1",
       "files": {
-        ".SRCINFO": "3c527bd1383da3e67a23bf70df40463db7a6bb8498675b294edb2d3bb1ddd566",
-        "PKGBUILD": "94098df0ca798c6c0defcdb8f99b88614c0f142101e145c87b28dffbba6e1dd7"
+        ".SRCINFO": "35251132bc9b0b565dfc7c71815a8a8d1485e3a3018cf80917394131a8840633",
+        "PKGBUILD": "460317e7483e7341ed38b64f08a1dc8736f7e672b0c7c982e3ecbe97b36c9b60"
       },
       "assets": [
         {
-          "url": "https://github.com/fansion314/packages/releases/download/deepseek-harness-v0.3.0-rc.2-1/dsh-electron-0.3.0rc.2-1-x86_64.pkg.tar.zst",
-          "sha256": "5807383f846c78fdfe48d646ca7305c313c9ae74b88d4630a422df8353a9f5d9",
-          "size": 303562525
+          "url": "https://github.com/fansion314/packages/releases/download/deepseek-harness-v0.3.0-rc.4-1/dsh-electron-0.3.0rc.4-1-x86_64.pkg.tar.zst",
+          "sha256": "e845b01335373b67fadafc685917c7b580e09ca20f39f5b27e2ba59f35e10845",
+          "size": 303839733
         }
       ]
     }
