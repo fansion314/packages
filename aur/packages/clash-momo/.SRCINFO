@@ -1,7 +1,7 @@
 pkgbase = clash-momo
 	pkgdesc = Desktop client for mihomomo
-	pkgver = 2.0.5
-	pkgrel = 3
+	pkgver = 2.0.6
+	pkgrel = 1
 	url = https://github.com/fansion314/momo
 	arch = x86_64
 	license = GPL-3.0-only
@@ -10,7 +10,7 @@ pkgbase = clash-momo
 	makedepends = pnpm
 	makedepends = unzip
 	depends = electron
-	depends = mihomomo>=1.19.34-1
+	depends = mihomomo>=1.19.35-1
 	depends = gtk3
 	depends = libnotify
 	depends = libsecret
@@ -19,7 +19,7 @@ pkgbase = clash-momo
 	depends = polkit
 	options = !strip
 	options = !debug
-	source = git+https://github.com/fansion314/momo.git#commit=f68f9201dee2612d8d7aa26409c14c357331728f
+	source = git+https://github.com/fansion314/momo.git#commit=8b99644dfe4e333d3ae97ead01eaa2605b98f2fd
 	source = clash-momo
 	source = clash-momo.desktop
 	sha256sums = SKIP

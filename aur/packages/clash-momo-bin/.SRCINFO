@@ -1,24 +1,24 @@
 pkgbase = clash-momo-bin
 	pkgdesc = Desktop client for mihomomo (prebuilt)
-	pkgver = 2.0.5
-	pkgrel = 3
+	pkgver = 2.0.6
+	pkgrel = 1
 	url = https://github.com/fansion314/momo
 	arch = x86_64
 	license = GPL-3.0-only
 	depends = electron
-	depends = mihomomo>=1.19.34-1
+	depends = mihomomo>=1.19.35-1
 	depends = gtk3
 	depends = libnotify
 	depends = libsecret
 	depends = xdg-utils
 	depends = wl-clipboard
 	depends = polkit
-	provides = clash-momo=2.0.5
+	provides = clash-momo=2.0.6
 	conflicts = clash-momo
-	noextract = clash-momo-2.0.5-3-x86_64.pkg.tar.zst
+	noextract = clash-momo-2.0.6-1-x86_64.pkg.tar.zst
 	options = !strip
 	options = !debug
-	source_x86_64 = https://github.com/fansion314/momo/releases/download/clash-momo-v2.0.5-3/clash-momo-2.0.5-3-x86_64.pkg.tar.zst
-	sha256sums_x86_64 = ccba9028a481e5b5f62f7f4d12e658fefc27aa3dd4a6153171f17bfb8b1cb493
+	source_x86_64 = https://github.com/fansion314/momo/releases/download/clash-momo-v2.0.6-1/clash-momo-2.0.6-1-x86_64.pkg.tar.zst
+	sha256sums_x86_64 = 5eee05913eff04525d7dfbd831694e0f59beb6beb5ab93b6c626a52ad08bf41c
 
 pkgname = clash-momo-bin

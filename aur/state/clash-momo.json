@@ -1,28 +1,28 @@
 {
   "repository": "fansion314/momo",
-  "reference": "clash-momo-v2.0.5-3",
+  "reference": "clash-momo-v2.0.6-1",
   "packages": {
     "clash-momo": {
-      "version": "0:2.0.5-3",
+      "version": "0:2.0.6-1",
       "files": {
-        ".SRCINFO": "72b302c814e9dbaa4c18c1da2ea8557f1c45eea7ddb34b43069676749bdea63f",
-        "PKGBUILD": "7be9ceec3a1c6cb13edf92f7701fb610faafaf43bf7d84f7dee2ae9b147c718a",
+        ".SRCINFO": "074939e5b8525d8f61cf0b864a78605aaff1ee62c923f03c2d31930794f1b179",
+        "PKGBUILD": "96e74d9c7ce79ffc391f2b8a7c3743698e427c0cd6de9872f9d3dcb37bba74bc",
         "clash-momo": "4ad8796991a21e5008570fa0be46f981fa36e4068f4e0c017899c7a9817dfc6f",
         "clash-momo.desktop": "3f54e2bb92469c094252c2ebd7b0c587218d8333b4cfc22c0328b869a94799d8"
       },
       "assets": []
     },
     "clash-momo-bin": {
-      "version": "0:2.0.5-3",
+      "version": "0:2.0.6-1",
       "files": {
-        ".SRCINFO": "799bb34f3c55e59790c4d1b5b057e22ab7d1766f7dc1e3becee4cf6e63e3b3d1",
-        "PKGBUILD": "a05513fa7ab87354add1893c5ca8ee9893f800b4fab679aa29128715207f1511"
+        ".SRCINFO": "bda8f3d3524074732312a736395c83d0db9ff5bd3c910caa77c722fe612003d9",
+        "PKGBUILD": "785fa09063181c7122f0d0d015f560374ebf2c8830d4f8ca8ef7baea476cca6c"
       },
       "assets": [
         {
-          "url": "https://github.com/fansion314/momo/releases/download/clash-momo-v2.0.5-3/clash-momo-2.0.5-3-x86_64.pkg.tar.zst",
-          "sha256": "ccba9028a481e5b5f62f7f4d12e658fefc27aa3dd4a6153171f17bfb8b1cb493",
-          "size": 64566242
+          "url": "https://github.com/fansion314/momo/releases/download/clash-momo-v2.0.6-1/clash-momo-2.0.6-1-x86_64.pkg.tar.zst",
+          "sha256": "5eee05913eff04525d7dfbd831694e0f59beb6beb5ab93b6c626a52ad08bf41c",
+          "size": 62806858
         }
       ]
     }
