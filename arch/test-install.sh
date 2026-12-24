@@ -78,7 +78,11 @@ ldd /usr/lib/longbridge/longbridge.app/bin/longbridge > /tmp/longbridge-ldd.txt
 ! grep -F 'not found' /tmp/longbridge-ldd.txt
 fi
 if has_package microsoft-edge; then
-microsoft-edge --version
+  edge_launcher=/usr/bin/microsoft-edge-stable
+  test "$(pacman -Qqo "$edge_launcher")" = microsoft-edge
+  edge_version=$(pacman -Q microsoft-edge)
+  edge_version=${edge_version#microsoft-edge }
+  "$edge_launcher" --version | grep -F -- "${edge_version%-*}"
 fi
 if has_package mihomomo; then
 mihomomo -v

@@ -31,9 +31,14 @@ GitHub 源码与发布地址：**https://github.com/fansion314/packages**。
 DNR/DNC、Pi-DNR 和 Etcher-DNR 已停止发布更新。pacman、paru 和 Homebrew
 仍保留最后验证版本，后续不会产生新版本。
 
-Microsoft Edge 的 pacman 包由上游 AUR `microsoft-edge-stable-bin` 构建，
-包名改为 `microsoft-edge`，会替换同名的上游 stable-bin 包。paru 配方仓库
-不改写上游 AUR 配方。
+### Microsoft Edge
+
+每周六 00:00 UTC 同步上游 AUR `microsoft-edge-stable-bin` 配方。
+用 `sudo pacman -Syu fansionia/microsoft-edge` 安装，已有
+`microsoft-edge-stable-bin` 的用户请确认替换提示。启动命令为
+`microsoft-edge-stable`。使用 paru 构建时可直接选择上游 AUR 配方。
+
+### Longbridge
 
 Longbridge 重打包官方 stable Linux x86_64 成品，保留原始可执行文件、
 `com.longbridge.app.desktop` 身份及配置目录；使用系统 GTK3/WebKitGTK 4.1。
