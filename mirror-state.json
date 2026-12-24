@@ -505,7 +505,7 @@
     "policy": "fa572acfe370ebfc4686931f35cab7e639f5ddb964c3006ba361f9a8035f7345",
     "snapshot": "711fea444570aa00f8955d816954a43e"
   },
-  "cleanup_pending": true,
+  "cleanup_pending": false,
   "keys": {
     "/keys/fansionia.asc": {
       "filename": "fansionia.asc",
@@ -563,38 +563,6 @@
           "size": 119
         },
         "sha256": "9dc2cf3776983c64e1a75fa6ed97f50eb2e16062d3c71e2fbc6cb7c174461298"
-      }
-    },
-    "https://cnb.cool/fansionia/packages/-/releases/download/clash-momo-v2.0.5-3/clash-momo-2.0.5-3-x86_64.pkg.tar.zst": {
-      "filename": "clash-momo-2.0.5-3-x86_64.pkg.tar.zst",
-      "sha256": "ccba9028a481e5b5f62f7f4d12e658fefc27aa3dd4a6153171f17bfb8b1cb493",
-      "size": 64566242,
-      "tag": "clash-momo-v2.0.5-3",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "ccba9028a481e5b5f62f7f4d12e658fefc27aa3dd4a6153171f17bfb8b1cb493",
-          "id": "2125530588543488000",
-          "name": "clash-momo-2.0.5-3-x86_64.pkg.tar.zst",
-          "size": 64566242
-        },
-        "sha256": "ccba9028a481e5b5f62f7f4d12e658fefc27aa3dd4a6153171f17bfb8b1cb493"
-      }
-    },
-    "https://cnb.cool/fansionia/packages/-/releases/download/clash-momo-v2.0.5-3/clash-momo-2.0.5-3-x86_64.pkg.tar.zst.sig": {
-      "filename": "clash-momo-2.0.5-3-x86_64.pkg.tar.zst.sig",
-      "sha256": "21047f5dc40011bad2d70daaffbfb45ac17d6d41c09208f4e4d1fba34ea8ff4a",
-      "size": 119,
-      "tag": "clash-momo-v2.0.5-3",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "21047f5dc40011bad2d70daaffbfb45ac17d6d41c09208f4e4d1fba34ea8ff4a",
-          "id": "2125530663814471680",
-          "name": "clash-momo-2.0.5-3-x86_64.pkg.tar.zst.sig",
-          "size": 119
-        },
-        "sha256": "21047f5dc40011bad2d70daaffbfb45ac17d6d41c09208f4e4d1fba34ea8ff4a"
       }
     },
     "https://cnb.cool/fansionia/packages/-/releases/download/clash-momo-v2.0.6-1/clash-momo-2.0.6-1-x86_64.pkg.tar.zst": {
@@ -915,38 +883,6 @@
           "size": 119
         },
         "sha256": "465998de108d4c88b72066a06adf6001c05f415ddb1958520db1401579b3c651"
-      }
-    },
-    "https://cnb.cool/fansionia/packages/-/releases/download/motrix-v2.6.1-1/motrix-electron-2.6.1-1-x86_64.pkg.tar.zst": {
-      "filename": "motrix-electron-2.6.1-1-x86_64.pkg.tar.zst",
-      "sha256": "877f5bb87a78c00c92d168e92295bb97c83681ac96fb02875d0cdadf5f69ffe0",
-      "size": 19907533,
-      "tag": "motrix-v2.6.1-1",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "877f5bb87a78c00c92d168e92295bb97c83681ac96fb02875d0cdadf5f69ffe0",
-          "id": "2132746546215473152",
-          "name": "motrix-electron-2.6.1-1-x86_64.pkg.tar.zst",
-          "size": 19907533
-        },
-        "sha256": "877f5bb87a78c00c92d168e92295bb97c83681ac96fb02875d0cdadf5f69ffe0"
-      }
-    },
-    "https://cnb.cool/fansionia/packages/-/releases/download/motrix-v2.6.1-1/motrix-electron-2.6.1-1-x86_64.pkg.tar.zst.sig": {
-      "filename": "motrix-electron-2.6.1-1-x86_64.pkg.tar.zst.sig",
-      "sha256": "ec0d0aaaf0917322f165068b23dd36af4511cf3f4c9328b4abaaecb92ee395ec",
-      "size": 119,
-      "tag": "motrix-v2.6.1-1",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "ec0d0aaaf0917322f165068b23dd36af4511cf3f4c9328b4abaaecb92ee395ec",
-          "id": "2132746585847455744",
-          "name": "motrix-electron-2.6.1-1-x86_64.pkg.tar.zst.sig",
-          "size": 119
-        },
-        "sha256": "ec0d0aaaf0917322f165068b23dd36af4511cf3f4c9328b4abaaecb92ee395ec"
       }
     },
     "https://cnb.cool/fansionia/packages/-/releases/download/motrix-v2.7.1-1/motrix-electron-2.7.1-1-x86_64.pkg.tar.zst": {
@@ -1619,150 +1555,6 @@
           "size": 20102
         },
         "sha256": "ea74cc2ca1c85174a47b26f02feaa9f79d62fcaebe632e3df2ee9c04bc1fd8b7"
-      }
-    },
-    "https://cnb.cool/fansionia/packages/-/releases/download/snapshot-d20c4477a94cf0c22612128fbe638bc1/fansionia.db": {
-      "filename": "fansionia.db",
-      "sha256": "6cfb8ece1c01a9d0ce1b333c3fa06a816a658f14c3efb2ccb6cc6c2b80f5327c",
-      "size": 12084,
-      "tag": "snapshot-d20c4477a94cf0c22612128fbe638bc1",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "6cfb8ece1c01a9d0ce1b333c3fa06a816a658f14c3efb2ccb6cc6c2b80f5327c",
-          "id": "2134594285048025088",
-          "name": "fansionia.db",
-          "size": 12084
-        },
-        "sha256": "6cfb8ece1c01a9d0ce1b333c3fa06a816a658f14c3efb2ccb6cc6c2b80f5327c"
-      }
-    },
-    "https://cnb.cool/fansionia/packages/-/releases/download/snapshot-d20c4477a94cf0c22612128fbe638bc1/fansionia.db.sig": {
-      "filename": "fansionia.db.sig",
-      "sha256": "4c7be4cbfa4a5536c1d9ee3f10f682aa6b4a616dd4f4d03451e8337a82a7852a",
-      "size": 119,
-      "tag": "snapshot-d20c4477a94cf0c22612128fbe638bc1",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "4c7be4cbfa4a5536c1d9ee3f10f682aa6b4a616dd4f4d03451e8337a82a7852a",
-          "id": "2134594310796857344",
-          "name": "fansionia.db.sig",
-          "size": 119
-        },
-        "sha256": "4c7be4cbfa4a5536c1d9ee3f10f682aa6b4a616dd4f4d03451e8337a82a7852a"
-      }
-    },
-    "https://cnb.cool/fansionia/packages/-/releases/download/snapshot-d20c4477a94cf0c22612128fbe638bc1/fansionia.db.tar.gz": {
-      "filename": "fansionia.db.tar.gz",
-      "sha256": "6cfb8ece1c01a9d0ce1b333c3fa06a816a658f14c3efb2ccb6cc6c2b80f5327c",
-      "size": 12084,
-      "tag": "snapshot-d20c4477a94cf0c22612128fbe638bc1",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "6cfb8ece1c01a9d0ce1b333c3fa06a816a658f14c3efb2ccb6cc6c2b80f5327c",
-          "id": "2134594335866216448",
-          "name": "fansionia.db.tar.gz",
-          "size": 12084
-        },
-        "sha256": "6cfb8ece1c01a9d0ce1b333c3fa06a816a658f14c3efb2ccb6cc6c2b80f5327c"
-      }
-    },
-    "https://cnb.cool/fansionia/packages/-/releases/download/snapshot-d20c4477a94cf0c22612128fbe638bc1/fansionia.db.tar.gz.sig": {
-      "filename": "fansionia.db.tar.gz.sig",
-      "sha256": "4c7be4cbfa4a5536c1d9ee3f10f682aa6b4a616dd4f4d03451e8337a82a7852a",
-      "size": 119,
-      "tag": "snapshot-d20c4477a94cf0c22612128fbe638bc1",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "4c7be4cbfa4a5536c1d9ee3f10f682aa6b4a616dd4f4d03451e8337a82a7852a",
-          "id": "2134594362240000000",
-          "name": "fansionia.db.tar.gz.sig",
-          "size": 119
-        },
-        "sha256": "4c7be4cbfa4a5536c1d9ee3f10f682aa6b4a616dd4f4d03451e8337a82a7852a"
-      }
-    },
-    "https://cnb.cool/fansionia/packages/-/releases/download/snapshot-d20c4477a94cf0c22612128fbe638bc1/fansionia.files": {
-      "filename": "fansionia.files",
-      "sha256": "61cda0cc4b99404806d2591c789c6aec84d81e2bfa0895144229696a88de44bb",
-      "size": 209209,
-      "tag": "snapshot-d20c4477a94cf0c22612128fbe638bc1",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "61cda0cc4b99404806d2591c789c6aec84d81e2bfa0895144229696a88de44bb",
-          "id": "2134594388328566784",
-          "name": "fansionia.files",
-          "size": 209209
-        },
-        "sha256": "61cda0cc4b99404806d2591c789c6aec84d81e2bfa0895144229696a88de44bb"
-      }
-    },
-    "https://cnb.cool/fansionia/packages/-/releases/download/snapshot-d20c4477a94cf0c22612128fbe638bc1/fansionia.files.sig": {
-      "filename": "fansionia.files.sig",
-      "sha256": "cd0d6ed9af92c74c08c1c1f4496e4aeb38b44507129253d79f356659e4cf7772",
-      "size": 119,
-      "tag": "snapshot-d20c4477a94cf0c22612128fbe638bc1",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "cd0d6ed9af92c74c08c1c1f4496e4aeb38b44507129253d79f356659e4cf7772",
-          "id": "2134594417885831168",
-          "name": "fansionia.files.sig",
-          "size": 119
-        },
-        "sha256": "cd0d6ed9af92c74c08c1c1f4496e4aeb38b44507129253d79f356659e4cf7772"
-      }
-    },
-    "https://cnb.cool/fansionia/packages/-/releases/download/snapshot-d20c4477a94cf0c22612128fbe638bc1/fansionia.files.tar.gz": {
-      "filename": "fansionia.files.tar.gz",
-      "sha256": "61cda0cc4b99404806d2591c789c6aec84d81e2bfa0895144229696a88de44bb",
-      "size": 209209,
-      "tag": "snapshot-d20c4477a94cf0c22612128fbe638bc1",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "61cda0cc4b99404806d2591c789c6aec84d81e2bfa0895144229696a88de44bb",
-          "id": "2134594444486107136",
-          "name": "fansionia.files.tar.gz",
-          "size": 209209
-        },
-        "sha256": "61cda0cc4b99404806d2591c789c6aec84d81e2bfa0895144229696a88de44bb"
-      }
-    },
-    "https://cnb.cool/fansionia/packages/-/releases/download/snapshot-d20c4477a94cf0c22612128fbe638bc1/fansionia.files.tar.gz.sig": {
-      "filename": "fansionia.files.tar.gz.sig",
-      "sha256": "cd0d6ed9af92c74c08c1c1f4496e4aeb38b44507129253d79f356659e4cf7772",
-      "size": 119,
-      "tag": "snapshot-d20c4477a94cf0c22612128fbe638bc1",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "cd0d6ed9af92c74c08c1c1f4496e4aeb38b44507129253d79f356659e4cf7772",
-          "id": "2134594471568728064",
-          "name": "fansionia.files.tar.gz.sig",
-          "size": 119
-        },
-        "sha256": "cd0d6ed9af92c74c08c1c1f4496e4aeb38b44507129253d79f356659e4cf7772"
-      }
-    },
-    "https://cnb.cool/fansionia/packages/-/releases/download/snapshot-d20c4477a94cf0c22612128fbe638bc1/manifest.json": {
-      "filename": "manifest.json",
-      "sha256": "22776647e963402f7ed9147186b8b3fd4c8420a2afbe0deaefc0dfcdeb4fdb93",
-      "size": 20102,
-      "tag": "snapshot-d20c4477a94cf0c22612128fbe638bc1",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "22776647e963402f7ed9147186b8b3fd4c8420a2afbe0deaefc0dfcdeb4fdb93",
-          "id": "2134593849377280000",
-          "name": "manifest.json",
-          "size": 20102
-        },
-        "sha256": "22776647e963402f7ed9147186b8b3fd4c8420a2afbe0deaefc0dfcdeb4fdb93"
       }
     },
     "https://cnb.cool/fansionia/packages/-/releases/download/upstream-denial-0641f026eb68d09c89e319890cf7e794/denial-plugin-manager-0.7.3-1-x86_64.pkg.tar.zst": {
@@ -3045,38 +2837,6 @@
         "sha256": "3d71ad31057a920fbd61ed04f696070a2c7c8b41b418d9afeac923208c921d45"
       }
     },
-    "https://cnb.cool/fansionia/packages/-/releases/download/upstream-warpdotdev-8eb9b401f335d2a5274ddf29446f6cee/warp-terminal-v0.2026.11.18.08.17.stable_04-1-x86_64.pkg.tar.zst": {
-      "filename": "warp-terminal-v0.2026.11.18.08.17.stable_04-1-x86_64.pkg.tar.zst",
-      "sha256": "5bffbf0692a1a197c219e70c4ee9fb739d6792cc95acd08fe7342d3549b73455",
-      "size": 152540642,
-      "tag": "upstream-warpdotdev-8eb9b401f335d2a5274ddf29446f6cee",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "5bffbf0692a1a197c219e70c4ee9fb739d6792cc95acd08fe7342d3549b73455",
-          "id": "2123932040458706944",
-          "name": "warp-terminal-v0.2026.11.18.08.17.stable_04-1-x86_64.pkg.tar.zst",
-          "size": 152540642
-        },
-        "sha256": "5bffbf0692a1a197c219e70c4ee9fb739d6792cc95acd08fe7342d3549b73455"
-      }
-    },
-    "https://cnb.cool/fansionia/packages/-/releases/download/upstream-warpdotdev-8eb9b401f335d2a5274ddf29446f6cee/warp-terminal-v0.2026.11.18.08.17.stable_04-1-x86_64.pkg.tar.zst.sig": {
-      "filename": "warp-terminal-v0.2026.11.18.08.17.stable_04-1-x86_64.pkg.tar.zst.sig",
-      "sha256": "08c4ae7656cada17ecd35be89aff19d6399c2618276c37a3e3ef499d9aa92f67",
-      "size": 566,
-      "tag": "upstream-warpdotdev-8eb9b401f335d2a5274ddf29446f6cee",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "08c4ae7656cada17ecd35be89aff19d6399c2618276c37a3e3ef499d9aa92f67",
-          "id": "2123932214266466304",
-          "name": "warp-terminal-v0.2026.11.18.08.17.stable_04-1-x86_64.pkg.tar.zst.sig",
-          "size": 566
-        },
-        "sha256": "08c4ae7656cada17ecd35be89aff19d6399c2618276c37a3e3ef499d9aa92f67"
-      }
-    },
     "https://cnb.cool/fansionia/packages/-/releases/download/upstream-warpdotdev-a65b3eb6cb499a14d4aeb5cd68a5d4a0/oz-stable-v0.2026.12.02.08.21.stable_02-1-x86_64.pkg.tar.zst": {
       "filename": "oz-stable-v0.2026.12.02.08.21.stable_02-1-x86_64.pkg.tar.zst",
       "sha256": "baa31b9cb428c5fff1ad316cf5c1aa8373fe2f8c117bcc2a485e758ad38586dd",
@@ -3267,38 +3027,6 @@
           "size": 566
         },
         "sha256": "f0f480c5cfdd43a7b884efdba315b0d36aeda581910523379fcaf23131cfbfd3"
-      }
-    },
-    "https://cnb.cool/fansionia/packages/-/releases/download/upstream-warpdotdev-efe3d7f407a30e316e3d381030fb5189/oz-stable-v0.2026.11.18.08.17.stable_04-1-x86_64.pkg.tar.zst": {
-      "filename": "oz-stable-v0.2026.11.18.08.17.stable_04-1-x86_64.pkg.tar.zst",
-      "sha256": "f79acd2e6a284c7836277fc2dba4784ebe47b79934a6db3ff8501111dda4078e",
-      "size": 55795542,
-      "tag": "upstream-warpdotdev-efe3d7f407a30e316e3d381030fb5189",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "f79acd2e6a284c7836277fc2dba4784ebe47b79934a6db3ff8501111dda4078e",
-          "id": "2123931880320180224",
-          "name": "oz-stable-v0.2026.11.18.08.17.stable_04-1-x86_64.pkg.tar.zst",
-          "size": 55795542
-        },
-        "sha256": "f79acd2e6a284c7836277fc2dba4784ebe47b79934a6db3ff8501111dda4078e"
-      }
-    },
-    "https://cnb.cool/fansionia/packages/-/releases/download/upstream-warpdotdev-efe3d7f407a30e316e3d381030fb5189/oz-stable-v0.2026.11.18.08.17.stable_04-1-x86_64.pkg.tar.zst.sig": {
-      "filename": "oz-stable-v0.2026.11.18.08.17.stable_04-1-x86_64.pkg.tar.zst.sig",
-      "sha256": "9d59eea51492b346340bc829d77b7d6f0dffc1a31f9eb4f6eb6be62d5890d0d3",
-      "size": 566,
-      "tag": "upstream-warpdotdev-efe3d7f407a30e316e3d381030fb5189",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "9d59eea51492b346340bc829d77b7d6f0dffc1a31f9eb4f6eb6be62d5890d0d3",
-          "id": "2123931947097690112",
-          "name": "oz-stable-v0.2026.11.18.08.17.stable_04-1-x86_64.pkg.tar.zst.sig",
-          "size": 566
-        },
-        "sha256": "9d59eea51492b346340bc829d77b7d6f0dffc1a31f9eb4f6eb6be62d5890d0d3"
       }
     }
   },
