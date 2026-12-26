@@ -311,21 +311,21 @@
       "microsoft-edge": [
         {
           "architecture": "x86_64",
-          "filename": "microsoft-edge-159.0.4402.70-1-x86_64.pkg.tar.zst",
+          "filename": "microsoft-edge-159.0.4402.72-1-x86_64.pkg.tar.zst",
           "name": "microsoft-edge",
           "project": "microsoft-edge",
           "repository": "fansion314/packages",
-          "sha256": "7ca028171c468210805a1268ab07f70918dd1e6df577a12b4767831b43b3db14",
-          "signature_sha256": "2c5b7af11bda73e641928cf82901aa0b43954c7e37731dc2dc2ccafa50c8deba",
-          "signature_url": "https://github.com/fansion314/packages/releases/download/microsoft-edge-v159.0.4402.70-1/microsoft-edge-159.0.4402.70-1-x86_64.pkg.tar.zst.sig",
-          "tag": "microsoft-edge-v159.0.4402.70-1",
-          "url": "https://github.com/fansion314/packages/releases/download/microsoft-edge-v159.0.4402.70-1/microsoft-edge-159.0.4402.70-1-x86_64.pkg.tar.zst",
-          "version": "159.0.4402.70-1"
+          "sha256": "954a0739fcbf7aea2d2f6f6ea2a8cd297d3d19733555e694b85fb242658f0b5e",
+          "signature_sha256": "a47baf074953db87eee1629c2bafca2dae222a4af6101c53cf9323e960e73f35",
+          "signature_url": "https://github.com/fansion314/packages/releases/download/microsoft-edge-v159.0.4402.72-1/microsoft-edge-159.0.4402.72-1-x86_64.pkg.tar.zst.sig",
+          "tag": "microsoft-edge-v159.0.4402.72-1",
+          "url": "https://github.com/fansion314/packages/releases/download/microsoft-edge-v159.0.4402.72-1/microsoft-edge-159.0.4402.72-1-x86_64.pkg.tar.zst",
+          "version": "159.0.4402.72-1"
         },
-        "https://github.com/fansion314/packages/releases/download/microsoft-edge-v159.0.4402.70-1/microsoft-edge-159.0.4402.70-1-x86_64.pkg.tar.zst",
-        "https://github.com/fansion314/packages/releases/download/microsoft-edge-v159.0.4402.70-1/microsoft-edge-159.0.4402.70-1-x86_64.pkg.tar.zst.sig",
-        "https://cnb.cool/fansionia/packages/-/releases/download/microsoft-edge-v159.0.4402.70-1/microsoft-edge-159.0.4402.70-1-x86_64.pkg.tar.zst",
-        "https://cnb.cool/fansionia/packages/-/releases/download/microsoft-edge-v159.0.4402.70-1/microsoft-edge-159.0.4402.70-1-x86_64.pkg.tar.zst.sig"
+        "https://github.com/fansion314/packages/releases/download/microsoft-edge-v159.0.4402.72-1/microsoft-edge-159.0.4402.72-1-x86_64.pkg.tar.zst",
+        "https://github.com/fansion314/packages/releases/download/microsoft-edge-v159.0.4402.72-1/microsoft-edge-159.0.4402.72-1-x86_64.pkg.tar.zst.sig",
+        "https://cnb.cool/fansionia/packages/-/releases/download/microsoft-edge-v159.0.4402.72-1/microsoft-edge-159.0.4402.72-1-x86_64.pkg.tar.zst",
+        "https://cnb.cool/fansionia/packages/-/releases/download/microsoft-edge-v159.0.4402.72-1/microsoft-edge-159.0.4402.72-1-x86_64.pkg.tar.zst.sig"
       ],
       "mihomomo": [
         {
@@ -503,9 +503,9 @@
       ]
     },
     "policy": "fa572acfe370ebfc4686931f35cab7e639f5ddb964c3006ba361f9a8035f7345",
-    "snapshot": "2cf268cd367752c5ba0e0612b61f7af7"
+    "snapshot": "d5931fff6f230118ae9b19892ad9306b"
   },
-  "cleanup_pending": false,
+  "cleanup_pending": true,
   "keys": {
     "/keys/fansionia.asc": {
       "filename": "fansionia.asc",
@@ -3334,7 +3334,7 @@
       }
     }
   },
-  "pending": "d5931fff6f230118ae9b19892ad9306b",
+  "pending": "",
   "pinned": {
     "/x86_64/denial-0.6.10-1-x86_64.pkg.tar.zst": {
       "filename": "denial-0.6.10-1-x86_64.pkg.tar.zst",
@@ -4351,429 +4351,6 @@
       },
       "verified": true
     },
-    "670d7115fdf4ea2c511238dc150774fe": {
-      "routes": {
-        "/manifest.json": {
-          "filename": "manifest.json",
-          "sha256": "538a0fde49334fda1b6e5f0581e9ed375b52bc276ec27f11f42cc65cf9247b1e",
-          "tag": "snapshot-670d7115fdf4ea2c511238dc150774fe",
-          "title": "\u4ed3\u5e93\u5feb\u7167 \u00b7 670d7115fdf4"
-        },
-        "/x86_64/bitwarden-electron-2026.11.2-1-x86_64.pkg.tar.zst": {
-          "filename": "bitwarden-electron-2026.11.2-1-x86_64.pkg.tar.zst",
-          "sha256": "3841e1dcb8cb8e57b968c98828cbcf36dacc4c0242c710fd04bf300495313db3",
-          "source": "https://github.com/fansion314/packages/releases/download/bitwarden-v2026.11.2-1/bitwarden-electron-2026.11.2-1-x86_64.pkg.tar.zst",
-          "tag": "bitwarden-v2026.11.2-1",
-          "title": "bitwarden 2026.11.2-1 \u00b7 bitwarden-electron"
-        },
-        "/x86_64/bitwarden-electron-2026.11.2-1-x86_64.pkg.tar.zst.sig": {
-          "filename": "bitwarden-electron-2026.11.2-1-x86_64.pkg.tar.zst.sig",
-          "sha256": "9dc2cf3776983c64e1a75fa6ed97f50eb2e16062d3c71e2fbc6cb7c174461298",
-          "source": "https://github.com/fansion314/packages/releases/download/bitwarden-v2026.11.2-1/bitwarden-electron-2026.11.2-1-x86_64.pkg.tar.zst.sig",
-          "tag": "bitwarden-v2026.11.2-1",
-          "title": "bitwarden 2026.11.2-1 \u00b7 bitwarden-electron"
-        },
-        "/x86_64/clash-momo-2.0.6-1-x86_64.pkg.tar.zst": {
-          "filename": "clash-momo-2.0.6-1-x86_64.pkg.tar.zst",
-          "sha256": "5eee05913eff04525d7dfbd831694e0f59beb6beb5ab93b6c626a52ad08bf41c",
-          "source": "https://github.com/fansion314/momo/releases/download/clash-momo-v2.0.6-1/clash-momo-2.0.6-1-x86_64.pkg.tar.zst",
-          "tag": "clash-momo-v2.0.6-1",
-          "title": "clash-momo 2.0.6-1 \u00b7 clash-momo"
-        },
-        "/x86_64/clash-momo-2.0.6-1-x86_64.pkg.tar.zst.sig": {
-          "filename": "clash-momo-2.0.6-1-x86_64.pkg.tar.zst.sig",
-          "sha256": "50061178ddb86c200e5762bdac75d95db10c963c37e5bb26572297e4c658f7a5",
-          "source": "https://github.com/fansion314/momo/releases/download/clash-momo-v2.0.6-1/clash-momo-2.0.6-1-x86_64.pkg.tar.zst.sig",
-          "tag": "clash-momo-v2.0.6-1",
-          "title": "clash-momo 2.0.6-1 \u00b7 clash-momo"
-        },
-        "/x86_64/denial-0.7.10-1-x86_64.pkg.tar.zst": {
-          "filename": "denial-0.7.10-1-x86_64.pkg.tar.zst",
-          "sha256": "6f741d78a0b25eedcce5b610462dc6f267589e5aee2a9b3610048309449b11d2",
-          "source": "https://denialwm.github.io/denial/x86_64/denial-0.7.10-1-x86_64.pkg.tar.zst",
-          "tag": "upstream-denial-88338d96d503e14009e43e8c98dc0a46",
-          "title": "denial 0.7.10-1 \u00b7 denial"
-        },
-        "/x86_64/denial-0.7.10-1-x86_64.pkg.tar.zst.sig": {
-          "filename": "denial-0.7.10-1-x86_64.pkg.tar.zst.sig",
-          "sha256": "d24671ebc3c344ed3d543f1a570135ce3a445d89d1ce109b3f41966fb39b7744",
-          "source": "https://denialwm.github.io/denial/x86_64/denial-0.7.10-1-x86_64.pkg.tar.zst.sig",
-          "tag": "upstream-denial-88338d96d503e14009e43e8c98dc0a46",
-          "title": "denial 0.7.10-1 \u00b7 denial"
-        },
-        "/x86_64/denial-flutter-engine-1:0.7.10-1-x86_64.pkg.tar.zst": {
-          "filename": "denial-flutter-engine-1_0.7.10-1-x86_64.pkg.tar.zst",
-          "sha256": "d7d4173361ff1b3b54851e043efbb4756a385e180d34ef8920a8185d6af4fb12",
-          "source": "https://denialwm.github.io/denial/x86_64/denial-flutter-engine-1%3A0.7.10-1-x86_64.pkg.tar.zst",
-          "tag": "upstream-denial-aa16dc8dbb83cd5193adae5678013247",
-          "title": "denial 1:0.7.10-1 \u00b7 denial-flutter-engine"
-        },
-        "/x86_64/denial-flutter-engine-1:0.7.10-1-x86_64.pkg.tar.zst.sig": {
-          "filename": "denial-flutter-engine-1_0.7.10-1-x86_64.pkg.tar.zst.sig",
-          "sha256": "e4f0f628972f7adb7f5b278ab34d356c0097d717279e0f0e0c9418336cba2248",
-          "source": "https://denialwm.github.io/denial/x86_64/denial-flutter-engine-1%3A0.7.10-1-x86_64.pkg.tar.zst.sig",
-          "tag": "upstream-denial-aa16dc8dbb83cd5193adae5678013247",
-          "title": "denial 1:0.7.10-1 \u00b7 denial-flutter-engine"
-        },
-        "/x86_64/denial-plugin-manager-0.7.10-1-x86_64.pkg.tar.zst": {
-          "filename": "denial-plugin-manager-0.7.10-1-x86_64.pkg.tar.zst",
-          "sha256": "07e70381d92445c0cbf0db94eddb90b7eb4c11b6f11e75913c52abca0fd82a00",
-          "source": "https://denialwm.github.io/denial/x86_64/denial-plugin-manager-0.7.10-1-x86_64.pkg.tar.zst",
-          "tag": "upstream-denial-7819a24eec41e9c2205871a6eeee94f3",
-          "title": "denial 0.7.10-1 \u00b7 denial-plugin-manager"
-        },
-        "/x86_64/denial-plugin-manager-0.7.10-1-x86_64.pkg.tar.zst.sig": {
-          "filename": "denial-plugin-manager-0.7.10-1-x86_64.pkg.tar.zst.sig",
-          "sha256": "1264c7596d73185692d03b04a35a2180936391253253e818f3947e6b6488e98b",
-          "source": "https://denialwm.github.io/denial/x86_64/denial-plugin-manager-0.7.10-1-x86_64.pkg.tar.zst.sig",
-          "tag": "upstream-denial-7819a24eec41e9c2205871a6eeee94f3",
-          "title": "denial 0.7.10-1 \u00b7 denial-plugin-manager"
-        },
-        "/x86_64/dnc-0.5.6-1-x86_64.pkg.tar.zst": {
-          "filename": "dnc-0.5.6-1-x86_64.pkg.tar.zst",
-          "sha256": "9b249298578bd24a544adb790562be2f4f7f0faea1a1e470794b4e00cbd7548f",
-          "source": "https://github.com/fansion314/dnr/releases/download/v0.5.6/dnc-0.5.6-1-x86_64.pkg.tar.zst",
-          "tag": "pacman-package-613db1415c6b8b6c7575b183c0717742",
-          "title": "dnr 0.5.6-1 \u00b7 dnc, dnr, dnr-cef, dnr-webview"
-        },
-        "/x86_64/dnc-0.5.6-1-x86_64.pkg.tar.zst.sig": {
-          "filename": "dnc-0.5.6-1-x86_64.pkg.tar.zst.sig",
-          "sha256": "716255172c877fd86a6e7fa85ca30cd849eb639973d39540311e6b9650c9fb2d",
-          "source": "https://github.com/fansion314/dnr/releases/download/v0.5.6/dnc-0.5.6-1-x86_64.pkg.tar.zst.sig",
-          "tag": "pacman-package-613db1415c6b8b6c7575b183c0717742",
-          "title": "dnr 0.5.6-1 \u00b7 dnc, dnr, dnr-cef, dnr-webview"
-        },
-        "/x86_64/dnr-0.5.6-1-x86_64.pkg.tar.zst": {
-          "filename": "dnr-0.5.6-1-x86_64.pkg.tar.zst",
-          "sha256": "16b10c2abbf38f947254f3ec6267535f1e422bea652d459437469639f061e14e",
-          "source": "https://github.com/fansion314/dnr/releases/download/v0.5.6/dnr-0.5.6-1-x86_64.pkg.tar.zst",
-          "tag": "pacman-package-613db1415c6b8b6c7575b183c0717742",
-          "title": "dnr 0.5.6-1 \u00b7 dnc, dnr, dnr-cef, dnr-webview"
-        },
-        "/x86_64/dnr-0.5.6-1-x86_64.pkg.tar.zst.sig": {
-          "filename": "dnr-0.5.6-1-x86_64.pkg.tar.zst.sig",
-          "sha256": "14dad814498eb36b25a9454e752e55fd9c884663f03255a4c19b96fbbbb911f7",
-          "source": "https://github.com/fansion314/dnr/releases/download/v0.5.6/dnr-0.5.6-1-x86_64.pkg.tar.zst.sig",
-          "tag": "pacman-package-613db1415c6b8b6c7575b183c0717742",
-          "title": "dnr 0.5.6-1 \u00b7 dnc, dnr, dnr-cef, dnr-webview"
-        },
-        "/x86_64/dnr-cef-0.5.6-1-x86_64.pkg.tar.zst": {
-          "filename": "dnr-cef-0.5.6-1-x86_64.pkg.tar.zst",
-          "sha256": "8f36fa1ffd15daad1a05c1fa14fe87c480b97556e84c87e277cc770bf244551c",
-          "source": "https://github.com/fansion314/dnr/releases/download/v0.5.6/dnr-cef-0.5.6-1-x86_64.pkg.tar.zst",
-          "tag": "pacman-package-613db1415c6b8b6c7575b183c0717742",
-          "title": "dnr 0.5.6-1 \u00b7 dnc, dnr, dnr-cef, dnr-webview"
-        },
-        "/x86_64/dnr-cef-0.5.6-1-x86_64.pkg.tar.zst.sig": {
-          "filename": "dnr-cef-0.5.6-1-x86_64.pkg.tar.zst.sig",
-          "sha256": "dae349b3284e714398985a38f30376de22250fcb8b3cf727c478c1078b895af0",
-          "source": "https://github.com/fansion314/dnr/releases/download/v0.5.6/dnr-cef-0.5.6-1-x86_64.pkg.tar.zst.sig",
-          "tag": "pacman-package-613db1415c6b8b6c7575b183c0717742",
-          "title": "dnr 0.5.6-1 \u00b7 dnc, dnr, dnr-cef, dnr-webview"
-        },
-        "/x86_64/dnr-webview-0.5.6-1-x86_64.pkg.tar.zst": {
-          "filename": "dnr-webview-0.5.6-1-x86_64.pkg.tar.zst",
-          "sha256": "15cb8b4c3eef0a4215785a4495676f003cf842043ee4976877b86d84c6ceb320",
-          "source": "https://github.com/fansion314/dnr/releases/download/v0.5.6/dnr-webview-0.5.6-1-x86_64.pkg.tar.zst",
-          "tag": "pacman-package-613db1415c6b8b6c7575b183c0717742",
-          "title": "dnr 0.5.6-1 \u00b7 dnc, dnr, dnr-cef, dnr-webview"
-        },
-        "/x86_64/dnr-webview-0.5.6-1-x86_64.pkg.tar.zst.sig": {
-          "filename": "dnr-webview-0.5.6-1-x86_64.pkg.tar.zst.sig",
-          "sha256": "f294fe9ee674dcb98cd56cdd4eb04cd75fc31912e364ca179e05e1a8e41b01dc",
-          "source": "https://github.com/fansion314/dnr/releases/download/v0.5.6/dnr-webview-0.5.6-1-x86_64.pkg.tar.zst.sig",
-          "tag": "pacman-package-613db1415c6b8b6c7575b183c0717742",
-          "title": "dnr 0.5.6-1 \u00b7 dnc, dnr, dnr-cef, dnr-webview"
-        },
-        "/x86_64/droidloom-base-0.1.0-49-x86_64.pkg.tar.zst": {
-          "filename": "droidloom-base-0.1.0-49-x86_64.pkg.tar.zst",
-          "sha256": "aa313d072f8935c6c56732a7440a2d7bab8eb797540e30e07411ca91b95f726e",
-          "source": "https://github.com/fansion314/packages/releases/download/droidloom-base-v0.1.0-49/droidloom-base-0.1.0-49-x86_64.pkg.tar.zst",
-          "tag": "droidloom-base-v0.1.0-49",
-          "title": "droidloom 0.1.0-49 \u00b7 droidloom-base"
-        },
-        "/x86_64/droidloom-base-0.1.0-49-x86_64.pkg.tar.zst.sig": {
-          "filename": "droidloom-base-0.1.0-49-x86_64.pkg.tar.zst.sig",
-          "sha256": "60000e4f1b188bc0d7df6f6b49e0b87479a76e70332e26de80f4e1067feb8fa2",
-          "source": "https://github.com/fansion314/packages/releases/download/droidloom-base-v0.1.0-49/droidloom-base-0.1.0-49-x86_64.pkg.tar.zst.sig",
-          "tag": "droidloom-base-v0.1.0-49",
-          "title": "droidloom 0.1.0-49 \u00b7 droidloom-base"
-        },
-        "/x86_64/droidloom-image-0.1.0-52-x86_64.pkg.tar.zst": {
-          "filename": "droidloom-image-0.1.0-52-x86_64.pkg.tar.zst",
-          "sha256": "2df938e8bd83e2676f8362bced26c9df8f898702c537a3ee78305e6b37ff0e0a",
-          "source": "https://github.com/fansion314/packages/releases/download/droidloom-v0.1.0-52/droidloom-image-0.1.0-52-x86_64.pkg.tar.zst",
-          "tag": "droidloom-v0.1.0-52",
-          "title": "droidloom 0.1.0-52 \u00b7 droidloom-image, droidloom-runtime"
-        },
-        "/x86_64/droidloom-image-0.1.0-52-x86_64.pkg.tar.zst.sig": {
-          "filename": "droidloom-image-0.1.0-52-x86_64.pkg.tar.zst.sig",
-          "sha256": "ba54f943a87c2d1e6a53a7ab5f47fedb52adea65bd3373142ab216b36c42d026",
-          "source": "https://github.com/fansion314/packages/releases/download/droidloom-v0.1.0-52/droidloom-image-0.1.0-52-x86_64.pkg.tar.zst.sig",
-          "tag": "droidloom-v0.1.0-52",
-          "title": "droidloom 0.1.0-52 \u00b7 droidloom-image, droidloom-runtime"
-        },
-        "/x86_64/droidloom-runtime-0.1.0-52-x86_64.pkg.tar.zst": {
-          "filename": "droidloom-runtime-0.1.0-52-x86_64.pkg.tar.zst",
-          "sha256": "7516d3e47fde31f383ad40809cb62493b317c8ac936d80df47d1b77516b681df",
-          "source": "https://github.com/fansion314/packages/releases/download/droidloom-v0.1.0-52/droidloom-runtime-0.1.0-52-x86_64.pkg.tar.zst",
-          "tag": "droidloom-v0.1.0-52",
-          "title": "droidloom 0.1.0-52 \u00b7 droidloom-image, droidloom-runtime"
-        },
-        "/x86_64/droidloom-runtime-0.1.0-52-x86_64.pkg.tar.zst.sig": {
-          "filename": "droidloom-runtime-0.1.0-52-x86_64.pkg.tar.zst.sig",
-          "sha256": "1626c998aaa4bd603669f33a5f05146d813e19bf75a97fb36388533b486d087a",
-          "source": "https://github.com/fansion314/packages/releases/download/droidloom-v0.1.0-52/droidloom-runtime-0.1.0-52-x86_64.pkg.tar.zst.sig",
-          "tag": "droidloom-v0.1.0-52",
-          "title": "droidloom 0.1.0-52 \u00b7 droidloom-image, droidloom-runtime"
-        },
-        "/x86_64/dsh-electron-0.3.0rc.4-1-x86_64.pkg.tar.zst": {
-          "filename": "dsh-electron-0.3.0rc.4-1-x86_64.pkg.tar.zst",
-          "sha256": "e845b01335373b67fadafc685917c7b580e09ca20f39f5b27e2ba59f35e10845",
-          "source": "https://github.com/fansion314/packages/releases/download/deepseek-harness-v0.3.0-rc.4-1/dsh-electron-0.3.0rc.4-1-x86_64.pkg.tar.zst",
-          "tag": "deepseek-harness-v0.3.0-rc.4-1",
-          "title": "deepseek-harness 0.3.0rc.4-1 \u00b7 dsh-electron"
-        },
-        "/x86_64/dsh-electron-0.3.0rc.4-1-x86_64.pkg.tar.zst.sig": {
-          "filename": "dsh-electron-0.3.0rc.4-1-x86_64.pkg.tar.zst.sig",
-          "sha256": "860206cfc7344706d1ed7ae173984109b53195dc20078e1cc125f325c69397b3",
-          "source": "https://github.com/fansion314/packages/releases/download/deepseek-harness-v0.3.0-rc.4-1/dsh-electron-0.3.0rc.4-1-x86_64.pkg.tar.zst.sig",
-          "tag": "deepseek-harness-v0.3.0-rc.4-1",
-          "title": "deepseek-harness 0.3.0rc.4-1 \u00b7 dsh-electron"
-        },
-        "/x86_64/etcher-dnr-2.1.9-1-x86_64.pkg.tar.zst": {
-          "filename": "etcher-dnr-2.1.9-1-x86_64.pkg.tar.zst",
-          "sha256": "d6719859045e95fd94fc14d2a96f9d6a9f008f420ca9d4f5ed88c8b5de427904",
-          "source": "https://github.com/fansion314/etcher/releases/download/v2.1.9-dnr.1/etcher-dnr-2.1.9-1-x86_64.pkg.tar.zst",
-          "tag": "pacman-package-bbd89d1f9cf8b8183167ae8abc094479",
-          "title": "etcher 2.1.9-1 \u00b7 etcher-dnr"
-        },
-        "/x86_64/etcher-dnr-2.1.9-1-x86_64.pkg.tar.zst.sig": {
-          "filename": "etcher-dnr-2.1.9-1-x86_64.pkg.tar.zst.sig",
-          "sha256": "c080c94ad3efb0140d2eb9b95563333b0860eb1fdf5fe0db4acef2dc2ea7097c",
-          "source": "https://github.com/fansion314/etcher/releases/download/v2.1.9-dnr.1/etcher-dnr-2.1.9-1-x86_64.pkg.tar.zst.sig",
-          "tag": "pacman-package-bbd89d1f9cf8b8183167ae8abc094479",
-          "title": "etcher 2.1.9-1 \u00b7 etcher-dnr"
-        },
-        "/x86_64/fansionia-keyring-20261105-1-any.pkg.tar.zst": {
-          "filename": "fansionia-keyring-20261105-1-any.pkg.tar.zst",
-          "sha256": "218d0f278b4c5687b703db7bc9bd4e010502f9983190bae80044e5c85e71ce94",
-          "source": "https://github.com/fansion314/packages/releases/download/fansionia-keyring-v20261105-1/fansionia-keyring-20261105-1-any.pkg.tar.zst",
-          "tag": "fansionia-keyring-v20261105-1",
-          "title": "fansionia-keyring 20261105-1 \u00b7 fansionia-keyring"
-        },
-        "/x86_64/fansionia-keyring-20261105-1-any.pkg.tar.zst.sig": {
-          "filename": "fansionia-keyring-20261105-1-any.pkg.tar.zst.sig",
-          "sha256": "28e65302079ad7a17975735404636d9def869287669e3aa141d087f3603d7742",
-          "source": "https://github.com/fansion314/packages/releases/download/fansionia-keyring-v20261105-1/fansionia-keyring-20261105-1-any.pkg.tar.zst.sig",
-          "tag": "fansionia-keyring-v20261105-1",
-          "title": "fansionia-keyring 20261105-1 \u00b7 fansionia-keyring"
-        },
-        "/x86_64/fansionia.db": {
-          "filename": "fansionia.db",
-          "sha256": "c7dc588339f372f83f4525f47e3a98a5a0055523d216abedfbe819b6b55f4dde",
-          "tag": "snapshot-670d7115fdf4ea2c511238dc150774fe",
-          "title": "\u4ed3\u5e93\u5feb\u7167 \u00b7 670d7115fdf4"
-        },
-        "/x86_64/fansionia.db.sig": {
-          "filename": "fansionia.db.sig",
-          "sha256": "c57220d317c7a0268d91f60ba49d67da79a6f9ce5386f128c04be745852c7cf3",
-          "tag": "snapshot-670d7115fdf4ea2c511238dc150774fe",
-          "title": "\u4ed3\u5e93\u5feb\u7167 \u00b7 670d7115fdf4"
-        },
-        "/x86_64/fansionia.db.tar.gz": {
-          "filename": "fansionia.db.tar.gz",
-          "sha256": "c7dc588339f372f83f4525f47e3a98a5a0055523d216abedfbe819b6b55f4dde",
-          "tag": "snapshot-670d7115fdf4ea2c511238dc150774fe",
-          "title": "\u4ed3\u5e93\u5feb\u7167 \u00b7 670d7115fdf4"
-        },
-        "/x86_64/fansionia.db.tar.gz.sig": {
-          "filename": "fansionia.db.tar.gz.sig",
-          "sha256": "c57220d317c7a0268d91f60ba49d67da79a6f9ce5386f128c04be745852c7cf3",
-          "tag": "snapshot-670d7115fdf4ea2c511238dc150774fe",
-          "title": "\u4ed3\u5e93\u5feb\u7167 \u00b7 670d7115fdf4"
-        },
-        "/x86_64/fansionia.files": {
-          "filename": "fansionia.files",
-          "sha256": "7aa110e7482355795711fd9bf46733ce0a86d24d3656561b6497f792efd14ff7",
-          "tag": "snapshot-670d7115fdf4ea2c511238dc150774fe",
-          "title": "\u4ed3\u5e93\u5feb\u7167 \u00b7 670d7115fdf4"
-        },
-        "/x86_64/fansionia.files.sig": {
-          "filename": "fansionia.files.sig",
-          "sha256": "51f637cf33817f43195c39b98bd1833e5e1d4b3a7b252da4d94be907f49bfe8e",
-          "tag": "snapshot-670d7115fdf4ea2c511238dc150774fe",
-          "title": "\u4ed3\u5e93\u5feb\u7167 \u00b7 670d7115fdf4"
-        },
-        "/x86_64/fansionia.files.tar.gz": {
-          "filename": "fansionia.files.tar.gz",
-          "sha256": "7aa110e7482355795711fd9bf46733ce0a86d24d3656561b6497f792efd14ff7",
-          "tag": "snapshot-670d7115fdf4ea2c511238dc150774fe",
-          "title": "\u4ed3\u5e93\u5feb\u7167 \u00b7 670d7115fdf4"
-        },
-        "/x86_64/fansionia.files.tar.gz.sig": {
-          "filename": "fansionia.files.tar.gz.sig",
-          "sha256": "51f637cf33817f43195c39b98bd1833e5e1d4b3a7b252da4d94be907f49bfe8e",
-          "tag": "snapshot-670d7115fdf4ea2c511238dc150774fe",
-          "title": "\u4ed3\u5e93\u5feb\u7167 \u00b7 670d7115fdf4"
-        },
-        "/x86_64/longbridge-1.3.1-1-x86_64.pkg.tar.zst": {
-          "filename": "longbridge-1.3.1-1-x86_64.pkg.tar.zst",
-          "sha256": "8873d4db6cadb117b610a475eb1cb437536d101f87f0ca493d708746fbfab1b3",
-          "source": "https://github.com/fansion314/packages/releases/download/longbridge-v1.3.1-1/longbridge-1.3.1-1-x86_64.pkg.tar.zst",
-          "tag": "longbridge-v1.3.1-1",
-          "title": "longbridge 1.3.1-1 \u00b7 longbridge"
-        },
-        "/x86_64/longbridge-1.3.1-1-x86_64.pkg.tar.zst.sig": {
-          "filename": "longbridge-1.3.1-1-x86_64.pkg.tar.zst.sig",
-          "sha256": "bf296588809cf3252aace1fd9d8e72692f86cb09cd118fea866efbb083a5feae",
-          "source": "https://github.com/fansion314/packages/releases/download/longbridge-v1.3.1-1/longbridge-1.3.1-1-x86_64.pkg.tar.zst.sig",
-          "tag": "longbridge-v1.3.1-1",
-          "title": "longbridge 1.3.1-1 \u00b7 longbridge"
-        },
-        "/x86_64/microsoft-edge-159.0.4402.70-1-x86_64.pkg.tar.zst": {
-          "filename": "microsoft-edge-159.0.4402.70-1-x86_64.pkg.tar.zst",
-          "sha256": "7ca028171c468210805a1268ab07f70918dd1e6df577a12b4767831b43b3db14",
-          "source": "https://github.com/fansion314/packages/releases/download/microsoft-edge-v159.0.4402.70-1/microsoft-edge-159.0.4402.70-1-x86_64.pkg.tar.zst",
-          "tag": "microsoft-edge-v159.0.4402.70-1",
-          "title": "microsoft-edge 159.0.4402.70-1 \u00b7 microsoft-edge"
-        },
-        "/x86_64/microsoft-edge-159.0.4402.70-1-x86_64.pkg.tar.zst.sig": {
-          "filename": "microsoft-edge-159.0.4402.70-1-x86_64.pkg.tar.zst.sig",
-          "sha256": "2c5b7af11bda73e641928cf82901aa0b43954c7e37731dc2dc2ccafa50c8deba",
-          "source": "https://github.com/fansion314/packages/releases/download/microsoft-edge-v159.0.4402.70-1/microsoft-edge-159.0.4402.70-1-x86_64.pkg.tar.zst.sig",
-          "tag": "microsoft-edge-v159.0.4402.70-1",
-          "title": "microsoft-edge 159.0.4402.70-1 \u00b7 microsoft-edge"
-        },
-        "/x86_64/mihomomo-1.19.35-1-x86_64.pkg.tar.zst": {
-          "filename": "mihomomo-1.19.35-1-x86_64.pkg.tar.zst",
-          "sha256": "49b17a5de42a68919f1b597abeb004c6970402b382fe56a17e54865b4e44ea80",
-          "source": "https://github.com/fansion314/momo/releases/download/mihomomo-v1.19.35-1/mihomomo-1.19.35-1-x86_64.pkg.tar.zst",
-          "tag": "mihomomo-v1.19.35-1",
-          "title": "mihomomo 1.19.35-1 \u00b7 mihomomo"
-        },
-        "/x86_64/mihomomo-1.19.35-1-x86_64.pkg.tar.zst.sig": {
-          "filename": "mihomomo-1.19.35-1-x86_64.pkg.tar.zst.sig",
-          "sha256": "465998de108d4c88b72066a06adf6001c05f415ddb1958520db1401579b3c651",
-          "source": "https://github.com/fansion314/momo/releases/download/mihomomo-v1.19.35-1/mihomomo-1.19.35-1-x86_64.pkg.tar.zst.sig",
-          "tag": "mihomomo-v1.19.35-1",
-          "title": "mihomomo 1.19.35-1 \u00b7 mihomomo"
-        },
-        "/x86_64/motrix-electron-2.7.1-1-x86_64.pkg.tar.zst": {
-          "filename": "motrix-electron-2.7.1-1-x86_64.pkg.tar.zst",
-          "sha256": "aee149ac2a5f9787ab170a9f90041cc0a548bb43559eff71e06167b854d4e04a",
-          "source": "https://github.com/fansion314/packages/releases/download/motrix-v2.7.1-1/motrix-electron-2.7.1-1-x86_64.pkg.tar.zst",
-          "tag": "motrix-v2.7.1-1",
-          "title": "motrix 2.7.1-1 \u00b7 motrix-electron"
-        },
-        "/x86_64/motrix-electron-2.7.1-1-x86_64.pkg.tar.zst.sig": {
-          "filename": "motrix-electron-2.7.1-1-x86_64.pkg.tar.zst.sig",
-          "sha256": "146a5dc765c04cb95867c2d904d48ff3ba938d4dee4d57ee07bcd19b7b67a6df",
-          "source": "https://github.com/fansion314/packages/releases/download/motrix-v2.7.1-1/motrix-electron-2.7.1-1-x86_64.pkg.tar.zst.sig",
-          "tag": "motrix-v2.7.1-1",
-          "title": "motrix 2.7.1-1 \u00b7 motrix-electron"
-        },
-        "/x86_64/msime-bin-0.20.0-1-x86_64.pkg.tar.zst": {
-          "filename": "msime-bin-0.20.0-1-x86_64.pkg.tar.zst",
-          "sha256": "c5cb330a41122c96e86a11995b94a8f371b5de3c7f4f8760284326386258c530",
-          "source": "https://ftp.gwdg.de/pub/opensuse/repositories/home:/msime/Arch/x86_64/msime-bin-0.20.0-1-x86_64.pkg.tar.zst",
-          "tag": "upstream-home_msime_Arch-db9486f20d605d7032a8b75b1b141d84",
-          "title": "home_msime_Arch 0.20.0-1 \u00b7 msime-bin"
-        },
-        "/x86_64/msime-bin-0.20.0-1-x86_64.pkg.tar.zst.sig": {
-          "filename": "msime-bin-0.20.0-1-x86_64.pkg.tar.zst.sig",
-          "sha256": "3165b548fff3ab3ff37f9607ef5b2e803302367373d8f594dab44eb848654bc4",
-          "source": "https://ftp.gwdg.de/pub/opensuse/repositories/home:/msime/Arch/x86_64/msime-bin-0.20.0-1-x86_64.pkg.tar.zst.sig",
-          "tag": "upstream-home_msime_Arch-db9486f20d605d7032a8b75b1b141d84",
-          "title": "home_msime_Arch 0.20.0-1 \u00b7 msime-bin"
-        },
-        "/x86_64/mygo-music-0.1.27-1-x86_64.pkg.tar.zst": {
-          "filename": "mygo-music-0.1.27-1-x86_64.pkg.tar.zst",
-          "sha256": "b83496d748dc2b404144cd98f70ddb9c1484a784fde10d47f636b273b2966f97",
-          "source": "https://github.com/fansion314/packages/releases/download/mygo-music-v0.1.27-1/mygo-music-0.1.27-1-x86_64.pkg.tar.zst",
-          "tag": "mygo-music-v0.1.27-1",
-          "title": "mygo-music 0.1.27-1 \u00b7 mygo-music"
-        },
-        "/x86_64/mygo-music-0.1.27-1-x86_64.pkg.tar.zst.sig": {
-          "filename": "mygo-music-0.1.27-1-x86_64.pkg.tar.zst.sig",
-          "sha256": "8a3a311d2a4e127044061760aaff4b91bcca5cee9926447c3e43dceeb2cdb89a",
-          "source": "https://github.com/fansion314/packages/releases/download/mygo-music-v0.1.27-1/mygo-music-0.1.27-1-x86_64.pkg.tar.zst.sig",
-          "tag": "mygo-music-v0.1.27-1",
-          "title": "mygo-music 0.1.27-1 \u00b7 mygo-music"
-        },
-        "/x86_64/obsidian-electron-1.15.1-1-x86_64.pkg.tar.zst": {
-          "filename": "obsidian-electron-1.15.1-1-x86_64.pkg.tar.zst",
-          "sha256": "7425bda0bbf786c2b9af933fce051777e7881eb1f8aefef8023e04acd7ce3c59",
-          "source": "https://github.com/fansion314/packages/releases/download/obsidian-v1.15.1-1/obsidian-electron-1.15.1-1-x86_64.pkg.tar.zst",
-          "tag": "obsidian-v1.15.1-1",
-          "title": "obsidian 1.15.1-1 \u00b7 obsidian-electron"
-        },
-        "/x86_64/obsidian-electron-1.15.1-1-x86_64.pkg.tar.zst.sig": {
-          "filename": "obsidian-electron-1.15.1-1-x86_64.pkg.tar.zst.sig",
-          "sha256": "eeac0d84dcf15b3922f231850854ed368d6195691d2ea521a10a281480886d35",
-          "source": "https://github.com/fansion314/packages/releases/download/obsidian-v1.15.1-1/obsidian-electron-1.15.1-1-x86_64.pkg.tar.zst.sig",
-          "tag": "obsidian-v1.15.1-1",
-          "title": "obsidian 1.15.1-1 \u00b7 obsidian-electron"
-        },
-        "/x86_64/oz-stable-v0.2026.12.16.08.18.stable_00-1-x86_64.pkg.tar.zst": {
-          "filename": "oz-stable-v0.2026.12.16.08.18.stable_00-1-x86_64.pkg.tar.zst",
-          "sha256": "ec2aa01c77f06928799430e363a02631d67adee5d797319b6649d27af80e487d",
-          "source": "https://releases.warp.dev/linux/pacman/warpdotdev/x86_64/oz-stable-v0.2026.12.16.08.18.stable_00-1-x86_64.pkg.tar.zst",
-          "tag": "upstream-warpdotdev-bc4ec076f2e59509ae7e93080ffffddd",
-          "title": "warpdotdev v0.2026.12.16.08.18.stable_00-1 \u00b7 oz-stable"
-        },
-        "/x86_64/oz-stable-v0.2026.12.16.08.18.stable_00-1-x86_64.pkg.tar.zst.sig": {
-          "filename": "oz-stable-v0.2026.12.16.08.18.stable_00-1-x86_64.pkg.tar.zst.sig",
-          "sha256": "dde436c9d6ed8f6f593ea89811ee3a9c96ef78e92b9211bf911d0c7e8cf17251",
-          "source": "https://releases.warp.dev/linux/pacman/warpdotdev/x86_64/oz-stable-v0.2026.12.16.08.18.stable_00-1-x86_64.pkg.tar.zst.sig",
-          "tag": "upstream-warpdotdev-bc4ec076f2e59509ae7e93080ffffddd",
-          "title": "warpdotdev v0.2026.12.16.08.18.stable_00-1 \u00b7 oz-stable"
-        },
-        "/x86_64/pi-dnr-1.10.0-1-x86_64.pkg.tar.zst": {
-          "filename": "pi-dnr-1.10.0-1-x86_64.pkg.tar.zst",
-          "sha256": "2d67066ffeddcd8ddaa42e198c5a4c1c6c1e0dea60380bb49f85ea685b3e8e28",
-          "source": "https://github.com/fansion314/pi/releases/download/pi-dnr-v1.10.0-1/pi-dnr-1.10.0-1-x86_64.pkg.tar.zst",
-          "tag": "pi-dnr-v1.10.0-1",
-          "title": "pi 1.10.0-1 \u00b7 pi-dnr"
-        },
-        "/x86_64/pi-dnr-1.10.0-1-x86_64.pkg.tar.zst.sig": {
-          "filename": "pi-dnr-1.10.0-1-x86_64.pkg.tar.zst.sig",
-          "sha256": "a76b85b9c0a0fddee7513e84b47c82b01d9378389e9e333f82cbff3230b9d802",
-          "source": "https://github.com/fansion314/pi/releases/download/pi-dnr-v1.10.0-1/pi-dnr-1.10.0-1-x86_64.pkg.tar.zst.sig",
-          "tag": "pi-dnr-v1.10.0-1",
-          "title": "pi 1.10.0-1 \u00b7 pi-dnr"
-        },
-        "/x86_64/python-pptx-1.0.2-8-any.pkg.tar.zst": {
-          "filename": "python-pptx-1.0.2-8-any.pkg.tar.zst",
-          "sha256": "4f4edbf910f53e296e80c8fd65c211fbc7a5aea6783e6b3c3a5bbbc668fb4b21",
-          "source": "https://github.com/fansion314/packages/releases/download/python-pptx-v1.0.2-8/python-pptx-1.0.2-8-any.pkg.tar.zst",
-          "tag": "python-pptx-v1.0.2-8",
-          "title": "python-pptx 1.0.2-8 \u00b7 python-pptx"
-        },
-        "/x86_64/python-pptx-1.0.2-8-any.pkg.tar.zst.sig": {
-          "filename": "python-pptx-1.0.2-8-any.pkg.tar.zst.sig",
-          "sha256": "b7a6a20b6b40292e88a79038bdcba811fd6b65e0a5cf2437ae0d484f47904f5f",
-          "source": "https://github.com/fansion314/packages/releases/download/python-pptx-v1.0.2-8/python-pptx-1.0.2-8-any.pkg.tar.zst.sig",
-          "tag": "python-pptx-v1.0.2-8",
-          "title": "python-pptx 1.0.2-8 \u00b7 python-pptx"
-        },
-        "/x86_64/warp-terminal-v0.2026.12.16.08.18.stable_00-1-x86_64.pkg.tar.zst": {
-          "filename": "warp-terminal-v0.2026.12.16.08.18.stable_00-1-x86_64.pkg.tar.zst",
-          "sha256": "8c7ef3b912f5d38f590a30431adddcca9020e2dabc9b291e1aa97da46d007790",
-          "source": "https://releases.warp.dev/linux/pacman/warpdotdev/x86_64/warp-terminal-v0.2026.12.16.08.18.stable_00-1-x86_64.pkg.tar.zst",
-          "tag": "upstream-warpdotdev-b31142b813e97199157ef61f72a81183",
-          "title": "warpdotdev v0.2026.12.16.08.18.stable_00-1 \u00b7 warp-terminal"
-        },
-        "/x86_64/warp-terminal-v0.2026.12.16.08.18.stable_00-1-x86_64.pkg.tar.zst.sig": {
-          "filename": "warp-terminal-v0.2026.12.16.08.18.stable_00-1-x86_64.pkg.tar.zst.sig",
-          "sha256": "f8c694b202b71a5d0ce37cbc57e766011c39241f918b6ee939cdb94657acbee9",
-          "source": "https://releases.warp.dev/linux/pacman/warpdotdev/x86_64/warp-terminal-v0.2026.12.16.08.18.stable_00-1-x86_64.pkg.tar.zst.sig",
-          "tag": "upstream-warpdotdev-b31142b813e97199157ef61f72a81183",
-          "title": "warpdotdev v0.2026.12.16.08.18.stable_00-1 \u00b7 warp-terminal"
-        }
-      },
-      "verified": true
-    },
     "d5931fff6f230118ae9b19892ad9306b": {
       "routes": {
         "/manifest.json": {
@@ -5199,7 +4776,7 @@
     }
   },
   "successful": [
-    "670d7115fdf4ea2c511238dc150774fe",
-    "2cf268cd367752c5ba0e0612b61f7af7"
+    "2cf268cd367752c5ba0e0612b61f7af7",
+    "d5931fff6f230118ae9b19892ad9306b"
   ]
 }
