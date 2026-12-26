@@ -509,28 +509,24 @@
   "keys": {
     "/keys/fansionia.asc": {
       "filename": "fansionia.asc",
-      "local": ".work/pacman-site/keys/fansionia.asc",
       "sha256": "8deb6d8e251735400c3cc7f58e3688a4e731888da8fb1c44653ef08df46527e5",
       "tag": "pacman-keys-6b566fa0060060a2ef08f3d603a1c10b",
       "title": "Fansionia \u7b7e\u540d\u516c\u94a5 \u00b7 6b566fa00600"
     },
     "/keys/fansionia.gpg": {
       "filename": "fansionia.gpg",
-      "local": ".work/pacman-site/keys/fansionia.gpg",
       "sha256": "82a0b7ed7432e1f465db6e4b6c3d5698b83a603df6cd97247dd5f2149cf57345",
       "tag": "pacman-keys-6b566fa0060060a2ef08f3d603a1c10b",
       "title": "Fansionia \u7b7e\u540d\u516c\u94a5 \u00b7 6b566fa00600"
     },
     "/keys/fingerprint.txt": {
       "filename": "fingerprint.txt",
-      "local": ".work/pacman-site/keys/fingerprint.txt",
       "sha256": "ac843487930d516ceaa5566c6bb7fbf19c5e92f47c64da0b6d3d0e4dbd762e4b",
       "tag": "pacman-keys-6b566fa0060060a2ef08f3d603a1c10b",
       "title": "Fansionia \u7b7e\u540d\u516c\u94a5 \u00b7 6b566fa00600"
     },
     "/keys/signers.json": {
       "filename": "signers.json",
-      "local": ".work/pacman-site/keys/signers.json",
       "sha256": "9a8792dace07a068f7c1a08c086b8827f7aff77f4c9e6e575c502310eed7d0d9",
       "tag": "pacman-keys-6b566fa0060060a2ef08f3d603a1c10b",
       "title": "Fansionia \u7b7e\u540d\u516c\u94a5 \u00b7 6b566fa00600"
@@ -665,6 +661,38 @@
         "sha256": "60000e4f1b188bc0d7df6f6b49e0b87479a76e70332e26de80f4e1067feb8fa2"
       }
     },
+    "https://cnb.cool/fansionia/packages/-/releases/download/droidloom-base-v0.1.0-65/droidloom-base-0.1.0-65-x86_64.pkg.tar.zst": {
+      "filename": "droidloom-base-0.1.0-65-x86_64.pkg.tar.zst",
+      "sha256": "13704ff26555a9daa4243bcbb6c53e55b6059d8e82b7a7d6b34a4b6e2d4f666e",
+      "size": 938791647,
+      "tag": "droidloom-base-v0.1.0-65",
+      "verified": {
+        "attachment": {
+          "hash_algo": "sha256",
+          "hash_value": "13704ff26555a9daa4243bcbb6c53e55b6059d8e82b7a7d6b34a4b6e2d4f666e",
+          "id": "2136638910550118400",
+          "name": "droidloom-base-0.1.0-65-x86_64.pkg.tar.zst",
+          "size": 938791647
+        },
+        "sha256": "13704ff26555a9daa4243bcbb6c53e55b6059d8e82b7a7d6b34a4b6e2d4f666e"
+      }
+    },
+    "https://cnb.cool/fansionia/packages/-/releases/download/droidloom-base-v0.1.0-65/droidloom-base-0.1.0-65-x86_64.pkg.tar.zst.sig": {
+      "filename": "droidloom-base-0.1.0-65-x86_64.pkg.tar.zst.sig",
+      "sha256": "2169238949ea0d2e9c58657f342ff7823d3fcc964645b3d4ef84847cf3fa3b1d",
+      "size": 119,
+      "tag": "droidloom-base-v0.1.0-65",
+      "verified": {
+        "attachment": {
+          "hash_algo": "sha256",
+          "hash_value": "2169238949ea0d2e9c58657f342ff7823d3fcc964645b3d4ef84847cf3fa3b1d",
+          "id": "2136639681505140736",
+          "name": "droidloom-base-0.1.0-65-x86_64.pkg.tar.zst.sig",
+          "size": 119
+        },
+        "sha256": "2169238949ea0d2e9c58657f342ff7823d3fcc964645b3d4ef84847cf3fa3b1d"
+      }
+    },
     "https://cnb.cool/fansionia/packages/-/releases/download/droidloom-v0.1.0-52/droidloom-image-0.1.0-52-x86_64.pkg.tar.zst": {
       "filename": "droidloom-image-0.1.0-52-x86_64.pkg.tar.zst",
       "sha256": "2df938e8bd83e2676f8362bced26c9df8f898702c537a3ee78305e6b37ff0e0a",
@@ -727,6 +755,102 @@
           "size": 119
         },
         "sha256": "1626c998aaa4bd603669f33a5f05146d813e19bf75a97fb36388533b486d087a"
+      }
+    },
+    "https://cnb.cool/fansionia/packages/-/releases/download/droidloom-v0.1.0-74/droidloom-gui-0.1.0-74-x86_64.pkg.tar.zst": {
+      "filename": "droidloom-gui-0.1.0-74-x86_64.pkg.tar.zst",
+      "sha256": "84796560123f2c74c06ec10d773265295e9d22091fe12905da50e4ae695bf104",
+      "size": 9750735,
+      "tag": "droidloom-v0.1.0-74",
+      "verified": {
+        "attachment": {
+          "hash_algo": "sha256",
+          "hash_value": "84796560123f2c74c06ec10d773265295e9d22091fe12905da50e4ae695bf104",
+          "id": "2136639712677203968",
+          "name": "droidloom-gui-0.1.0-74-x86_64.pkg.tar.zst",
+          "size": 9750735
+        },
+        "sha256": "84796560123f2c74c06ec10d773265295e9d22091fe12905da50e4ae695bf104"
+      }
+    },
+    "https://cnb.cool/fansionia/packages/-/releases/download/droidloom-v0.1.0-74/droidloom-gui-0.1.0-74-x86_64.pkg.tar.zst.sig": {
+      "filename": "droidloom-gui-0.1.0-74-x86_64.pkg.tar.zst.sig",
+      "sha256": "a644f3b860bf055dce137ab08ad0099db9ffd139ce62c0e44fe64a23dd65c7b3",
+      "size": 119,
+      "tag": "droidloom-v0.1.0-74",
+      "verified": {
+        "attachment": {
+          "hash_algo": "sha256",
+          "hash_value": "a644f3b860bf055dce137ab08ad0099db9ffd139ce62c0e44fe64a23dd65c7b3",
+          "id": "2136639740737101824",
+          "name": "droidloom-gui-0.1.0-74-x86_64.pkg.tar.zst.sig",
+          "size": 119
+        },
+        "sha256": "a644f3b860bf055dce137ab08ad0099db9ffd139ce62c0e44fe64a23dd65c7b3"
+      }
+    },
+    "https://cnb.cool/fansionia/packages/-/releases/download/droidloom-v0.1.0-74/droidloom-image-0.1.0-74-x86_64.pkg.tar.zst": {
+      "filename": "droidloom-image-0.1.0-74-x86_64.pkg.tar.zst",
+      "sha256": "24be4c5d63e983edad244959abb82cc285bed8d688a3d227c4043285c9145f66",
+      "size": 83031726,
+      "tag": "droidloom-v0.1.0-74",
+      "verified": {
+        "attachment": {
+          "hash_algo": "sha256",
+          "hash_value": "24be4c5d63e983edad244959abb82cc285bed8d688a3d227c4043285c9145f66",
+          "id": "2136639789047091200",
+          "name": "droidloom-image-0.1.0-74-x86_64.pkg.tar.zst",
+          "size": 83031726
+        },
+        "sha256": "24be4c5d63e983edad244959abb82cc285bed8d688a3d227c4043285c9145f66"
+      }
+    },
+    "https://cnb.cool/fansionia/packages/-/releases/download/droidloom-v0.1.0-74/droidloom-image-0.1.0-74-x86_64.pkg.tar.zst.sig": {
+      "filename": "droidloom-image-0.1.0-74-x86_64.pkg.tar.zst.sig",
+      "sha256": "dd7a739738e2a1aefceb172852c368819e4ba5fc867035cf376ea36656583557",
+      "size": 119,
+      "tag": "droidloom-v0.1.0-74",
+      "verified": {
+        "attachment": {
+          "hash_algo": "sha256",
+          "hash_value": "dd7a739738e2a1aefceb172852c368819e4ba5fc867035cf376ea36656583557",
+          "id": "2136639874627670016",
+          "name": "droidloom-image-0.1.0-74-x86_64.pkg.tar.zst.sig",
+          "size": 119
+        },
+        "sha256": "dd7a739738e2a1aefceb172852c368819e4ba5fc867035cf376ea36656583557"
+      }
+    },
+    "https://cnb.cool/fansionia/packages/-/releases/download/droidloom-v0.1.0-74/droidloom-runtime-0.1.0-74-x86_64.pkg.tar.zst": {
+      "filename": "droidloom-runtime-0.1.0-74-x86_64.pkg.tar.zst",
+      "sha256": "9ee8de547b472f82ea6dbcb17530e93bb3766473668ab554edfd955f808d1375",
+      "size": 14113655,
+      "tag": "droidloom-v0.1.0-74",
+      "verified": {
+        "attachment": {
+          "hash_algo": "sha256",
+          "hash_value": "9ee8de547b472f82ea6dbcb17530e93bb3766473668ab554edfd955f808d1375",
+          "id": "2136639903690006528",
+          "name": "droidloom-runtime-0.1.0-74-x86_64.pkg.tar.zst",
+          "size": 14113655
+        },
+        "sha256": "9ee8de547b472f82ea6dbcb17530e93bb3766473668ab554edfd955f808d1375"
+      }
+    },
+    "https://cnb.cool/fansionia/packages/-/releases/download/droidloom-v0.1.0-74/droidloom-runtime-0.1.0-74-x86_64.pkg.tar.zst.sig": {
+      "filename": "droidloom-runtime-0.1.0-74-x86_64.pkg.tar.zst.sig",
+      "sha256": "3b212cc60bc4c596e6e93c83cb747c44036cc75958fdd00d5f8a613ed428cd80",
+      "size": 119,
+      "tag": "droidloom-v0.1.0-74",
+      "verified": {
+        "attachment": {
+          "hash_algo": "sha256",
+          "hash_value": "3b212cc60bc4c596e6e93c83cb747c44036cc75958fdd00d5f8a613ed428cd80",
+          "id": "2136639937227657216",
+          "name": "droidloom-runtime-0.1.0-74-x86_64.pkg.tar.zst.sig",
+          "size": 119
+        },
+        "sha256": "3b212cc60bc4c596e6e93c83cb747c44036cc75958fdd00d5f8a613ed428cd80"
       }
     },
     "https://cnb.cool/fansionia/packages/-/releases/download/fansionia-keyring-v20261105-1/fansionia-keyring-20261105-1-any.pkg.tar.zst": {
@@ -1559,6 +1683,150 @@
           "size": 20242
         },
         "sha256": "5512de5a3d5264607b409bfbb9afeee6c4ba1c8a56f141b1bb2bcee32fa4b4a9"
+      }
+    },
+    "https://cnb.cool/fansionia/packages/-/releases/download/snapshot-f1cd0357d0642b0d7cd1455bd6ec202c/fansionia.db": {
+      "filename": "fansionia.db",
+      "sha256": "208c40f93a264ba4ea67cc57c9715dacc44a20ec5f0f71addaf5a3ae3ec5e682",
+      "size": 12578,
+      "tag": "snapshot-f1cd0357d0642b0d7cd1455bd6ec202c",
+      "verified": {
+        "attachment": {
+          "hash_algo": "sha256",
+          "hash_value": "208c40f93a264ba4ea67cc57c9715dacc44a20ec5f0f71addaf5a3ae3ec5e682",
+          "id": "2136639959159676928",
+          "name": "fansionia.db",
+          "size": 12578
+        },
+        "sha256": "208c40f93a264ba4ea67cc57c9715dacc44a20ec5f0f71addaf5a3ae3ec5e682"
+      }
+    },
+    "https://cnb.cool/fansionia/packages/-/releases/download/snapshot-f1cd0357d0642b0d7cd1455bd6ec202c/fansionia.db.sig": {
+      "filename": "fansionia.db.sig",
+      "sha256": "3de44de5e249bf2fbe3efa805c245753db0c80dc3cea2306ce7012faed89ef92",
+      "size": 119,
+      "tag": "snapshot-f1cd0357d0642b0d7cd1455bd6ec202c",
+      "verified": {
+        "attachment": {
+          "hash_algo": "sha256",
+          "hash_value": "3de44de5e249bf2fbe3efa805c245753db0c80dc3cea2306ce7012faed89ef92",
+          "id": "2136639979892121600",
+          "name": "fansionia.db.sig",
+          "size": 119
+        },
+        "sha256": "3de44de5e249bf2fbe3efa805c245753db0c80dc3cea2306ce7012faed89ef92"
+      }
+    },
+    "https://cnb.cool/fansionia/packages/-/releases/download/snapshot-f1cd0357d0642b0d7cd1455bd6ec202c/fansionia.db.tar.gz": {
+      "filename": "fansionia.db.tar.gz",
+      "sha256": "208c40f93a264ba4ea67cc57c9715dacc44a20ec5f0f71addaf5a3ae3ec5e682",
+      "size": 12578,
+      "tag": "snapshot-f1cd0357d0642b0d7cd1455bd6ec202c",
+      "verified": {
+        "attachment": {
+          "hash_algo": "sha256",
+          "hash_value": "208c40f93a264ba4ea67cc57c9715dacc44a20ec5f0f71addaf5a3ae3ec5e682",
+          "id": "2136640001085939712",
+          "name": "fansionia.db.tar.gz",
+          "size": 12578
+        },
+        "sha256": "208c40f93a264ba4ea67cc57c9715dacc44a20ec5f0f71addaf5a3ae3ec5e682"
+      }
+    },
+    "https://cnb.cool/fansionia/packages/-/releases/download/snapshot-f1cd0357d0642b0d7cd1455bd6ec202c/fansionia.db.tar.gz.sig": {
+      "filename": "fansionia.db.tar.gz.sig",
+      "sha256": "3de44de5e249bf2fbe3efa805c245753db0c80dc3cea2306ce7012faed89ef92",
+      "size": 119,
+      "tag": "snapshot-f1cd0357d0642b0d7cd1455bd6ec202c",
+      "verified": {
+        "attachment": {
+          "hash_algo": "sha256",
+          "hash_value": "3de44de5e249bf2fbe3efa805c245753db0c80dc3cea2306ce7012faed89ef92",
+          "id": "2136640021377978368",
+          "name": "fansionia.db.tar.gz.sig",
+          "size": 119
+        },
+        "sha256": "3de44de5e249bf2fbe3efa805c245753db0c80dc3cea2306ce7012faed89ef92"
+      }
+    },
+    "https://cnb.cool/fansionia/packages/-/releases/download/snapshot-f1cd0357d0642b0d7cd1455bd6ec202c/fansionia.files": {
+      "filename": "fansionia.files",
+      "sha256": "8e7b65f750f5e3548ea6d7634a6be2b4f32dfa87cceba68bda37ff4b6116e289",
+      "size": 210505,
+      "tag": "snapshot-f1cd0357d0642b0d7cd1455bd6ec202c",
+      "verified": {
+        "attachment": {
+          "hash_algo": "sha256",
+          "hash_value": "8e7b65f750f5e3548ea6d7634a6be2b4f32dfa87cceba68bda37ff4b6116e289",
+          "id": "2136640044203384832",
+          "name": "fansionia.files",
+          "size": 210505
+        },
+        "sha256": "8e7b65f750f5e3548ea6d7634a6be2b4f32dfa87cceba68bda37ff4b6116e289"
+      }
+    },
+    "https://cnb.cool/fansionia/packages/-/releases/download/snapshot-f1cd0357d0642b0d7cd1455bd6ec202c/fansionia.files.sig": {
+      "filename": "fansionia.files.sig",
+      "sha256": "56ec6941aa97d6c2bf81619db42660c961a8f9cf3ab5078d3fba9f7e819e7c51",
+      "size": 119,
+      "tag": "snapshot-f1cd0357d0642b0d7cd1455bd6ec202c",
+      "verified": {
+        "attachment": {
+          "hash_algo": "sha256",
+          "hash_value": "56ec6941aa97d6c2bf81619db42660c961a8f9cf3ab5078d3fba9f7e819e7c51",
+          "id": "2136640067003617280",
+          "name": "fansionia.files.sig",
+          "size": 119
+        },
+        "sha256": "56ec6941aa97d6c2bf81619db42660c961a8f9cf3ab5078d3fba9f7e819e7c51"
+      }
+    },
+    "https://cnb.cool/fansionia/packages/-/releases/download/snapshot-f1cd0357d0642b0d7cd1455bd6ec202c/fansionia.files.tar.gz": {
+      "filename": "fansionia.files.tar.gz",
+      "sha256": "8e7b65f750f5e3548ea6d7634a6be2b4f32dfa87cceba68bda37ff4b6116e289",
+      "size": 210505,
+      "tag": "snapshot-f1cd0357d0642b0d7cd1455bd6ec202c",
+      "verified": {
+        "attachment": {
+          "hash_algo": "sha256",
+          "hash_value": "8e7b65f750f5e3548ea6d7634a6be2b4f32dfa87cceba68bda37ff4b6116e289",
+          "id": "2136640089912905728",
+          "name": "fansionia.files.tar.gz",
+          "size": 210505
+        },
+        "sha256": "8e7b65f750f5e3548ea6d7634a6be2b4f32dfa87cceba68bda37ff4b6116e289"
+      }
+    },
+    "https://cnb.cool/fansionia/packages/-/releases/download/snapshot-f1cd0357d0642b0d7cd1455bd6ec202c/fansionia.files.tar.gz.sig": {
+      "filename": "fansionia.files.tar.gz.sig",
+      "sha256": "56ec6941aa97d6c2bf81619db42660c961a8f9cf3ab5078d3fba9f7e819e7c51",
+      "size": 119,
+      "tag": "snapshot-f1cd0357d0642b0d7cd1455bd6ec202c",
+      "verified": {
+        "attachment": {
+          "hash_algo": "sha256",
+          "hash_value": "56ec6941aa97d6c2bf81619db42660c961a8f9cf3ab5078d3fba9f7e819e7c51",
+          "id": "2136640112369209344",
+          "name": "fansionia.files.tar.gz.sig",
+          "size": 119
+        },
+        "sha256": "56ec6941aa97d6c2bf81619db42660c961a8f9cf3ab5078d3fba9f7e819e7c51"
+      }
+    },
+    "https://cnb.cool/fansionia/packages/-/releases/download/snapshot-f1cd0357d0642b0d7cd1455bd6ec202c/manifest.json": {
+      "filename": "manifest.json",
+      "sha256": "a2142cfcaa5b61bc7dcd91b5de887949c1bc75a026f1b49ed64bc1b347aa1786",
+      "size": 20980,
+      "tag": "snapshot-f1cd0357d0642b0d7cd1455bd6ec202c",
+      "verified": {
+        "attachment": {
+          "hash_algo": "sha256",
+          "hash_value": "a2142cfcaa5b61bc7dcd91b5de887949c1bc75a026f1b49ed64bc1b347aa1786",
+          "id": "2136638621273165824",
+          "name": "manifest.json",
+          "size": 20980
+        },
+        "sha256": "a2142cfcaa5b61bc7dcd91b5de887949c1bc75a026f1b49ed64bc1b347aa1786"
       }
     },
     "https://cnb.cool/fansionia/packages/-/releases/download/upstream-denial-0641f026eb68d09c89e319890cf7e794/denial-plugin-manager-0.7.3-1-x86_64.pkg.tar.zst": {
@@ -3696,7 +3964,6 @@
       "routes": {
         "/manifest.json": {
           "filename": "manifest.json",
-          "local": ".work/pacman-site/snapshots/2cf268cd367752c5ba0e0612b61f7af7/manifest.json",
           "sha256": "ec4a920e2579cfafd1b589234cc309eee2934a1f04f9b5059f9b68e37f80f05f",
           "tag": "snapshot-2cf268cd367752c5ba0e0612b61f7af7",
           "title": "\u4ed3\u5e93\u5feb\u7167 \u00b7 2cf268cd3677"
@@ -3913,56 +4180,48 @@
         },
         "/x86_64/fansionia.db": {
           "filename": "fansionia.db",
-          "local": ".work/pacman-site/snapshots/2cf268cd367752c5ba0e0612b61f7af7/x86_64/fansionia.db",
           "sha256": "92af82dd3d33fbbbd337bc025155824b73f4737a34941f6303b925541230d836",
           "tag": "snapshot-2cf268cd367752c5ba0e0612b61f7af7",
           "title": "\u4ed3\u5e93\u5feb\u7167 \u00b7 2cf268cd3677"
         },
         "/x86_64/fansionia.db.sig": {
           "filename": "fansionia.db.sig",
-          "local": ".work/pacman-site/snapshots/2cf268cd367752c5ba0e0612b61f7af7/x86_64/fansionia.db.sig",
           "sha256": "d3555729a4f89ea658a4a03725faf3cfe4f0a5c4ebc858a2ee9d3083634ae0f0",
           "tag": "snapshot-2cf268cd367752c5ba0e0612b61f7af7",
           "title": "\u4ed3\u5e93\u5feb\u7167 \u00b7 2cf268cd3677"
         },
         "/x86_64/fansionia.db.tar.gz": {
           "filename": "fansionia.db.tar.gz",
-          "local": ".work/pacman-site/snapshots/2cf268cd367752c5ba0e0612b61f7af7/x86_64/fansionia.db.tar.gz",
           "sha256": "92af82dd3d33fbbbd337bc025155824b73f4737a34941f6303b925541230d836",
           "tag": "snapshot-2cf268cd367752c5ba0e0612b61f7af7",
           "title": "\u4ed3\u5e93\u5feb\u7167 \u00b7 2cf268cd3677"
         },
         "/x86_64/fansionia.db.tar.gz.sig": {
           "filename": "fansionia.db.tar.gz.sig",
-          "local": ".work/pacman-site/snapshots/2cf268cd367752c5ba0e0612b61f7af7/x86_64/fansionia.db.tar.gz.sig",
           "sha256": "d3555729a4f89ea658a4a03725faf3cfe4f0a5c4ebc858a2ee9d3083634ae0f0",
           "tag": "snapshot-2cf268cd367752c5ba0e0612b61f7af7",
           "title": "\u4ed3\u5e93\u5feb\u7167 \u00b7 2cf268cd3677"
         },
         "/x86_64/fansionia.files": {
           "filename": "fansionia.files",
-          "local": ".work/pacman-site/snapshots/2cf268cd367752c5ba0e0612b61f7af7/x86_64/fansionia.files",
           "sha256": "229cc9305830acfb06e663a8de28248b192b27b55f2035c2dc06f9748d5c27df",
           "tag": "snapshot-2cf268cd367752c5ba0e0612b61f7af7",
           "title": "\u4ed3\u5e93\u5feb\u7167 \u00b7 2cf268cd3677"
         },
         "/x86_64/fansionia.files.sig": {
           "filename": "fansionia.files.sig",
-          "local": ".work/pacman-site/snapshots/2cf268cd367752c5ba0e0612b61f7af7/x86_64/fansionia.files.sig",
           "sha256": "0d3b6e86843d99b2f25c7a4cf87c4184688c9aa4fcffc1c79e254b2c023bd55d",
           "tag": "snapshot-2cf268cd367752c5ba0e0612b61f7af7",
           "title": "\u4ed3\u5e93\u5feb\u7167 \u00b7 2cf268cd3677"
         },
         "/x86_64/fansionia.files.tar.gz": {
           "filename": "fansionia.files.tar.gz",
-          "local": ".work/pacman-site/snapshots/2cf268cd367752c5ba0e0612b61f7af7/x86_64/fansionia.files.tar.gz",
           "sha256": "229cc9305830acfb06e663a8de28248b192b27b55f2035c2dc06f9748d5c27df",
           "tag": "snapshot-2cf268cd367752c5ba0e0612b61f7af7",
           "title": "\u4ed3\u5e93\u5feb\u7167 \u00b7 2cf268cd3677"
         },
         "/x86_64/fansionia.files.tar.gz.sig": {
           "filename": "fansionia.files.tar.gz.sig",
-          "local": ".work/pacman-site/snapshots/2cf268cd367752c5ba0e0612b61f7af7/x86_64/fansionia.files.tar.gz.sig",
           "sha256": "0d3b6e86843d99b2f25c7a4cf87c4184688c9aa4fcffc1c79e254b2c023bd55d",
           "tag": "snapshot-2cf268cd367752c5ba0e0612b61f7af7",
           "title": "\u4ed3\u5e93\u5feb\u7167 \u00b7 2cf268cd3677"
@@ -4122,13 +4381,12 @@
           "title": "warpdotdev v0.2026.12.16.08.18.stable_00-1 \u00b7 warp-terminal"
         }
       },
-      "verified": false
+      "verified": true
     },
     "d5931fff6f230118ae9b19892ad9306b": {
       "routes": {
         "/manifest.json": {
           "filename": "manifest.json",
-          "local": ".work/pacman-site/snapshots/d5931fff6f230118ae9b19892ad9306b/manifest.json",
           "sha256": "5512de5a3d5264607b409bfbb9afeee6c4ba1c8a56f141b1bb2bcee32fa4b4a9",
           "tag": "snapshot-d5931fff6f230118ae9b19892ad9306b",
           "title": "\u4ed3\u5e93\u5feb\u7167 \u00b7 d5931fff6f23"
@@ -4345,56 +4603,48 @@
         },
         "/x86_64/fansionia.db": {
           "filename": "fansionia.db",
-          "local": ".work/pacman-site/snapshots/d5931fff6f230118ae9b19892ad9306b/x86_64/fansionia.db",
           "sha256": "45dde78e45cce929b55c0d9a08508c54339f1ee895f0f9798185a33042b09fb5",
           "tag": "snapshot-d5931fff6f230118ae9b19892ad9306b",
           "title": "\u4ed3\u5e93\u5feb\u7167 \u00b7 d5931fff6f23"
         },
         "/x86_64/fansionia.db.sig": {
           "filename": "fansionia.db.sig",
-          "local": ".work/pacman-site/snapshots/d5931fff6f230118ae9b19892ad9306b/x86_64/fansionia.db.sig",
           "sha256": "3b6271655362956ed52dad1c7ba1e03d77e81e97b27fad20ba9e95ed68887b87",
           "tag": "snapshot-d5931fff6f230118ae9b19892ad9306b",
           "title": "\u4ed3\u5e93\u5feb\u7167 \u00b7 d5931fff6f23"
         },
         "/x86_64/fansionia.db.tar.gz": {
           "filename": "fansionia.db.tar.gz",
-          "local": ".work/pacman-site/snapshots/d5931fff6f230118ae9b19892ad9306b/x86_64/fansionia.db.tar.gz",
           "sha256": "45dde78e45cce929b55c0d9a08508c54339f1ee895f0f9798185a33042b09fb5",
           "tag": "snapshot-d5931fff6f230118ae9b19892ad9306b",
           "title": "\u4ed3\u5e93\u5feb\u7167 \u00b7 d5931fff6f23"
         },
         "/x86_64/fansionia.db.tar.gz.sig": {
           "filename": "fansionia.db.tar.gz.sig",
-          "local": ".work/pacman-site/snapshots/d5931fff6f230118ae9b19892ad9306b/x86_64/fansionia.db.tar.gz.sig",
           "sha256": "3b6271655362956ed52dad1c7ba1e03d77e81e97b27fad20ba9e95ed68887b87",
           "tag": "snapshot-d5931fff6f230118ae9b19892ad9306b",
           "title": "\u4ed3\u5e93\u5feb\u7167 \u00b7 d5931fff6f23"
         },
         "/x86_64/fansionia.files": {
           "filename": "fansionia.files",
-          "local": ".work/pacman-site/snapshots/d5931fff6f230118ae9b19892ad9306b/x86_64/fansionia.files",
           "sha256": "044286910ea34373cdd64a1bdad3a6ab5b0c7f4834a054cb942322ac5c724695",
           "tag": "snapshot-d5931fff6f230118ae9b19892ad9306b",
           "title": "\u4ed3\u5e93\u5feb\u7167 \u00b7 d5931fff6f23"
         },
         "/x86_64/fansionia.files.sig": {
           "filename": "fansionia.files.sig",
-          "local": ".work/pacman-site/snapshots/d5931fff6f230118ae9b19892ad9306b/x86_64/fansionia.files.sig",
           "sha256": "c7bf931f3ce4a3e6048ecabb64f4df287179c1c2f9ccda6d5968395ffad615a7",
           "tag": "snapshot-d5931fff6f230118ae9b19892ad9306b",
           "title": "\u4ed3\u5e93\u5feb\u7167 \u00b7 d5931fff6f23"
         },
         "/x86_64/fansionia.files.tar.gz": {
           "filename": "fansionia.files.tar.gz",
-          "local": ".work/pacman-site/snapshots/d5931fff6f230118ae9b19892ad9306b/x86_64/fansionia.files.tar.gz",
           "sha256": "044286910ea34373cdd64a1bdad3a6ab5b0c7f4834a054cb942322ac5c724695",
           "tag": "snapshot-d5931fff6f230118ae9b19892ad9306b",
           "title": "\u4ed3\u5e93\u5feb\u7167 \u00b7 d5931fff6f23"
         },
         "/x86_64/fansionia.files.tar.gz.sig": {
           "filename": "fansionia.files.tar.gz.sig",
-          "local": ".work/pacman-site/snapshots/d5931fff6f230118ae9b19892ad9306b/x86_64/fansionia.files.tar.gz.sig",
           "sha256": "c7bf931f3ce4a3e6048ecabb64f4df287179c1c2f9ccda6d5968395ffad615a7",
           "tag": "snapshot-d5931fff6f230118ae9b19892ad9306b",
           "title": "\u4ed3\u5e93\u5feb\u7167 \u00b7 d5931fff6f23"
@@ -4554,13 +4804,12 @@
           "title": "warpdotdev v0.2026.12.16.08.18.stable_00-1 \u00b7 warp-terminal"
         }
       },
-      "verified": false
+      "verified": true
     },
     "f1cd0357d0642b0d7cd1455bd6ec202c": {
       "routes": {
         "/manifest.json": {
           "filename": "manifest.json",
-          "local": ".work/pacman-site/snapshots/f1cd0357d0642b0d7cd1455bd6ec202c/manifest.json",
           "sha256": "a2142cfcaa5b61bc7dcd91b5de887949c1bc75a026f1b49ed64bc1b347aa1786",
           "tag": "snapshot-f1cd0357d0642b0d7cd1455bd6ec202c",
           "title": "\u4ed3\u5e93\u5feb\u7167 \u00b7 f1cd0357d064"
@@ -4791,56 +5040,48 @@
         },
         "/x86_64/fansionia.db": {
           "filename": "fansionia.db",
-          "local": ".work/pacman-site/snapshots/f1cd0357d0642b0d7cd1455bd6ec202c/x86_64/fansionia.db",
           "sha256": "208c40f93a264ba4ea67cc57c9715dacc44a20ec5f0f71addaf5a3ae3ec5e682",
           "tag": "snapshot-f1cd0357d0642b0d7cd1455bd6ec202c",
           "title": "\u4ed3\u5e93\u5feb\u7167 \u00b7 f1cd0357d064"
         },
         "/x86_64/fansionia.db.sig": {
           "filename": "fansionia.db.sig",
-          "local": ".work/pacman-site/snapshots/f1cd0357d0642b0d7cd1455bd6ec202c/x86_64/fansionia.db.sig",
           "sha256": "3de44de5e249bf2fbe3efa805c245753db0c80dc3cea2306ce7012faed89ef92",
           "tag": "snapshot-f1cd0357d0642b0d7cd1455bd6ec202c",
           "title": "\u4ed3\u5e93\u5feb\u7167 \u00b7 f1cd0357d064"
         },
         "/x86_64/fansionia.db.tar.gz": {
           "filename": "fansionia.db.tar.gz",
-          "local": ".work/pacman-site/snapshots/f1cd0357d0642b0d7cd1455bd6ec202c/x86_64/fansionia.db.tar.gz",
           "sha256": "208c40f93a264ba4ea67cc57c9715dacc44a20ec5f0f71addaf5a3ae3ec5e682",
           "tag": "snapshot-f1cd0357d0642b0d7cd1455bd6ec202c",
           "title": "\u4ed3\u5e93\u5feb\u7167 \u00b7 f1cd0357d064"
         },
         "/x86_64/fansionia.db.tar.gz.sig": {
           "filename": "fansionia.db.tar.gz.sig",
-          "local": ".work/pacman-site/snapshots/f1cd0357d0642b0d7cd1455bd6ec202c/x86_64/fansionia.db.tar.gz.sig",
           "sha256": "3de44de5e249bf2fbe3efa805c245753db0c80dc3cea2306ce7012faed89ef92",
           "tag": "snapshot-f1cd0357d0642b0d7cd1455bd6ec202c",
           "title": "\u4ed3\u5e93\u5feb\u7167 \u00b7 f1cd0357d064"
         },
         "/x86_64/fansionia.files": {
           "filename": "fansionia.files",
-          "local": ".work/pacman-site/snapshots/f1cd0357d0642b0d7cd1455bd6ec202c/x86_64/fansionia.files",
           "sha256": "8e7b65f750f5e3548ea6d7634a6be2b4f32dfa87cceba68bda37ff4b6116e289",
           "tag": "snapshot-f1cd0357d0642b0d7cd1455bd6ec202c",
           "title": "\u4ed3\u5e93\u5feb\u7167 \u00b7 f1cd0357d064"
         },
         "/x86_64/fansionia.files.sig": {
           "filename": "fansionia.files.sig",
-          "local": ".work/pacman-site/snapshots/f1cd0357d0642b0d7cd1455bd6ec202c/x86_64/fansionia.files.sig",
           "sha256": "56ec6941aa97d6c2bf81619db42660c961a8f9cf3ab5078d3fba9f7e819e7c51",
           "tag": "snapshot-f1cd0357d0642b0d7cd1455bd6ec202c",
           "title": "\u4ed3\u5e93\u5feb\u7167 \u00b7 f1cd0357d064"
         },
         "/x86_64/fansionia.files.tar.gz": {
           "filename": "fansionia.files.tar.gz",
-          "local": ".work/pacman-site/snapshots/f1cd0357d0642b0d7cd1455bd6ec202c/x86_64/fansionia.files.tar.gz",
           "sha256": "8e7b65f750f5e3548ea6d7634a6be2b4f32dfa87cceba68bda37ff4b6116e289",
           "tag": "snapshot-f1cd0357d0642b0d7cd1455bd6ec202c",
           "title": "\u4ed3\u5e93\u5feb\u7167 \u00b7 f1cd0357d064"
         },
         "/x86_64/fansionia.files.tar.gz.sig": {
           "filename": "fansionia.files.tar.gz.sig",
-          "local": ".work/pacman-site/snapshots/f1cd0357d0642b0d7cd1455bd6ec202c/x86_64/fansionia.files.tar.gz.sig",
           "sha256": "56ec6941aa97d6c2bf81619db42660c961a8f9cf3ab5078d3fba9f7e819e7c51",
           "tag": "snapshot-f1cd0357d0642b0d7cd1455bd6ec202c",
           "title": "\u4ed3\u5e93\u5feb\u7167 \u00b7 f1cd0357d064"
@@ -5000,7 +5241,7 @@
           "title": "warpdotdev v0.2026.12.16.08.18.stable_00-1 \u00b7 warp-terminal"
         }
       },
-      "verified": false
+      "verified": true
     }
   },
   "successful": [
