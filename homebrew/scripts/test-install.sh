@@ -2,11 +2,11 @@
 set -euo pipefail
 projects=("$@")
 if (( ${#projects[@]} == 0 )); then
-  projects=(dnr pi-dnr etcher-dnr mihomomo clash-momo)
+  projects=(dnr pi-dnr etcher-dnr mihomomo)
 fi
 for project in "${projects[@]}"; do
   case $project in
-    dnr|pi-dnr|etcher-dnr|mihomomo|clash-momo) ;;
+    dnr|pi-dnr|etcher-dnr|mihomomo) ;;
     *) echo "Unknown project: $project" >&2; exit 1 ;;
   esac
 done
@@ -42,23 +42,6 @@ for project in "${projects[@]}"; do
       cp "$RUNNER_TEMP/mihomomo.rb" "$tap/Formula/mihomomo.rb"
       brew upgrade --formula fansionia/tap/mihomomo
       brew test fansionia/tap/mihomomo
-      ;;
-    clash-momo)
-      cp "$tap/Casks/clash-momo.rb" "$RUNNER_TEMP/clash-momo.rb"
-      sed -i '' 's/^  version ".*"/  version "0.0.1-1,1"/' "$tap/Casks/clash-momo.rb"
-      brew install --cask fansionia/tap/clash-momo
-      cp "$RUNNER_TEMP/clash-momo.rb" "$tap/Casks/clash-momo.rb"
-      brew upgrade --cask fansionia/tap/clash-momo
-      app="/Applications/Clash Momo.app"
-      codesign --verify --deep --strict "$app"
-      codesign -dv "$app" 2>&1 | grep -Fx 'Signature=adhoc'
-      if xattr -p com.apple.quarantine "$app" >/dev/null 2>&1; then exit 1; fi
-      brew reinstall --cask fansionia/tap/clash-momo
-      codesign --verify --deep --strict "$app"
-      if xattr -p com.apple.quarantine "$app" >/dev/null 2>&1; then exit 1; fi
-      bash homebrew/scripts/test-clash-momo.sh
-      brew uninstall --cask fansionia/tap/clash-momo
-      test ! -e "$app"
       ;;
     etcher-dnr)
       brew install --cask fansionia/tap/etcher-dnr

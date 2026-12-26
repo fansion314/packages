@@ -14,7 +14,6 @@ from urllib.parse import quote
 ROOT = Path(__file__).resolve().parents[1]
 TAP_ROOT = ROOT.parent
 PROJECTS = {
-    "clash-momo": ("fansion314/momo", r"clash-momo-v(\d+\.\d+\.\d+)-(\d+)", r"clash-momo-{version}-{release}-macos-arm64-r([1-9]\d*)\.tar\.gz"),
     "mihomomo": ("fansion314/momo", r"mihomomo-v(\d+\.\d+\.\d+)-(\d+)", r"mihomomo-{version}-{release}-macos-arm64-r([1-9]\d*)\.tar\.gz"),
     "dnr": ("fansion314/dnr", r"v(\d+\.\d+\.\d+)", r"dnr-{version}-macos-arm64(?:-r([1-9]\d*))?\.tar\.gz"),
     "pi-dnr": ("fansion314/pi", r"pi-dnr-v(\d+\.\d+\.\d+)-(\d+)", r"pi-dnr-{version}-{release}-macos-arm64-r([1-9]\d*)\.tar\.gz"),
@@ -30,7 +29,7 @@ def run(*args):
 def candidates(project, releases):
     repository, tag_pattern, asset_pattern = PROJECTS[project]
     found = []
-    strict = project in {'clash-momo', 'mihomomo'}
+    strict = project == 'mihomomo'
     matching = []
     incomplete = []
     for release in releases:
@@ -160,40 +159,6 @@ def render(project, info, source='github'):
   end
 end
 '''
-    if project == 'clash-momo':
-        return 'Casks/clash-momo.rb', f'''cask "clash-momo" do
-  version "{version}-{info['release']},{revision}"
-  sha256 "{info['sha256']}"
-
-  url "{url}"
-  name "Clash Momo"
-  desc "Graphical proxy client using Mihomomo"
-  homepage "https://github.com/fansion314/momo"
-
-  depends_on arch: :arm64
-  depends_on macos: :sequoia
-  depends_on formula: "fansionia/tap/mihomomo"
-
-  app "Clash Momo.app"
-
-  preflight_steps do
-    run "/usr/bin/codesign",
-        args: ["--verify", "--deep", "--strict", "{{{{staged_path}}}}/Clash Momo.app"]
-    run "/bin/sh",
-        args: ["-c", '/usr/bin/codesign -dv "$1" 2>&1 | /usr/bin/grep -Fx Signature=adhoc', "sh", "{{{{staged_path}}}}/Clash Momo.app"]
-  end
-
-  postflight_steps do
-    run "/usr/bin/xattr",
-        args: ["-dr", "com.apple.quarantine", "{{{{appdir}}}}/Clash Momo.app"]
-  end
-
-  caveats <<~EOS
-    This app is ad-hoc signed and is not notarized by Apple.
-    This tap removes quarantine from the installed app after signature verification.
-  EOS
-end
-'''
     if project == 'pi-dnr':
         return 'Formula/pi-dnr.rb', f'''class PiDnr < Formula
   desc "Pi coding agent for the shared dnr runtime"
@@ -284,7 +249,7 @@ def sync(project):
     current = json.loads(state_path.read_text()) if state_path.exists() else None
     if current and key < current['key']:
         raise ValueError('Refusing to downgrade an installed tap release')
-    if project in {'clash-momo', 'mihomomo'}:
+    if project == 'mihomomo':
         commit = json.loads(run('gh', 'api', f'repos/{repository}/commits/{info["tag"]}'))['sha']
         if not re.fullmatch(r'[a-f0-9]{40}', commit):
             raise ValueError('Invalid source commit SHA')
@@ -306,7 +271,7 @@ def sync(project):
 def validation_inputs(root=TAP_ROOT):
     root = Path(root)
     policy = hashlib.sha256()
-    for filename in ['sync.py', 'test-install.sh', 'test-clash-momo.sh']:
+    for filename in ['sync.py', 'test-install.sh']:
         policy.update((Path(__file__).parent/filename).read_bytes())
     inputs = {}
     for project in PROJECTS:
@@ -322,9 +287,7 @@ def validation_projects(current, accepted, full=False):
     changed = set(current) if full else {p for p in current if accepted.get(p) != current[p]}
     if 'dnr' in changed:
         changed.update(['pi-dnr', 'etcher-dnr'])
-    if 'mihomomo' in changed:
-        changed.add('clash-momo')
-    return [p for p in ['dnr', 'pi-dnr', 'etcher-dnr', 'mihomomo', 'clash-momo'] if p in changed]
+    return [p for p in ['dnr', 'pi-dnr', 'etcher-dnr', 'mihomomo'] if p in changed]
 
 
 def install(projects):

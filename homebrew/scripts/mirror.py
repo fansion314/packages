@@ -27,6 +27,11 @@ OWNER = 'Managed by fansion314/packages homebrew/scripts/mirror.py (schema 1).'
 RECEIPT = 'homebrew-candidate.json'
 PROVENANCE = 'homebrew/mirror.json'
 ACCEPTANCE = 'homebrew/accepted.json'
+# Only retire the last generated CNB files. Refuse to delete local replacements.
+RETIRED = {
+    'Casks/clash-momo.rb': 'c89979d25293b02d9d9b3ed79887a10f1684b7cd20f7491e1fdced2cda7e061e',
+    'homebrew/releases/clash-momo.json': 'dafb9f5e35121ea29b6802a98ac88b99ad4c6fb56496454fe64d785127e0e762',
+}
 
 
 def git(directory, *args, env=None):
@@ -118,7 +123,7 @@ Apple Silicon and macOS 15 or later:
 brew tap fansionia/tap https://cnb.cool/fansionia/packages
 brew install fansionia/tap/dnr fansionia/tap/pi-dnr
 brew install --cask fansionia/tap/etcher-dnr
-brew install --cask fansionia/tap/clash-momo
+brew install fansionia/tap/mihomomo
 ```
 
 Recipes and their shared runtime dependencies download verified macOS archives
@@ -183,7 +188,7 @@ def managed_files(records):
 
 def content_identity(files):
     policy = hashlib.sha256()
-    for filename in ['mirror.py', 'sync.py', 'test-install.sh', 'test-switch.sh', 'test-clash-momo.sh']:
+    for filename in ['mirror.py', 'sync.py', 'test-install.sh', 'test-switch.sh']:
         policy.update((Path(__file__).parent/filename).read_bytes())
     return hashlib.sha256(json.dumps({'files': files, 'policy': policy.hexdigest()},
                                      sort_keys=True).encode()).hexdigest()
@@ -222,7 +227,14 @@ def prepare(output, source=ROOT, remote=REMOTE, client=None, full=False):
     identity = content_identity(files)
     accepted_path = output/ACCEPTANCE
     accepted = json.loads(accepted_path.read_text()) if accepted_path.exists() else {}
-    current = all((output/path).is_file() and (output/path).read_text() == text for path, text in files.items())
+    removed = []
+    for path, expected in RETIRED.items():
+        target = output/path
+        if target.is_symlink() or (target.exists() and (not previous or digest(target) != expected)):
+            raise ValueError('Unrecognized retired Homebrew file: '+path)
+        if target.exists():
+            removed.append(path)
+    current = not removed and all((output/path).is_file() and (output/path).read_text() == text for path, text in files.items())
     needed = full or not current or previous.get('identity') != identity or accepted.get('identity') != identity
     if os.environ.get('GITHUB_OUTPUT'):
         with open(os.environ['GITHUB_OUTPUT'], 'a') as stream:
@@ -245,7 +257,8 @@ def prepare(output, source=ROOT, remote=REMOTE, client=None, full=False):
     if client is None:
         authenticated_push(output, dry_run=True)
         client = Client(REPOSITORY, owner=OWNER, user_agent='fansionia-homebrew-mirror')
-    objects = dict(previous.get('objects', {}))
+    objects = {url: item for url, item in previous.get('objects', {}).items()
+               if not item['tag'].startswith('homebrew-clash-momo-v')}
     transferred = reused = 0
     for project, info in records.items():
         tag = sync.cnb_tag(project, info)
@@ -282,6 +295,8 @@ def prepare(output, source=ROOT, remote=REMOTE, client=None, full=False):
                     raise ValueError('CNB attachment disappeared after verification')
                 objects[url] = {**item, 'verified': True, 'asset_id': asset['id']}
                 transferred += item['size']
+    for path in removed:
+        (output/path).unlink()
     for relative, text in files.items():
         (output/relative).parent.mkdir(parents=True, exist_ok=True)
         (output/relative).write_text(text)
@@ -290,7 +305,7 @@ def prepare(output, source=ROOT, remote=REMOTE, client=None, full=False):
         'identity': identity, 'objects': objects})
     paths = [*files, PROVENANCE]
     receipt = {'base': base, 'remote': remote, 'source_sha': source_sha, 'identity': identity,
-               'projects': projects, 'project_inputs': changed,
+               'projects': projects, 'project_inputs': changed, 'removed': removed,
                'files': {path: digest(output/path) for path in paths}}
     write_json(output/'.git'/RECEIPT, receipt)
     if os.environ.get('GITHUB_OUTPUT'):
@@ -349,7 +364,10 @@ def publish(output):
     staged = git(output, 'diff', '--cached', '--name-only').splitlines()
     if any(path not in receipt['files'] for path in staged):
         raise ValueError('Unrelated files staged in candidate')
-    git(output, 'add', '--', *receipt['files'])
+    for path in receipt['removed']:
+        if path not in RETIRED or (output/path).exists() or (output/path).is_symlink():
+            raise ValueError('Unexpected retired path in candidate')
+    git(output, 'add', '--', *receipt['files'], *receipt['removed'])
     if subprocess.run(['git', '-C', str(output), 'diff', '--cached', '--quiet'], check=False).returncode == 0:
         print('CNB Homebrew snapshot already current')
         return

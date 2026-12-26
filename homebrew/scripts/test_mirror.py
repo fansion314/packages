@@ -71,7 +71,7 @@ class HomebrewMirrorTests(unittest.TestCase):
         checksum.write_text(info['sha256']+'  '+info['asset']+'\n')
         return archive, checksum
 
-    def prepare(self, verified=10):
+    def prepare(self, verified=8):
         with patch.object(mirror, 'source_files', side_effect=self.files), patch.object(mirror, 'verify_remote') as verify, patch.object(mirror, 'public_object'):
             mirror.prepare(self.candidate, self.source, str(self.remote), self.client)
         self.assertEqual(verify.call_count, verified)
@@ -82,7 +82,7 @@ class HomebrewMirrorTests(unittest.TestCase):
 
     def test_full_snapshot_preserves_history_and_unrelated_files(self):
         self.prepare()
-        self.assertEqual(len(self.client.uploads), 10)
+        self.assertEqual(len(self.client.uploads), 8)
         for item, data in self.client.uploads:
             self.assertTrue(item['tag'].startswith('homebrew-'))
             self.assertNotIn('pacman-', item['tag'])
@@ -98,6 +98,25 @@ class HomebrewMirrorTests(unittest.TestCase):
         self.assertIn('https://cnb.cool/', dnr)
         pi = self.run_git(self.remote, 'show', 'main:Formula/pi-dnr.rb')
         self.assertIn('fansionia/tap/dnr', pi)
+
+    def test_retirement_removes_only_known_files_from_published_tree(self):
+        self.prepare()
+        self.publish()
+        relative = 'Casks/clash-momo.rb'
+        target = self.candidate/relative
+        target.write_text('old cask')
+        self.run_git(self.candidate, 'add', relative)
+        self.run_git(self.candidate, 'commit', '-m', 'old cask')
+        self.run_git(self.candidate, 'push', 'origin', 'main')
+        self.candidate = self.root/'retired'
+        with self.assertRaisesRegex(ValueError, 'Unrecognized retired'):
+            self.prepare()
+        self.candidate = self.root/'known'
+        with patch.dict(mirror.RETIRED, {relative: mirror.digest(target)}):
+            self.prepare(verified=0)
+            self.publish()
+        self.assertEqual(self.run_git(self.remote, 'ls-tree', 'main', relative), '')
+        self.assertEqual(self.run_git(self.remote, 'show', 'main:unrelated.txt'), 'keep me')
 
     def test_tampered_candidate_cannot_publish(self):
         self.prepare()
@@ -220,7 +239,7 @@ class HomebrewMirrorTests(unittest.TestCase):
         with patch.object(mirror, 'source_files', side_effect=self.files), patch.object(mirror, 'verify_remote') as verify:
             result = mirror.prepare(self.root/'full', self.source, str(self.remote), self.client, full=True)
         self.assertTrue(result['needed'])
-        self.assertEqual(verify.call_count, 10)
+        self.assertEqual(verify.call_count, 8)
         self.assertEqual(set(result['projects']), set(mirror.sync.PROJECTS))
 
     def test_acceptance_rejects_changed_managed_content(self):

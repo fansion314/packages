@@ -1,6 +1,8 @@
 import importlib.util
 import json
 import os
+import subprocess
+import tempfile
 from pathlib import Path
 import unittest
 from unittest.mock import patch
@@ -43,18 +45,24 @@ class DispatchTests(unittest.TestCase):
                 dispatch.main([project, 'arch'])
                 self.assertIn('project='+project, run.call_args.args[0])
 
-    def test_downstream_workflow_accepts_momo_project_ids(self):
-        import subprocess
+    def test_downstream_channels(self):
         workflow = (Path(__file__).resolve().parents[2]/'.github/workflows/downstream.yml').read_text()
-        project_case = next(line.strip() for line in workflow.splitlines()
-                            if line.strip().startswith('case "$PROJECT" in'))
-        for project in ['clash-momo', 'mihomomo', 'mygo-music', 'longbridge']:
-            with self.subTest(project=project):
-                result = subprocess.run(['bash', '-c', project_case], env={'PROJECT': project})
-                self.assertEqual(result.returncode, 0)
-        result = subprocess.run(['bash', '-c', project_case], env={'PROJECT': 'unregistered'})
-        self.assertEqual(result.returncode, 2)
-        self.assertEqual(subprocess.run(['bash', '-c', project_case], env={'PROJECT': 'microsoft-edge'}).returncode, 0)
+        script = workflow.split('        run: |\n', 1)[1].split('\n  aur:', 1)[0]
+        for project, platform, outputs in [
+            ('', 'all', ['aur=true', 'homebrew=true']),
+            ('clash-momo', 'all', ['aur=true', 'homebrew=false']),
+            ('mihomomo', 'macos', ['aur=false', 'homebrew=true']),
+            ('microsoft-edge', 'arch', ['aur=false', 'homebrew=false']),
+            ('clash-momo', 'macos', None), ('clash-momo', 'windows', None),
+            ('dnr', 'all', None), ('unregistered', 'arch', None),
+        ]:
+            with self.subTest(project=project, platform=platform), tempfile.TemporaryDirectory() as tmp:
+                target = Path(tmp)/'outputs'
+                result = subprocess.run(['bash', '-e', '-c', script], env={
+                    'GITHUB_OUTPUT': str(target), 'PROJECT': project, 'PLATFORM': platform})
+                self.assertEqual(result.returncode, 2 if outputs is None else 0)
+                if outputs is not None:
+                    self.assertEqual(target.read_text().splitlines(), outputs)
 
     def test_internal_package_does_not_restore_manual_disable(self):
         with patch.object(dispatch.subprocess, 'check_output', return_value=json.dumps({'state':'disabled_manually'})), \
@@ -66,15 +74,12 @@ class DispatchTests(unittest.TestCase):
     def test_active_workflow_needs_only_dispatch(self):
         with patch.object(dispatch.subprocess, 'check_output', return_value=json.dumps({'state':'active'})), \
              patch.object(dispatch.subprocess, 'run') as run:
-            dispatch.dispatch('etcher', 'macos')
+            dispatch.main(['mihomomo', 'macos'])
         self.assertEqual(run.call_count, 1)
         self.assertIn('platform=macos', run.call_args.args[0])
 
-    def test_windows_dispatch_is_limited_to_clash_momo(self):
-        with patch.object(dispatch.subprocess, 'check_output', return_value=json.dumps({'state':'active'})), \
-             patch.object(dispatch.subprocess, 'run') as run:
-            dispatch.main(['clash-momo', 'windows'])
-            self.assertIn('platform=windows', run.call_args.args[0])
-        with patch.object(dispatch, 'dispatch') as notify, self.assertRaises(SystemExit):
-            dispatch.main(['mihomomo', 'windows'])
-        notify.assert_not_called()
+    def test_retired_platforms_do_not_dispatch(self):
+        for platform in ('windows', 'macos'):
+            with patch.object(dispatch, 'dispatch') as notify, self.assertRaises(SystemExit):
+                dispatch.main(['clash-momo', platform])
+            notify.assert_not_called()

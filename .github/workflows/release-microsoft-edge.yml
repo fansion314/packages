@@ -2,15 +2,49 @@ name: Build Microsoft Edge pacman package
 on:
   schedule:
     - cron: '0 0 * * 6'
+    # Retry away from the top of the hour if GitHub missed the weekly run.
+    - cron: '17 2,8 * * 6'
   workflow_dispatch:
 permissions:
-  contents: write
-  actions: write
+  contents: read
 concurrency:
   group: microsoft-edge-release
   cancel-in-progress: false
 jobs:
+  check-week:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+    outputs:
+      due: ${{ steps.check.outputs.due }}
+    steps:
+      - id: check
+        shell: python
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          from datetime import datetime, timedelta, timezone
+          import os, subprocess
+
+          due = True
+          if os.environ['GITHUB_EVENT_NAME'] == 'schedule':
+              # Count manual catch-ups too. Workflow concurrency serializes late runs.
+              today = datetime.now(timezone.utc).date()
+              saturday = today - timedelta(days=(today.weekday() - 5) % 7)
+              runs = f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/workflows/release-microsoft-edge.yml/runs"
+              count = subprocess.check_output([
+                  'gh', 'api', f'{runs}?branch=main&status=success&created=%3E%3D{saturday}&per_page=1',
+                  '--jq', '.total_count'], text=True)
+              due = int(count) == 0
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              print('due=' + str(due).lower(), file=output)
   build-and-publish:
+    needs: check-week
+    if: needs.check-week.outputs.due == 'true'
+    permissions:
+      contents: write
+      actions: write
     runs-on: ubuntu-24.04
     container: archlinux:base
     timeout-minutes: 120
@@ -41,6 +75,7 @@ jobs:
           AUR_COMMIT: ${{ steps.recipe.outputs.aur_commit }}
         run: |
           if gh release view "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            test "$(gh release view "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = false
             echo 'exists=true' >> "$GITHUB_OUTPUT"
             body=$(gh release view "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" --json body --jq .body)
             case "$body" in
@@ -51,6 +86,7 @@ jobs:
             echo 'exists=false' >> "$GITHUB_OUTPUT"
           fi
       - name: Build as an unprivileged Arch user
+        if: steps.existing.outputs.exists != 'true'
         run: |
           useradd --create-home builder
           chown -R builder:builder .work/microsoft-edge
@@ -85,7 +121,7 @@ jobs:
           gh release upload "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" dist/microsoft-edge/*
           gh release edit "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" --draft=false --latest=false
       - name: Dispatch pacman publication
-        if: success()
+        if: steps.existing.outputs.exists != 'true' || github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 arch/dispatch.py microsoft-edge arch

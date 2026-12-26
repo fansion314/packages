@@ -16,7 +16,7 @@ on:
         default: ''
       platform:
         type: choice
-        options: [all, arch, macos, windows]
+        options: [all, arch, macos]
         default: all
 permissions:
   contents: read
@@ -26,7 +26,6 @@ jobs:
     outputs:
       aur: ${{ steps.inputs.outputs.aur }}
       homebrew: ${{ steps.inputs.outputs.homebrew }}
-      windows: ${{ steps.inputs.outputs.windows }}
     steps:
       - id: inputs
         env:
@@ -34,11 +33,10 @@ jobs:
           PLATFORM: ${{ inputs.platform || 'all' }}
         run: |
           case "$PROJECT" in ''|motrix|deepseek-harness|bitwarden|obsidian|python-pptx|fansionia-keyring|clash-momo|mihomomo|mygo-music|longbridge|microsoft-edge) ;; *) exit 2;; esac
-          case "$PLATFORM" in all|arch|macos|windows) ;; *) exit 2;; esac
-          if [[ $PLATFORM == windows && -n $PROJECT && $PROJECT != clash-momo ]]; then exit 2; fi
+          case "$PLATFORM" in all|arch|macos) ;; *) exit 2;; esac
+          if [[ $PLATFORM == macos && -n $PROJECT && $PROJECT != mihomomo ]]; then exit 2; fi
           echo "aur=$([[ ( $PLATFORM == all || $PLATFORM == arch ) && $PROJECT != python-pptx && $PROJECT != fansionia-keyring && $PROJECT != microsoft-edge ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-          echo "homebrew=$([[ ( $PLATFORM == all || $PLATFORM == macos ) && ( -z $PROJECT || $PROJECT == dnr || $PROJECT == pi || $PROJECT == etcher || $PROJECT == clash-momo || $PROJECT == mihomomo ) ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-          echo "windows=$([[ ( $PLATFORM == all || $PLATFORM == windows ) && ( -z $PROJECT || $PROJECT == clash-momo ) ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "homebrew=$([[ ( $PLATFORM == all || $PLATFORM == macos ) && ( -z $PROJECT || $PROJECT == mihomomo ) ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
   aur:
     needs: validate
     if: needs.validate.outputs.aur == 'true'
@@ -64,9 +62,4 @@ jobs:
       pages: write
       id-token: write
     uses: ./.github/workflows/publish-pacman.yml
-    secrets: inherit
-  windows:
-    needs: validate
-    if: needs.validate.outputs.windows == 'true'
-    uses: ./.github/workflows/sync-windows-clash-momo.yml
     secrets: inherit

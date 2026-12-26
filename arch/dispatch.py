@@ -24,10 +24,10 @@ def main(argv=None):
     parser.add_argument('project', choices=['motrix', 'deepseek-harness', 'bitwarden', 'obsidian',
                                           'python-pptx', 'fansionia-keyring', 'clash-momo', 'mihomomo',
                                           'mygo-music', 'longbridge', 'microsoft-edge'])
-    parser.add_argument('platform', choices=['arch', 'macos', 'windows'])
+    parser.add_argument('platform', choices=['arch', 'macos'])
     args = parser.parse_args(argv)
-    if args.platform == 'windows' and args.project != 'clash-momo':
-        parser.error('Windows distribution is limited to clash-momo')
+    if args.platform == 'macos' and args.project != 'mihomomo':
+        parser.error('Only mihomomo publishes Homebrew updates')
     dispatch(args.project, args.platform)
 
 

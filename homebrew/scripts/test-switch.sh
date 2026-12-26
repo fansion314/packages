@@ -20,14 +20,15 @@ for origin in cnb github cnb; do
   brew update-reset "$tap"
   test "$(git -C "$tap" remote get-url origin)" = "$remote"
   brew trust "$tap_name"
+  test ! -e "$tap/Casks/clash-momo.rb"
   brew info --json=v2 "$tap_name/dnr" "$tap_name/pi-dnr" "$tap_name/mihomomo" > "$RUNNER_TEMP/formula-info.json"
-  brew info --json=v2 --cask "$tap_name/etcher-dnr" "$tap_name/clash-momo" > "$RUNNER_TEMP/cask-info.json"
+  brew info --json=v2 --cask "$tap_name/etcher-dnr" > "$RUNNER_TEMP/cask-info.json"
   python3 - "$prefix" "$RUNNER_TEMP" <<'PY'
 import json, pathlib, sys
 prefix, directory = sys.argv[1], pathlib.Path(sys.argv[2])
 formulae = json.loads((directory/'formula-info.json').read_text())['formulae']
 casks = json.loads((directory/'cask-info.json').read_text())['casks']
-assert len(formulae) == 3 and len(casks) == 2
+assert len(formulae) == 3 and len(casks) == 1
 for item in formulae:
     assert item['urls']['stable']['url'].startswith(prefix), item['name']
 for item in casks:

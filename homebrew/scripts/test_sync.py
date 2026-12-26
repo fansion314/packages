@@ -69,24 +69,20 @@ class MomoReleaseTests(unittest.TestCase):
         self.assertEqual(sync.candidates('mihomomo', releases)[-1][0], [1, 19, 10, 1, 10])
 
     def test_latest_release_and_revision_fail_closed(self):
-        older = self.release('clash-momo', '2.0.3', 1, 1)
-        latest = self.release('clash-momo', '2.0.4', 1, 1)
+        older = self.release('mihomomo', '2.0.3', 1, 1)
+        latest = self.release('mihomomo', '2.0.4', 1, 1)
         latest['assets'] = []
         with self.assertRaises(ValueError):
-            sync.candidates('clash-momo', [older, latest])
-        latest = self.release('clash-momo', '2.0.4', 1, 1)
-        latest['assets'] += self.release('clash-momo', '2.0.4', 1, 2, False)['assets']
+            sync.candidates('mihomomo', [older, latest])
+        latest = self.release('mihomomo', '2.0.4', 1, 1)
+        latest['assets'] += self.release('mihomomo', '2.0.4', 1, 2, False)['assets']
         with self.assertRaises(ValueError):
-            sync.candidates('clash-momo', [older, latest])
-        self.assertEqual(sync.candidates('clash-momo', [self.release('clash-momo', '2.0.2', 1, 1, False), older])[-1][1]['version'], '2.0.3')
+            sync.candidates('mihomomo', [older, latest])
+        self.assertEqual(sync.candidates('mihomomo', [self.release('mihomomo', '2.0.2', 1, 1, False), older])[-1][1]['version'], '2.0.3')
 
-    def test_render_security_and_independent_formula(self):
+    def test_independent_formula(self):
         info = {'version': '2.0.4', 'release': 1, 'revision': 1, 'sha256': 'a'*64,
                 'url': 'https://example.com/archive', 'repository': 'fansion314/momo'}
-        _, cask = sync.render('clash-momo', info)
-        self.assertIn('fansionia/tap/mihomomo', cask)
-        self.assertLess(cask.index('codesign'), cask.index('xattr'))
-        self.assertIn('{{appdir}}/Clash Momo.app', cask)
         _, formula = sync.render('mihomomo', info)
         self.assertIn('capabilities["protocol"]', formula)
         self.assertIn('capabilities["managedMode"]', formula)
@@ -131,7 +127,7 @@ class MirrorRenderTests(unittest.TestCase):
 
     def test_internal_dependencies_stay_with_selected_tap(self):
         for source in ('github', 'cnb'):
-            for project, dependency in [('pi-dnr', 'dnr'), ('etcher-dnr', 'dnr'), ('clash-momo', 'mihomomo')]:
+            for project, dependency in [('pi-dnr', 'dnr'), ('etcher-dnr', 'dnr')]:
                 with self.subTest(source=source, project=project):
                     _, recipe = sync.render(project, self.info(project), source=source)
                     self.assertIn(f'fansionia/tap/{dependency}', recipe)
@@ -173,7 +169,7 @@ class VerificationTests(unittest.TestCase):
         current = {**accepted, 'dnr': 'new'}
         self.assertEqual(sync.validation_projects(current, accepted), ['dnr', 'pi-dnr', 'etcher-dnr'])
         current = {**accepted, 'mihomomo': 'new'}
-        self.assertEqual(sync.validation_projects(current, accepted), ['mihomomo', 'clash-momo'])
+        self.assertEqual(sync.validation_projects(current, accepted), ['mihomomo'])
         self.assertEqual(sync.validation_projects(accepted, accepted), [])
 
     def test_failed_primary_install_does_not_record_acceptance(self):

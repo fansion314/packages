@@ -22,7 +22,7 @@ class ScopedSyncTests(unittest.TestCase):
             return result, log.read_text().splitlines() if log.exists() else []
 
     def test_scoped_projects_forward_to_generator_and_install(self):
-        for project, expected in [('mihomomo', 'mihomomo'), ('clash-momo', 'clash-momo'), ('', '')]:
+        for project, expected in [('mihomomo', 'mihomomo'), ('', '')]:
             with self.subTest(project=project):
                 result, calls = self.invoke(project)
                 self.assertEqual(result.returncode, 0, result.stderr)
@@ -32,6 +32,7 @@ class ScopedSyncTests(unittest.TestCase):
                                          'bash scripts/commit-generated.sh homebrew'])
 
     def test_maintenance_project_stops_before_sync(self):
-        result, calls = self.invoke('dnr')
-        self.assertEqual(result.returncode, 2)
-        self.assertEqual(calls, [])
+        for project in ['dnr', 'pi', 'etcher', 'clash-momo', 'unexpected']:
+            result, calls = self.invoke(project)
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(calls, [])
