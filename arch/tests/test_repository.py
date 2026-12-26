@@ -81,6 +81,25 @@ class RepositoryTests(unittest.TestCase):
         with self.assertRaisesRegex(repository.ReleaseIncomplete, 'Missing signed Droidloom base'):
             repository.select_release(project, [main, dict(base, draft=True), next_base])
 
+        main_names = ['droidloom-runtime', 'droidloom-image', 'droidloom-gui']
+        updated = signed('droidloom-v0.1.0-74', '0.1.0-74', main_names,
+                         'Droidloom base version: 0.1.0-49')
+        selected = repository.select_release(project, [main, updated, base, next_base])
+        self.assertEqual([(p['name'], p['version']) for p in selected],
+                         [(name, '0.1.0-74') for name in main_names]+[('droidloom-base', '0.1.0-49')])
+
+        old = repository.select_release(project, [main, base])
+        for assets in [updated['assets'][:-2], updated['assets'][:-1]]:
+            with self.subTest(assets=len(assets)):
+                incomplete = dict(updated, assets=assets)
+                with self.assertRaisesRegex(repository.ReleaseIncomplete, 'droidloom-gui'):
+                    repository.select_release(project, [main, incomplete, base])
+                with patch.object(repository, 'github', return_value=[[main, incomplete, base]]), \
+                        patch.object(repository, 'defer_packages', return_value=old) as defer:
+                    selected = repository.discover({'projects': [project]}, {'packages': old})
+                self.assertEqual(selected, sorted(old, key=lambda p: p['name']))
+                self.assertEqual(defer.call_args.args[2], old)
+
     def test_numeric_versions_and_prerelease_promotion(self):
         tags = ['motrix-v2.0.0-beta.52-2', 'motrix-v2.0.0-1', 'motrix-v2.0.0-2', 'motrix-v2.0.10-1']
         self.assertEqual(sorted(reversed(tags), key=repository.version_key), tags)

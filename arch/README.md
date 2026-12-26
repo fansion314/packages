@@ -58,17 +58,21 @@ still enforced. Packages are never repacked, re-signed or silently replaced.
 
 The x86_64 Droidloom sync runs at UTC minutes 7 and 37. It reads the official
 `[droidloom]` database and checks the SHA-256 of `droidloom-runtime`,
-`droidloom-image`, and `droidloom-base` against the corresponding GitHub Release
-asset digest. CI compares the downloaded bytes to that digest and verifies the
-package identities and versioned dependencies. The upstream publishes unsigned
-packages. The detached signatures on our releases identify Fansionia as the
-distributor of the original upstream bytes.
+`droidloom-image`, `droidloom-gui`, and `droidloom-base` against their GitHub
+Release asset digests. CI checks the downloaded bytes and each package identity.
+The runtime, image, and GUI share a version. CI checks the runtime's exact image
+dependency and required GUI dependency, and the image's exact base dependency.
+The sync excludes `droidloom-gapps`. Fansionia signs the original archives with
+its distribution signing subkey.
 
 The base has its own versioned Release so Android system partitions can be reused
-across runtime updates. Pacman selects the runtime and image Release together
-with its exact base version. A package fetch outage defers the entire set. The
-existing Fansionia key and `Required TrustedOnly` policy cover all three packages.
-Candidate and public CI install them in one transaction through each origin.
+across runtime updates. New runtime Releases require signed image and GUI assets
+at the same version and refer to the exact signed base Release. A missing GUI or
+package fetch outage defers the upgrade as a group. The historical releases
+through `0.1.0-52` still support the three-package install. Candidate and public
+CI install the available group in one transaction through each origin using
+`Required TrustedOnly`. A change to any Droidloom member selects the entire group
+for incremental installation checks.
 
 Automatic synchronization isolates acquisition failures per source/package. A
 failed GitHub release listing, incomplete signed Release, unavailable upstream

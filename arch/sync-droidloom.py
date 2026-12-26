@@ -16,6 +16,7 @@ from upstream import fetch, parse_database, server
 ROOT = Path(__file__).resolve().parent
 RUNTIME = 'droidloom-runtime'
 IMAGE = 'droidloom-image'
+GUI = 'droidloom-gui'
 BASE = 'droidloom-base'
 
 
@@ -23,8 +24,9 @@ def upstream_packages(project, architecture):
     source = project['upstream']
     database = server(source, architecture)+'/'+source['id']+'.db'
     packages = {p['name']: p for p in parse_database(fetch(database), source, architecture)}
-    if not set(project['packages']) <= packages.keys():
-        raise ReleaseIncomplete('Droidloom database is missing a package in the required set')
+    missing = set(project['packages']) - packages.keys()
+    if missing:
+        raise ReleaseIncomplete('Droidloom database is missing: '+', '.join(sorted(missing)))
     upstream = api(f'repos/{source["repository"]}/releases/tags/{source["tag"]}')
     if upstream['draft'] or upstream['tag_name'] != source['tag']:
         raise ReleaseIncomplete('Droidloom upstream release is unavailable')
@@ -38,14 +40,14 @@ def upstream_packages(project, architecture):
                 package['architecture'] != architecture or package['filename'] != filename:
             raise ValueError('Unexpected Droidloom package identity: '+name)
         asset = assets.get(filename)
-        if asset is None:
+        if asset is None or asset['state'] != 'uploaded':
             raise ReleaseIncomplete('Droidloom release is missing '+filename)
         url = f'https://github.com/{source["repository"]}/releases/download/{source["tag"]}/{filename}'
         if asset['browser_download_url'] != url or asset.get('digest') != 'sha256:'+package['sha256']:
             raise ValueError('Droidloom database and GitHub Release disagree: '+filename)
         selected[name] = dict(package, url=url)
-    if selected[RUNTIME]['version'] != selected[IMAGE]['version']:
-        raise ReleaseIncomplete('Droidloom runtime and image versions do not match')
+    if len({selected[name]['version'] for name in (RUNTIME, IMAGE, GUI)}) != 1:
+        raise ReleaseIncomplete('Droidloom runtime, image and GUI versions do not match')
     return selected
 
 
@@ -65,10 +67,12 @@ def prepare(project, directory, packages, existing):
     for package in packages:
         archive = download(package['url'], directory/package['filename'], package['sha256'])
         fields = package_metadata(package, archive)
-        dependency = package.get('required_dependency')
-        if dependency and [value for value in fields.get('depend', [])
-                           if re.split(r'[<>=]', value, maxsplit=1)[0] == dependency.split('=', 1)[0]] != [dependency]:
-            raise ValueError(f'{archive.name} does not require {dependency}')
+        for dependency in package.get('required_dependencies', []):
+            name = dependency.split('=', 1)[0]
+            matches = [value for value in fields.get('depend', [])
+                       if re.split(r'[<>=]', value, maxsplit=1)[0] == name]
+            if matches != [dependency]:
+                raise ValueError(f'{archive.name} does not require {dependency}')
 
 
 def publish(project, tag, packages, directory, current, notes):
@@ -119,8 +123,8 @@ def sync(settings, directory):
     base_version = packages[BASE]['version']
     main_tag = 'droidloom-v'+main_version
     base_tag = 'droidloom-base-v'+base_version
-    packages[RUNTIME]['required_dependency'] = IMAGE+'='+main_version
-    packages[IMAGE]['required_dependency'] = BASE+'='+base_version
+    packages[RUNTIME]['required_dependencies'] = [IMAGE+'='+main_version, GUI]
+    packages[IMAGE]['required_dependencies'] = [BASE+'='+base_version]
 
     releases = [r for page in github(f'repos/{project["repository"]}/releases?per_page=100') for r in page]
     try:
@@ -143,13 +147,13 @@ def sync(settings, directory):
     if main_release and f'Droidloom base version: {base_version}' not in (main_release.get('body') or '').splitlines():
         raise ValueError('Droidloom changed the base dependency for an existing release')
     grouped = [(base_tag, [packages[BASE]], base_release, note),
-               (main_tag, [packages[RUNTIME], packages[IMAGE]], main_release, main_note)]
+               (main_tag, [packages[RUNTIME], packages[IMAGE], packages[GUI]], main_release, main_note)]
     # Verify the full update before publishing either of the immutable releases.
     for tag, members, current, _ in grouped:
         prepare(project, directory/tag, members, current)
     changed = False
     # Publish the base first. Discovery follows the base named by the public
-    # runtime/image release so it never selects a partially published update.
+    # runtime/image/GUI release so it never selects a partially published update.
     for tag, members, current, notes in grouped:
         changed = publish(project, tag, members, directory/tag, current, notes) or changed
     return changed

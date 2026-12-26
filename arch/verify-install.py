@@ -12,7 +12,7 @@ import urllib.request
 
 from repository import ROOT, canonical, previous_manifest, trust_policy, worker, write_json
 
-DROIDLOOM = {'droidloom-base', 'droidloom-image', 'droidloom-runtime'}
+DROIDLOOM = {'droidloom-base', 'droidloom-gui', 'droidloom-image', 'droidloom-runtime'}
 KEYRING = 'fansionia-keyring'
 
 

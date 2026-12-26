@@ -34,4 +34,4 @@ jobs:
         if: steps.release.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run publish-pacman.yml -R "$GITHUB_REPOSITORY" --ref main
+        run: gh workflow run publish-pacman.yml -R "$GITHUB_REPOSITORY" --ref main -f verification=incremental

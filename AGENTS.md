@@ -18,11 +18,12 @@
 
 | 项目 | 实际维护位置 | 发布标签 / 工作流 | 下游 |
 | --- | --- | --- | --- |
-| dnr / dnc | `../dnr`，`fansion314/dnr` | `v<V>`；`release-arch.yml`、`release-macos.yml` | 三种渠道 |
-| Pi / Pi-dnr | `../pi`，`fansion314/pi` | `pi-dnr-v<V>-<R>`；`release-dnr.yml`、`release-dnr-macos.yml` | 三种渠道 |
-| Etcher | `../etcher`，`fansion314/etcher` | `v<V>-dnr.<R>`；`release-dnr-arch.yml`、`release-dnr-macos.yml` | 三种渠道 |
+| dnr / dnc | `../dnr`，`fansion314/dnr` | `v<V>`（已冻结） | 三种渠道保留最后版本 |
+| Pi / Pi-dnr | `../pi`，`fansion314/pi` | `pi-dnr-v<V>-<R>`（已冻结） | 三种渠道保留最后版本 |
+| Etcher | `../etcher`，`fansion314/etcher` | `v<V>-dnr.<R>`（已冻结） | 三种渠道保留最后版本 |
 | MyGo Music | `packages/mygo-music/` | `mygo-music-v<V>-<R>`；`release.yml` | paru + pacman |
-| HGhub | `packages/hghub/` | `hghub-v<V>-<R>`；`release.yml` | paru + pacman |
+| Microsoft Edge | AUR `microsoft-edge-stable-bin` | `release-microsoft-edge.yml`，每周六 UTC 00:00，同日 02:17、08:17 补查 | pacman |
+| Droidloom | 上游 x86_64 包 | `sync-droidloom.yml`，runtime、image、gui 和 base 配套发布 | pacman |
 | Motrix | `packages/motrix/` | `motrix-v<V>-<R>`；`release.yml` | paru + pacman |
 | DeepSeek Harness / DSH | `packages/deepseek-harness/` | `deepseek-harness-v<V>-<R>`；`release.yml` | paru + pacman |
 | Bitwarden | `packages/bitwarden/` | `bitwarden-v<V>-<R>`；`release.yml` | paru + pacman |
@@ -32,16 +33,16 @@
 | Clash Momo | `../clash/clash-momo`，`fansion314/momo` 的 `clash-momo` 分支 | `clash-momo-v<V>-<R>`；`release-arch.yml` | paru + pacman |
 | Mihomomo | `../clash/mihomomo`，`fansion314/momo` 的 `mihomomo` 分支 | `mihomomo-v<V>-<R>`；`release-arch.yml` | paru + pacman |
 
-- Clash Momo 与 Mihomomo 共用仓库，按各自标签族选择版本；先发布内核，再发布依赖该签名内核的客户端。上游来源记录在各分支 `UPSTREAM.json`，后续以补丁同步并追加提交。
+- Clash Momo 与 Mihomomo 共用仓库，按各自标签族选择版本；Clash Momo 仅分发 Linux 版。先发布内核，再发布依赖该签名内核的客户端。上游来源记录在各分支 `UPSTREAM.json`，后续以补丁同步并追加提交。
 - 版本、打包号和准确上游提交以 `packages/<id>/manifest.json`、支持包 PKGBUILD 或外部源码仓库为准，不能依赖本文件中的历史版本。
 - 内部项目的源码与 bin 配方共用一个 Release。Bitwarden/Obsidian 使用官方 Linux 成品和系统 Electron，不合并官方源码、不重复携带 Electron；必须验证原生模块、bootstrap、应用布局及 ABI。
 - Longbridge 只重打包官方 stable Linux x86_64 tarball，manifest 固定版本化 URL 和官方 SHA-256；保留可执行文件字节、`.app` 布局与 `com.longbridge.app.desktop` 身份。pacman 包名 `longbridge`，paru 提供 `longbridge` / `longbridge-bin`，命令 `longbridge-desktop` 不占用独立 CLI 的 `longbridge`。使用系统 GTK3/WebKitGTK 4.1，更新交 pacman/paru；CI 检查动态库、原始字节和隔离配置下的真实窗口。
-- Motrix/DSH/MyGo Music/HGhub 从 manifest 固定的准确上游提交构建。fork 修改存为有序 `patches/series`；`overlay/` 仅放新增文件，不能覆盖现有上游文件。补丁冲突必须审阅并修复，禁止失败后静默跳过。
-- HGhub 的 pacman/源码包名为 `hghub`，bin 配方为 `hghub-bin`；沿用上游 `com.hghub.huangguo` 身份和配置目录。使用系统 WebKitGTK 4.1/GStreamer，不携带 Electron。保留上游许可证全文及 Required Notice，Release 标明包含 Linux 适配和持久化界面缩放的社区构建；更新使用 pacman/paru。
+- Motrix/DSH/MyGo Music 从 manifest 固定的准确上游提交构建。fork 修改存为有序 `patches/series`；`overlay/` 仅放新增文件，不能覆盖现有上游文件。补丁冲突必须审阅并修复，禁止失败后静默跳过。
+- DNR、Pi-DNR 和 Etcher-DNR 保留已验收版本，源仓库的发布和签名回填 Actions 已停用。
 - MyGo Music 沿用上游 `dev.egoist.music` 身份；不附带 Provider 或插件。旧 MyGo CloudMusic 退出当前维护和分发清单，用户手动安装新包；两者允许并存，数据独立，不迁移旧账号、歌单、缓存或设置。保留旧 Release、标签和已安装用户数据。
 - DNR/Pi/Etcher 进入后读各自 AGENTS.md 和发布文档。DNR 上游同步依 `docs/UPSTREAM.md`，保留可重放补丁和严格 CEF ABI/hash 检查；不要修改用户上游 mirror。CEF 默认跟随已验证稳定 API，显式新 API 需独立 CI 验证。
 - Pi 保留 DeepSeek/Azure 适配、DNR ESM 启动器、原生 groups、资源、worker；生成文件从生成器更新。Pi 维护提交和 DNR 标签同步 GitHub `github` 与 Gitea `origin`；DNR/Etcher 按其现有镜像政策，不把 `origin` 假设成 GitHub。
-- Pi 仅保留 `release-dnr.yml`、`release-dnr-macos.yml`、`backfill-signatures.yml`；合并上游后不得恢复其 npm/Nix/环境守护等工作流。其他项目也不启动上游 npm、PyPI、Snap 或官方多平台发布。
+- Pi 合并上游后不得恢复其 npm/Nix/环境守护等工作流。其他项目也不启动上游 npm、PyPI、Snap 或官方多平台发布。
 - 旧的 `homebrew-dnr`、`aur`、`Motrix`、`deepseek-harness`、`bitwarden`、`obsidian` 用户仓库是迁移历史，只读归档。`imports.json` 记录原始导入点，不是后续版本来源；不要恢复其自动发布。旧 Release 链接须保持可读。Songjian 等私有/本地应用不进入此仓库。
 
 ## 目录与生成边界
@@ -65,9 +66,9 @@
 
 ## Homebrew 与 paru
 
-- Homebrew 只允许 dnr、pi-dnr、etcher-dnr、clash-momo、mihomomo；两个来源的 tap 名称均为 `fansionia/tap`，显式 URL 为 `https://github.com/fansion314/packages.git` 或 `https://cnb.cool/fansionia/packages`，不保留旧 tap 名称兼容。实际 GitHub 维护仓库仍是 `fansion314/packages`。Apple Silicon/macOS 15+；Pi/Etcher 共享 dnr。Etcher 和 Clash Momo 维持 ad-hoc 签名，不宣称 Apple notarization；隔离属性只从对应已安装 app 删除。
+- Homebrew 只允许 dnr、pi-dnr、etcher-dnr、mihomomo；两个来源的 tap 名称均为 `fansionia/tap`，显式 URL 为 `https://github.com/fansion314/packages.git` 或 `https://cnb.cool/fansionia/packages`，不保留旧 tap 名称兼容。实际 GitHub 维护仓库仍是 `fansion314/packages`。Apple Silicon/macOS 15+；Pi/Etcher 共享 dnr。Etcher 维持 ad-hoc 签名，不宣称 Apple notarization；隔离属性只从对应已安装 app 删除。
 - `homebrew/scripts/sync.py` 生成 formula/cask/release 记录；版本比较为数字 key `[major, minor, patch, packaging_release, macos_revision]`，拒绝降级、同 key 更换 URL/哈希。
-- CNB `main` 是自动生成的 Homebrew 分发内容，不是完整开发代码镜像。固定 GitHub 已验证维护提交，原样上传归档及 `.sha256` 到独立 `homebrew-…` Release，匿名验证下载摘要，再生成、安装测试并快进发布完整五项目 tap。保留 CNB 既有历史及非托管文件，不强推、不覆盖附件、不参与 pacman 镜像回收。复用 `CNB_MIRROR_TOKEN`，需该仓库代码与 Release 读写权限；token 和临时上传 URL 不得出现在日志或 Git 配置中。
+- CNB `main` 是自动生成的 Homebrew 分发内容，不是完整开发代码镜像。固定 GitHub 已验证维护提交，原样上传归档及 `.sha256` 到独立 `homebrew-…` Release，匿名验证下载摘要，再生成、安装测试并快进发布完整四项目 tap。保留 CNB 既有历史及非托管文件，不强推、不覆盖附件、不参与 pacman 镜像回收。复用 `CNB_MIRROR_TOKEN`，需该仓库代码与 Release 读写权限；token 和临时上传 URL 不得出现在日志或 Git 配置中。
 - 镜像发布后从公开 CNB tap 验证安装及 GitHub/CNB 双向切换。切换用 `brew tap --custom-remote fansionia/tap <URL>`，随后仅对该 tap 执行 `brew update-reset "$(brew --repository fansionia/tap)"`；文档须说明它会清除该 tap 的手工修改，禁止省略路径。主源更新不依赖 CNB 成功；镜像失败须修复或重试，不以触发成功代替发布完成。
 - paru 配方仓库名 `fansionia`，URL 为 `https://github.com/fansion314/packages.git`，`Path = aur/packages`。源码/bin 是互斥选择；普通使用 `paru -S dnr-bin` 等短名称。pacman 二进制仓库没有额外 `-bin` 变体。
 - `aur/sources.json` 是项目、配方与排除项的权威清单。外部 Release 完整且 bin 配方回写后同步；Motrix 配方取正式 Release 的 recipe bundle，避免默认分支回写时序造成旧内容。
@@ -76,7 +77,7 @@
 
 ## pacman、签名和 Cloudflare
 
-- 公共入口 `https://packages.fansionia.world`；仓库名 `fansionia`，x86_64（同时接收 any）。17 个包由 `arch/sources.json` 显式列出；直接索引准确 GitHub Release `.pkg.tar.zst`，不重新打包、不复制应用到 Pages。
+- 公共入口 `https://packages.fansionia.world`；仓库名 `fansionia`，x86_64（同时接收 any）。项目清单由 `arch/sources.json` 显式列出；直接索引准确 GitHub Release `.pkg.tar.zst`，不重新打包、不复制应用到 Pages。
 - 主公钥指纹 `338AEAB64ECF2EF69AAF3EEFDF31748072E5B972`，`arch/keys/` 仅公开材料。每个发布仓库各有签名子密钥；校验实际 `.PKGINFO`、摘要、签名和预期来源子密钥，不得只检查文件存在。
 - Actions secrets：`ARCH_SIGNING_PRIVATE_KEY`、`ARCH_SIGNING_PASSPHRASE`、`ARCH_SIGNING_KEY_ID`；只上传所属签名子密钥，主认证私钥绝不上传。`backfill-signatures.yml` 只为验证过的旧公开原字节补 `.sig`，不改包。
 - 离线恢复资料在维护机 `~/.local/share/fansionia-packages/signing/`，恢复密码位于登录 Keychain 的 service `world.fansionia.packages.signing` / account `primary-key-recovery`。不读出到日志，不在清理时删除。子密钥到期前 45 天拒绝发布；续期/吊销/轮换按 `arch/README.md`。

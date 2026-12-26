@@ -28,6 +28,15 @@ class InstallSelectionTests(unittest.TestCase):
         self.assertEqual(verify_install.selected_packages(candidate, self.previous),
                          sorted(verify_install.DROIDLOOM | {'fansionia-keyring'}))
 
+    def test_legacy_droidloom_selection_uses_only_present_packages(self):
+        legacy = dict(self.previous, packages={name: record for name, record in self.packages.items()
+                                               if name != 'droidloom-gui'})
+        candidate = dict(legacy, packages=dict(legacy['packages'], **{'droidloom-runtime': ['updated']}))
+        self.assertEqual(verify_install.selected_packages(candidate, legacy),
+                         ['droidloom-base', 'droidloom-image', 'droidloom-runtime', 'fansionia-keyring'])
+        self.assertEqual(verify_install.selected_packages(self.previous, legacy),
+                         ['droidloom-base', 'droidloom-gui', 'droidloom-image', 'droidloom-runtime', 'fansionia-keyring'])
+
     def test_full_acceptance_when_policy_keyring_or_baseline_changes(self):
         candidate = dict(self.previous, policy='two')
         self.assertEqual(verify_install.selected_packages(candidate, self.previous), sorted(self.packages))

@@ -89,6 +89,16 @@ class UpstreamTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'differs'):
                 upstream.discover(self.settings, [])
 
+    def test_empty_optional_url_before_required_fields_is_valid(self):
+        data = self.database(ARCH=None, URL='', LICENSE='GPL-3.0-or-later\nMIT')
+        # Droidloom's gapps entry has an empty URL followed by other fields.
+        self.assertEqual(upstream.fields(b'%URL%\n\n\n%ARCH%\nx86_64\n'),
+                         {'URL': [], 'ARCH': ['x86_64']})
+        with self.assertRaisesRegex(ValueError, 'Missing or ambiguous upstream field: ARCH'):
+            upstream.parse_database(data, self.source, 'x86_64')
+        data = self.database(URL='', LICENSE='GPL-3.0-or-later\nMIT')
+        self.assertEqual(upstream.parse_database(data, self.source, 'x86_64')[0]['name'], 'foo')
+
     def test_path_traversal_foreign_arch_and_missing_digest_fail_closed(self):
         for changes in [{'filename': '../evil.pkg.tar.zst'}, {'filename': 'bad%2Fname.pkg.tar.zst'},
                         {'ARCH': 'aarch64'}, {'SHA256SUM': ''}, {'SHA256SUM': 'x'*64}]:

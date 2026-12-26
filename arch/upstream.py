@@ -103,7 +103,8 @@ def verify(source, path, signature=None):
 
 def fields(data):
     result = {}
-    for block in data.decode('utf-8').strip().split('\n\n'):
+    # An empty optional value (such as URL) adds a newline to the field separator.
+    for block in re.split(r'\n{2,}', data.decode('utf-8').strip()):
         lines = block.splitlines()
         if not lines or not re.fullmatch(r'%[A-Z0-9_]+%', lines[0]):
             raise ValueError('Malformed upstream database field')

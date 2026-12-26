@@ -55,11 +55,18 @@ for package in dnr-cef dnr-webview; do
     pacman -R --noconfirm "$package"
   fi
 done
-# Droidloom's runtime, image and base are released and accepted together.
-if has_package droidloom-runtime || has_package droidloom-image || has_package droidloom-base; then
+# Accept all Droidloom packages together, including the GUI on current snapshots.
+if has_package droidloom-runtime || has_package droidloom-image || has_package droidloom-base || has_package droidloom-gui; then
   droidloom=(droidloom-runtime droidloom-image droidloom-base)
+  if has_package droidloom-gui; then
+    droidloom+=(droidloom-gui)
+  fi
   pacman -S --noconfirm "${droidloom[@]/#/fansionia/}"
   pacman -Qk "${droidloom[@]}"
+  if has_package droidloom-gui; then
+    test -x /usr/bin/droidloom-gui
+    test -r /usr/share/applications/org.droidloom.Droidloom.desktop
+  fi
 fi
 applications=()
 for package in dnr dnc pi-dnr etcher-dnr motrix-electron dsh-electron bitwarden-electron obsidian-electron mygo-music longbridge clash-momo mihomomo microsoft-edge python-pptx; do

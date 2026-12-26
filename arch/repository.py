@@ -67,10 +67,15 @@ def select_droidloom_release(project, releases, release):
     base_release = next((r for r in releases if r['tag_name'] == base_tag and not r['draft']), None)
     if base_release is None:
         raise ReleaseIncomplete('Missing signed Droidloom base release '+base_tag)
-    main = release_packages(project, release, ['droidloom-runtime', 'droidloom-image'])
-    packages = main + release_packages(project, base_release, ['droidloom-base'])
     version = release['tag_name'].removeprefix('droidloom-v')
-    if [p['version'] for p in packages] != [version, version, base[0]] or \
+    main_names = [name for name in project['packages'] if name != 'droidloom-base']
+    # Historical immutable releases predate the runtime's GUI dependency.
+    if version_key(version) <= version_key(project['legacy_main_through']):
+        main_names.remove('droidloom-gui')
+    main = release_packages(project, release, main_names)
+    packages = main + release_packages(project, base_release, ['droidloom-base'])
+    expected_versions = [version]*len(main_names) + [base[0]]
+    if [p['version'] for p in packages] != expected_versions or \
             any(p['architecture'] != 'x86_64' for p in packages):
         raise ValueError('Droidloom release assets do not match their tags')
     return packages

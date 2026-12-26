@@ -17,7 +17,7 @@ GitHub 源码与发布地址：**https://github.com/fansion314/packages**。
 | Longbridge | `longbridge` | `longbridge-bin` | — |
 | Microsoft Edge | `microsoft-edge` | 上游 AUR `microsoft-edge-stable-bin` | — |
 | Obsidian | `obsidian-electron` | `obsidian-electron-bin` | — |
-| Clash Momo | `clash-momo` | `clash-momo-bin` | cask `clash-momo` |
+| Clash Momo | `clash-momo` | `clash-momo-bin` | — |
 | Mihomomo | `mihomomo` | `mihomomo-bin` | `mihomomo` |
 
 所有 DNR 后端包是互斥替代品。Arch 仓库还提供 DSH 需要的 `python-pptx`
@@ -33,7 +33,8 @@ DNR/DNC、Pi-DNR 和 Etcher-DNR 已停止发布更新。pacman、paru 和 Homebr
 
 ### Microsoft Edge
 
-每周六 00:00 UTC 同步上游 AUR `microsoft-edge-stable-bin` 配方。
+每周六 00:00 UTC（北京时间 08:00）同步上游 AUR `microsoft-edge-stable-bin` 配方。
+若当周同步尚未成功，周六 02:17 和 08:17 UTC 还有两次补跑机会。
 用 `sudo pacman -Syu fansionia/microsoft-edge` 安装，已有
 `microsoft-edge-stable-bin` 的用户请确认替换提示。启动命令为
 `microsoft-edge-stable`。使用 paru 构建时可直接选择上游 AUR 配方。
@@ -45,15 +46,6 @@ Longbridge 重打包官方 stable Linux x86_64 成品，保留原始可执行文
 启动命令为 `longbridge-desktop`。通过 pacman/paru 更新；请在
 Settings → General → Software Update 关闭应用自动更新。
 配方 `longbridge` 从官方 tarball 重打包，`longbridge-bin` 使用本仓库预构建包。
-
-## Windows：Clash Momo 更新镜像
-
-仅为 Clash Momo Windows x64 提供 [CNB 更新镜像](windows/README.md)，
-与 GitHub Release 保持原始安装包、便携 ZIP 及内置 Mihomomo 内核字节一致。
-安装版支持应用内检查、下载和确认安装；便携版检查并下载 ZIP 后手动替换。
-默认来源为 CNB，可在客户端改为 GitHub；默认自动检查仅提示，不静默下载或安装。
-更新清单使用 Ed25519 验签；程序尚未使用 Windows Authenticode 签名。
-此镜像不引入 winget/Scoop，也不影响现有 Arch/macOS 分发。
 
 ## Arch Linux / CachyOS：直接用 pacman
 
@@ -112,14 +104,15 @@ sudo pacman -S mygo-music
 sudo pacman -S longbridge
 sudo pacman -S microsoft-edge
 sudo pacman -S clash-momo  # 自动安装 mihomomo 和系统 Electron
-sudo pacman -S fansionia/droidloom-runtime fansionia/droidloom-image fansionia/droidloom-base
+sudo pacman -S fansionia/droidloom-runtime fansionia/droidloom-image fansionia/droidloom-gui fansionia/droidloom-base
 ```
 
 按需安装即可，不必安装上面所有应用。依赖由 pacman 自动解析。
 日常用 `sudo pacman -Syu` 更新；不要仅刷新数据库后做部分升级。
 例如要明确选本仓库，可以使用 `sudo pacman -S fansionia/pi-dnr`。
 
-Droidloom 提供 x86_64 上游原包，由 Fansionia 核对摘要并签名发布。已有
+Droidloom 的运行时、图形界面和镜像使用同一版本，基础包按镜像依赖选择。
+Fansionia 核对上游 x86_64 原包的摘要并签名发布。已有
 `[droidloom]` 仓库配置时，使用上面的仓库限定包名可明确选择 Fansionia 源。
 
 此前安装了对应 `-bin` 包时，显式安装上表的 pacman 包名，并检查冲突替换提示。
@@ -164,8 +157,6 @@ Bitwarden/Obsidian 的配方重打包官方成品。源码与 bin 变体是替�
 
 ## macOS：用 Homebrew
 
-Clash Momo 需要 macOS 15 及 Apple Silicon；Cask 自动安装独立的 `mihomomo` Formula，不自动安装或启动系统服务。应用采用 ad-hoc 签名，未经 Apple 公证；验证签名后仅移除已安装应用的隔离属性。
-
 支持 Apple Silicon、macOS 15 及以上。两个来源使用同一个 tap 名称
 `fansionia/tap`，首次添加时选择其中一个：
 
@@ -182,14 +173,13 @@ brew tap fansionia/tap https://cnb.cool/fansionia/packages
 ```sh
 brew install fansionia/tap/dnr fansionia/tap/pi-dnr
 brew install --cask fansionia/tap/etcher-dnr
-brew install --cask fansionia/tap/clash-momo
+brew install fansionia/tap/mihomomo
 ```
 
 Homebrew 要求 tap 名称为 `用户/仓库` 两段，不能只写 `fansionia`。
 显式提供 Git URL 时，名称无需与实际仓库路径一致；同一台机器上的
 `fansionia/tap` 一次对应一个来源。首次添加必须提供完整 URL。
-`dnr` formula 提供 `dnr` 和 `dnc`；Pi/Etcher 共享该 runtime，Clash Momo
-依赖同一 tap 的 Mihomomo。信任配方后也可用短包名安装。
+`dnr` formula 提供 `dnr` 和 `dnc`；Pi/Etcher 共享该 runtime。信任配方后也可用短包名安装。
 
 CNB 的 `main` 自动维护 Homebrew 配方、版本记录及使用说明；开发代码与 CI
 仍在 GitHub。DNR、Pi-DNR 和 Etcher-DNR 在 Homebrew 中保留最后验证版本，
@@ -237,9 +227,9 @@ Worker 嵌入映射配置，不使用 KV，不运行时拉 JSON。保留最近�
 - 签名失败：先核对系统时间、公钥指纹和 `fansionia-keyring` 状态；不要用 `SigLevel = Never` 绕过，也不要信任来源不明的替代密钥。
 - 网络失败：包会跳转至 GitHub Release，需要能访问相应下载地址；Worker 不代理包体。
 
-发布源主动通知下游，每 15 分钟另有定时兜底；GitHub 调度可能延迟。
+发布源主动通知下游，各渠道另有定时同步。GitHub 调度可能延迟。
 本仓库的标签发布会异步调度 `main` 上的 `downstream.yml`，须独立跟进该运行及正式域名安装结果。
-Homebrew 安装验证、原生 Arch 构建/包测试和正式域名 pacman 安装均在 CI 执行。Homebrew 主源同步仍保留维护状态项目的最后版本，但只对 `mihomomo` 和 `clash-momo` 跟进新版本。随后固定验证后的维护提交，上传并匿名校验 CNB 附件、测试完整候选 tap，再快进发布 CNB `main`，最后从公开镜像执行双向切换和完整安装验收。镜像失败不会撤回已验证的 GitHub 更新；失败的镜像步骤须修复或重跑，无版本变化时也会检查镜像是否完成。
+Homebrew 安装验证、原生 Arch 构建/包测试和正式域名 pacman 安装均在 CI 执行。Homebrew 主源同步仍保留维护状态项目的最后版本，但只对 `mihomomo` 跟进新版本。随后固定验证后的维护提交，上传并匿名校验 CNB 附件、测试完整候选 tap，再快进发布 CNB `main`，最后从公开镜像执行双向切换和完整安装验收。镜像失败不会撤回已验证的 GitHub 更新；失败的镜像步骤须修复或重跑，无版本变化时也会检查镜像是否完成。
 CI 烟雾测试不代表手动 GUI 或物理 USB 设备已经验收。
 
 ## 维护入口
