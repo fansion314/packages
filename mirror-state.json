@@ -524,7 +524,7 @@
     "policy": "1b3b9a71b46a93955661d53c737afb1f492ff3a919b1414a76e1fcafaaa4600e",
     "snapshot": "299be5513c348ea34099c37ec7c8c605"
   },
-  "cleanup_pending": true,
+  "cleanup_pending": false,
   "keys": {
     "/keys/fansionia.asc": {
       "filename": "fansionia.asc",
@@ -648,38 +648,6 @@
         "sha256": "860206cfc7344706d1ed7ae173984109b53195dc20078e1cc125f325c69397b3"
       }
     },
-    "https://cnb.cool/fansionia/packages/-/releases/download/droidloom-base-v0.1.0-49/droidloom-base-0.1.0-49-x86_64.pkg.tar.zst": {
-      "filename": "droidloom-base-0.1.0-49-x86_64.pkg.tar.zst",
-      "sha256": "aa313d072f8935c6c56732a7440a2d7bab8eb797540e30e07411ca91b95f726e",
-      "size": 938790178,
-      "tag": "droidloom-base-v0.1.0-49",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "aa313d072f8935c6c56732a7440a2d7bab8eb797540e30e07411ca91b95f726e",
-          "id": "2124080547844890624",
-          "name": "droidloom-base-0.1.0-49-x86_64.pkg.tar.zst",
-          "size": 938790178
-        },
-        "sha256": "aa313d072f8935c6c56732a7440a2d7bab8eb797540e30e07411ca91b95f726e"
-      }
-    },
-    "https://cnb.cool/fansionia/packages/-/releases/download/droidloom-base-v0.1.0-49/droidloom-base-0.1.0-49-x86_64.pkg.tar.zst.sig": {
-      "filename": "droidloom-base-0.1.0-49-x86_64.pkg.tar.zst.sig",
-      "sha256": "60000e4f1b188bc0d7df6f6b49e0b87479a76e70332e26de80f4e1067feb8fa2",
-      "size": 119,
-      "tag": "droidloom-base-v0.1.0-49",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "60000e4f1b188bc0d7df6f6b49e0b87479a76e70332e26de80f4e1067feb8fa2",
-          "id": "2124081318963482624",
-          "name": "droidloom-base-0.1.0-49-x86_64.pkg.tar.zst.sig",
-          "size": 119
-        },
-        "sha256": "60000e4f1b188bc0d7df6f6b49e0b87479a76e70332e26de80f4e1067feb8fa2"
-      }
-    },
     "https://cnb.cool/fansionia/packages/-/releases/download/droidloom-base-v0.1.0-65/droidloom-base-0.1.0-65-x86_64.pkg.tar.zst": {
       "filename": "droidloom-base-0.1.0-65-x86_64.pkg.tar.zst",
       "sha256": "13704ff26555a9daa4243bcbb6c53e55b6059d8e82b7a7d6b34a4b6e2d4f666e",
@@ -710,70 +678,6 @@
           "size": 119
         },
         "sha256": "2169238949ea0d2e9c58657f342ff7823d3fcc964645b3d4ef84847cf3fa3b1d"
-      }
-    },
-    "https://cnb.cool/fansionia/packages/-/releases/download/droidloom-v0.1.0-52/droidloom-image-0.1.0-52-x86_64.pkg.tar.zst": {
-      "filename": "droidloom-image-0.1.0-52-x86_64.pkg.tar.zst",
-      "sha256": "2df938e8bd83e2676f8362bced26c9df8f898702c537a3ee78305e6b37ff0e0a",
-      "size": 74221246,
-      "tag": "droidloom-v0.1.0-52",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "2df938e8bd83e2676f8362bced26c9df8f898702c537a3ee78305e6b37ff0e0a",
-          "id": "2126304504765530112",
-          "name": "droidloom-image-0.1.0-52-x86_64.pkg.tar.zst",
-          "size": 74221246
-        },
-        "sha256": "2df938e8bd83e2676f8362bced26c9df8f898702c537a3ee78305e6b37ff0e0a"
-      }
-    },
-    "https://cnb.cool/fansionia/packages/-/releases/download/droidloom-v0.1.0-52/droidloom-image-0.1.0-52-x86_64.pkg.tar.zst.sig": {
-      "filename": "droidloom-image-0.1.0-52-x86_64.pkg.tar.zst.sig",
-      "sha256": "ba54f943a87c2d1e6a53a7ab5f47fedb52adea65bd3373142ab216b36c42d026",
-      "size": 119,
-      "tag": "droidloom-v0.1.0-52",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "ba54f943a87c2d1e6a53a7ab5f47fedb52adea65bd3373142ab216b36c42d026",
-          "id": "2126304594850787328",
-          "name": "droidloom-image-0.1.0-52-x86_64.pkg.tar.zst.sig",
-          "size": 119
-        },
-        "sha256": "ba54f943a87c2d1e6a53a7ab5f47fedb52adea65bd3373142ab216b36c42d026"
-      }
-    },
-    "https://cnb.cool/fansionia/packages/-/releases/download/droidloom-v0.1.0-52/droidloom-runtime-0.1.0-52-x86_64.pkg.tar.zst": {
-      "filename": "droidloom-runtime-0.1.0-52-x86_64.pkg.tar.zst",
-      "sha256": "7516d3e47fde31f383ad40809cb62493b317c8ac936d80df47d1b77516b681df",
-      "size": 12457247,
-      "tag": "droidloom-v0.1.0-52",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "7516d3e47fde31f383ad40809cb62493b317c8ac936d80df47d1b77516b681df",
-          "id": "2126304637385228288",
-          "name": "droidloom-runtime-0.1.0-52-x86_64.pkg.tar.zst",
-          "size": 12457247
-        },
-        "sha256": "7516d3e47fde31f383ad40809cb62493b317c8ac936d80df47d1b77516b681df"
-      }
-    },
-    "https://cnb.cool/fansionia/packages/-/releases/download/droidloom-v0.1.0-52/droidloom-runtime-0.1.0-52-x86_64.pkg.tar.zst.sig": {
-      "filename": "droidloom-runtime-0.1.0-52-x86_64.pkg.tar.zst.sig",
-      "sha256": "1626c998aaa4bd603669f33a5f05146d813e19bf75a97fb36388533b486d087a",
-      "size": 119,
-      "tag": "droidloom-v0.1.0-52",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "1626c998aaa4bd603669f33a5f05146d813e19bf75a97fb36388533b486d087a",
-          "id": "2126304673858891776",
-          "name": "droidloom-runtime-0.1.0-52-x86_64.pkg.tar.zst.sig",
-          "size": 119
-        },
-        "sha256": "1626c998aaa4bd603669f33a5f05146d813e19bf75a97fb36388533b486d087a"
       }
     },
     "https://cnb.cool/fansionia/packages/-/releases/download/droidloom-v0.1.0-74/droidloom-gui-0.1.0-74-x86_64.pkg.tar.zst": {
@@ -1558,150 +1462,6 @@
           "size": 20980
         },
         "sha256": "2837af9de7504fbb5e65bd0c0cd4008e30e86e2fedd1dccd30b9eae8c949c88b"
-      }
-    },
-    "https://cnb.cool/fansionia/packages/-/releases/download/snapshot-d5931fff6f230118ae9b19892ad9306b/fansionia.db": {
-      "filename": "fansionia.db",
-      "sha256": "45dde78e45cce929b55c0d9a08508c54339f1ee895f0f9798185a33042b09fb5",
-      "size": 12275,
-      "tag": "snapshot-d5931fff6f230118ae9b19892ad9306b",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "45dde78e45cce929b55c0d9a08508c54339f1ee895f0f9798185a33042b09fb5",
-          "id": "2136635763928731648",
-          "name": "fansionia.db",
-          "size": 12275
-        },
-        "sha256": "45dde78e45cce929b55c0d9a08508c54339f1ee895f0f9798185a33042b09fb5"
-      }
-    },
-    "https://cnb.cool/fansionia/packages/-/releases/download/snapshot-d5931fff6f230118ae9b19892ad9306b/fansionia.db.sig": {
-      "filename": "fansionia.db.sig",
-      "sha256": "3b6271655362956ed52dad1c7ba1e03d77e81e97b27fad20ba9e95ed68887b87",
-      "size": 119,
-      "tag": "snapshot-d5931fff6f230118ae9b19892ad9306b",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "3b6271655362956ed52dad1c7ba1e03d77e81e97b27fad20ba9e95ed68887b87",
-          "id": "2136635782547251200",
-          "name": "fansionia.db.sig",
-          "size": 119
-        },
-        "sha256": "3b6271655362956ed52dad1c7ba1e03d77e81e97b27fad20ba9e95ed68887b87"
-      }
-    },
-    "https://cnb.cool/fansionia/packages/-/releases/download/snapshot-d5931fff6f230118ae9b19892ad9306b/fansionia.db.tar.gz": {
-      "filename": "fansionia.db.tar.gz",
-      "sha256": "45dde78e45cce929b55c0d9a08508c54339f1ee895f0f9798185a33042b09fb5",
-      "size": 12275,
-      "tag": "snapshot-d5931fff6f230118ae9b19892ad9306b",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "45dde78e45cce929b55c0d9a08508c54339f1ee895f0f9798185a33042b09fb5",
-          "id": "2136635801279008768",
-          "name": "fansionia.db.tar.gz",
-          "size": 12275
-        },
-        "sha256": "45dde78e45cce929b55c0d9a08508c54339f1ee895f0f9798185a33042b09fb5"
-      }
-    },
-    "https://cnb.cool/fansionia/packages/-/releases/download/snapshot-d5931fff6f230118ae9b19892ad9306b/fansionia.db.tar.gz.sig": {
-      "filename": "fansionia.db.tar.gz.sig",
-      "sha256": "3b6271655362956ed52dad1c7ba1e03d77e81e97b27fad20ba9e95ed68887b87",
-      "size": 119,
-      "tag": "snapshot-d5931fff6f230118ae9b19892ad9306b",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "3b6271655362956ed52dad1c7ba1e03d77e81e97b27fad20ba9e95ed68887b87",
-          "id": "2136635820144988160",
-          "name": "fansionia.db.tar.gz.sig",
-          "size": 119
-        },
-        "sha256": "3b6271655362956ed52dad1c7ba1e03d77e81e97b27fad20ba9e95ed68887b87"
-      }
-    },
-    "https://cnb.cool/fansionia/packages/-/releases/download/snapshot-d5931fff6f230118ae9b19892ad9306b/fansionia.files": {
-      "filename": "fansionia.files",
-      "sha256": "044286910ea34373cdd64a1bdad3a6ab5b0c7f4834a054cb942322ac5c724695",
-      "size": 209582,
-      "tag": "snapshot-d5931fff6f230118ae9b19892ad9306b",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "044286910ea34373cdd64a1bdad3a6ab5b0c7f4834a054cb942322ac5c724695",
-          "id": "2136635839480733696",
-          "name": "fansionia.files",
-          "size": 209582
-        },
-        "sha256": "044286910ea34373cdd64a1bdad3a6ab5b0c7f4834a054cb942322ac5c724695"
-      }
-    },
-    "https://cnb.cool/fansionia/packages/-/releases/download/snapshot-d5931fff6f230118ae9b19892ad9306b/fansionia.files.sig": {
-      "filename": "fansionia.files.sig",
-      "sha256": "c7bf931f3ce4a3e6048ecabb64f4df287179c1c2f9ccda6d5968395ffad615a7",
-      "size": 119,
-      "tag": "snapshot-d5931fff6f230118ae9b19892ad9306b",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "c7bf931f3ce4a3e6048ecabb64f4df287179c1c2f9ccda6d5968395ffad615a7",
-          "id": "2136635859445616640",
-          "name": "fansionia.files.sig",
-          "size": 119
-        },
-        "sha256": "c7bf931f3ce4a3e6048ecabb64f4df287179c1c2f9ccda6d5968395ffad615a7"
-      }
-    },
-    "https://cnb.cool/fansionia/packages/-/releases/download/snapshot-d5931fff6f230118ae9b19892ad9306b/fansionia.files.tar.gz": {
-      "filename": "fansionia.files.tar.gz",
-      "sha256": "044286910ea34373cdd64a1bdad3a6ab5b0c7f4834a054cb942322ac5c724695",
-      "size": 209582,
-      "tag": "snapshot-d5931fff6f230118ae9b19892ad9306b",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "044286910ea34373cdd64a1bdad3a6ab5b0c7f4834a054cb942322ac5c724695",
-          "id": "2136635879741857792",
-          "name": "fansionia.files.tar.gz",
-          "size": 209582
-        },
-        "sha256": "044286910ea34373cdd64a1bdad3a6ab5b0c7f4834a054cb942322ac5c724695"
-      }
-    },
-    "https://cnb.cool/fansionia/packages/-/releases/download/snapshot-d5931fff6f230118ae9b19892ad9306b/fansionia.files.tar.gz.sig": {
-      "filename": "fansionia.files.tar.gz.sig",
-      "sha256": "c7bf931f3ce4a3e6048ecabb64f4df287179c1c2f9ccda6d5968395ffad615a7",
-      "size": 119,
-      "tag": "snapshot-d5931fff6f230118ae9b19892ad9306b",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "c7bf931f3ce4a3e6048ecabb64f4df287179c1c2f9ccda6d5968395ffad615a7",
-          "id": "2136635899438309376",
-          "name": "fansionia.files.tar.gz.sig",
-          "size": 119
-        },
-        "sha256": "c7bf931f3ce4a3e6048ecabb64f4df287179c1c2f9ccda6d5968395ffad615a7"
-      }
-    },
-    "https://cnb.cool/fansionia/packages/-/releases/download/snapshot-d5931fff6f230118ae9b19892ad9306b/manifest.json": {
-      "filename": "manifest.json",
-      "sha256": "5512de5a3d5264607b409bfbb9afeee6c4ba1c8a56f141b1bb2bcee32fa4b4a9",
-      "size": 20242,
-      "tag": "snapshot-d5931fff6f230118ae9b19892ad9306b",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "5512de5a3d5264607b409bfbb9afeee6c4ba1c8a56f141b1bb2bcee32fa4b4a9",
-          "id": "2136635744202924032",
-          "name": "manifest.json",
-          "size": 20242
-        },
-        "sha256": "5512de5a3d5264607b409bfbb9afeee6c4ba1c8a56f141b1bb2bcee32fa4b4a9"
       }
     },
     "https://cnb.cool/fansionia/packages/-/releases/download/snapshot-f1cd0357d0642b0d7cd1455bd6ec202c/fansionia.db": {
