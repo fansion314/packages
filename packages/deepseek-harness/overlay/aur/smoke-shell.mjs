@@ -150,6 +150,7 @@ try {
   if (evidence) await screenshot('scale-150.png')
   const hosts = await hostPids()
   await main.keyboard.press('Escape')
+  await dialog.waitFor({ state: 'hidden' })
   const window = await application.browserWindow(main)
   const savedSize = await window.evaluate(async (owner) => {
     const resized = new Promise(resolveResize => { owner.once('resize', resolveResize) })
@@ -159,7 +160,22 @@ try {
     return { width, height }
   })
   assert.ok(savedSize.width < 1280 && savedSize.height < 820, 'Resize changed the default dimensions')
-  await main.locator('[data-window-controls]').getByRole('button', { name: 'Close', exact: true }).click()
+  // Wait for Chromium to reflect the native resize at the current zoom. The
+  // fixed caption needs no scrolling, even when the document is zoomed.
+  await main.waitForFunction(({ width }) => Math.abs(innerWidth * 1.5 - width) <= 1, savedSize)
+  const close = main.locator('[data-window-controls]').getByRole('button', { name: 'Close', exact: true })
+  await close.waitFor({ state: 'visible' })
+  await close.evaluate(async button => {
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    const bounds = button.getBoundingClientRect()
+    const x = bounds.left + bounds.width / 2
+    const y = bounds.top + bounds.height / 2
+    const shadow = button.getRootNode()
+    if (document.elementFromPoint(x, y) !== shadow.host || shadow.elementFromPoint(x, y) !== button) {
+      throw new Error('The Linux close button is obscured after resize')
+    }
+    button.click()
+  })
   await waitForWindowVisibility(window, false)
   for (const pid of hosts) assert.equal(existsSync(`/proc/${pid}`), true, 'Host survives hiding the window')
   await application.evaluate(({ app }) => { app.emit('activate', {}, false) })
