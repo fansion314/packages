@@ -672,7 +672,7 @@ index c29dda8c03718dc784e3d663d005c0052f9f6537..13d5a5de34cf97d15891bd2155f29ef0
                        </span>
                      ),
 diff --git a/packages/client/ui-sidebar/tests/__snapshots__/sidebar-snapshot.client.spec.tsx.snap b/packages/client/ui-sidebar/tests/__snapshots__/sidebar-snapshot.client.spec.tsx.snap
-index b6b591e3e7ba5c762a31533ac420f824c69e127d..bf58b7f7b971a9af2be5d804aaf11fc36b904808 100644
+index b6b591e3e7ba5c762a31533ac420f824c69e127d..ee098e4c9669fbfe3ec12aa125dcc54a6d0172fb 100644
 --- a/packages/client/ui-sidebar/tests/__snapshots__/sidebar-snapshot.client.spec.tsx.snap
 +++ b/packages/client/ui-sidebar/tests/__snapshots__/sidebar-snapshot.client.spec.tsx.snap
 @@ -763,3 +763,176 @@ exports[`sidebar shell snapshots > renders the expanded column in the default lo
@@ -687,7 +687,7 @@ index b6b591e3e7ba5c762a31533ac420f824c69e127d..bf58b7f7b971a9af2be5d804aaf11fc3
 +  style="display: contents;"
 +>
 +  <div
-+    class="root quietBars"
++    class="root"
 +    style="width: 300px;"
 +  >
 +    <div
