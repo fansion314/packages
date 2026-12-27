@@ -1,18 +1,18 @@
 {
   "repository": "fansion314/momo",
-  "tag": "mihomomo-v1.19.35-1",
-  "version": "1.19.35",
+  "tag": "mihomomo-v1.19.36-1",
+  "version": "1.19.36",
   "release": 1,
   "revision": 1,
-  "asset": "mihomomo-1.19.35-1-macos-arm64-r1.tar.gz",
-  "url": "https://github.com/fansion314/momo/releases/download/mihomomo-v1.19.35-1/mihomomo-1.19.35-1-macos-arm64-r1.tar.gz",
-  "github_digest": "sha256:0b43d61d7539b7c1a15982dd56a3aaf40baacab40bf947a5ce0a521080677461",
-  "source_sha": "2dae90341c918bd79f6a53abac08d2d5254c7ed9",
-  "sha256": "0b43d61d7539b7c1a15982dd56a3aaf40baacab40bf947a5ce0a521080677461",
+  "asset": "mihomomo-1.19.36-1-macos-arm64-r1.tar.gz",
+  "url": "https://github.com/fansion314/momo/releases/download/mihomomo-v1.19.36-1/mihomomo-1.19.36-1-macos-arm64-r1.tar.gz",
+  "github_digest": "sha256:9b534537778bcc89d70f3234c3e9f1b9164dad55ff1e0857f51fdada03c6d31f",
+  "source_sha": "7ba447fc87a7bcaa79e3c37315d5be6e18ef2f15",
+  "sha256": "9b534537778bcc89d70f3234c3e9f1b9164dad55ff1e0857f51fdada03c6d31f",
   "key": [
     1,
     19,
-    35,
+    36,
     1,
     1
   ]
