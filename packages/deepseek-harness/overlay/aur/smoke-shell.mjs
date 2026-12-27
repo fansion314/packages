@@ -13,10 +13,26 @@ const { _electron: electron } = createRequire(new URL('../apps/web/package.json'
 const appRoot = resolve(process.argv[2] ?? '.arch-build/root/usr/lib/dsh-electron')
 const scratch = await mkdtemp(join(tmpdir(), 'dsh-arch-shell-'))
 const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/(?:KEY|SECRET|TOKEN|PASSWORD|^DSH_|^ELECTRON_)/iu.test(name)))
+const helpers = join(scratch, 'bin')
+env.PATH = `${helpers}:${env.PATH ?? '/usr/bin'}`
 const evidence = process.env.DSH_ARCH_SCREENSHOTS
 let application
 let exited
 let child
+
+async function provideTrayWatcher() {
+  await mkdir(helpers)
+  // Xvfb does not provide a desktop tray watcher. Feed the production probe
+  // StatusNotifier replies for the actual Electron process in this smoke test.
+  await writeFile(join(helpers, 'busctl'), `#!/bin/bash
+case "\${*: -1}" in
+  IsStatusNotifierHostRegistered) printf '%s\\n' '{"data":true}' ;;
+  RegisteredStatusNotifierItems) printf '%s\\n' '{"data":[":1.42/StatusNotifierItem"]}' ;;
+  :1.42) printf '{"data":[%s]}\\n' "$PPID" ;;
+  *) exit 1 ;;
+esac
+`, { mode: 0o755 })
+}
 
 async function launch() {
   const documents = join(scratch, 'Documents')
@@ -43,7 +59,7 @@ async function launch() {
   await welcome.locator('#api-key').waitFor({ state: 'visible', timeout: 60_000 })
   const welcomeWindow = await application.browserWindow(welcome)
   await waitForWindowVisibility(welcomeWindow, true)
-  await welcomeWindow.evaluate(owner => { owner.close() })
+  await welcome.locator('[data-window-controls]').getByRole('button', { name: 'Close', exact: true }).click()
   await waitForWindowVisibility(welcomeWindow, false)
   await application.evaluate(({ app }) => { app.emit('activate', {}, false) })
   await waitForWindowVisibility(welcomeWindow, true)
@@ -95,13 +111,14 @@ async function hostPids() {
 }
 
 try {
+  await provideTrayWatcher()
   const main = await launch()
   assert.equal(await application.evaluate(({ app }) => app.getAppPath()), join(appRoot, 'app.asar'))
   assert.equal(await main.title(), 'DeepSeek Harness')
   const expandSidebar = main.getByRole('button', { name: 'Open sidebar', exact: true })
   if (await expandSidebar.isVisible()) await expandSidebar.click()
   await main.getByText('DeepSeek Harness', { exact: true }).waitFor()
-  assert.equal(await application.evaluate(({ Menu }) => Menu.getApplicationMenu()), null)
+  assert.ok(await application.evaluate(({ Menu }) => Menu.getApplicationMenu()?.items.every(item => !item.visible)))
   await main.getByRole('button', { name: 'Account menu', exact: true }).click()
   await main.getByRole('menuitem', { name: 'Settings', exact: true }).click()
   const dialog = main.getByRole('dialog', { name: 'Settings', exact: true })
@@ -142,7 +159,7 @@ try {
     return { width, height }
   })
   assert.ok(savedSize.width < 1280 && savedSize.height < 820, 'Resize changed the default dimensions')
-  await window.evaluate(owner => { owner.close() })
+  await main.locator('[data-window-controls]').getByRole('button', { name: 'Close', exact: true }).click()
   await waitForWindowVisibility(window, false)
   for (const pid of hosts) assert.equal(existsSync(`/proc/${pid}`), true, 'Host survives hiding the window')
   await application.evaluate(({ app }) => { app.emit('activate', {}, false) })

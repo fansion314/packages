@@ -108,6 +108,7 @@ copy('aur/entry.cjs', join(app, 'entry.cjs'))
 copy('aur/system-runtime.mjs', join(app, 'system-runtime.mjs'))
 const appManifest = JSON.parse(readFileSync(join(app, 'package.json'), 'utf8'))
 appManifest.main = 'entry.cjs'
+appManifest.desktopName = 'dsh-electron.desktop'
 writeFileSync(join(app, 'package.json'), `${JSON.stringify(appManifest, null, 2)}\n`)
 copy('apps/desktop/resources', join(app, 'resources'))
 copy('apps/desktop/scripts/node-bin', join(runtime, 'bin'))

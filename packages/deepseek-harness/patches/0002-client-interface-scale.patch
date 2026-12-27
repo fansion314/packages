@@ -1,44 +1,45 @@
 diff --git a/apps/desktop/README.i18n.yaml b/apps/desktop/README.i18n.yaml
+index 92cf3794a8c251000f5b194f49e86359fe4e022f..651418670387fbec5745552a1e987a750d4ec2a9 100644
 --- a/apps/desktop/README.i18n.yaml
 +++ b/apps/desktop/README.i18n.yaml
 @@ -15,14 +15,14 @@
    en: 127ea90553cb6af7
    zh: 7b1c5aec8558c684
  /deepseek-harness-desktop/application-overview:
--  en: 74773b0bb2257cb1
--  zh: c96a0024bf6e17c1
-+  en: efc2760d5819e230
-+  zh: 50791287bf8fec6c
+-  en: d774f6b174cf003e
+-  zh: 36eb3e5916d1a75c
++  en: d059d323f4852ede
++  zh: c73381b4ea685d89
  /deepseek-harness-desktop/terminal-command:
-   en: 988bf8bb84cf7c9a
-   zh: 28cefc949c7f52ce
+   en: 943c67fe4d2d842f
+   zh: 2617294e74e74b31
  /deepseek-harness-desktop/closing-the-window-and-quitting:
--  en: bb35a022c37955c9
--  zh: ab2ef22d398d83a0
-+  en: 7cb9c7db78dcce58
-+  zh: de6722617a7767b6
+-  en: c079a3fdd5328c6b
+-  zh: 2552371863b8e2b4
++  en: 52479d062c321780
++  zh: 8646d78a237a533d
  /deepseek-harness-desktop/key-technical-decisions:
    en: c4352414bfb711ae
    zh: 7ecdc0cf2a308505
-@@ -33,17 +33,17 @@
+@@ -33,8 +33,8 @@
    en: 372297005b57a08b
    zh: 074a635ac17e4362
  /deepseek-harness-desktop/installation-ownership:
--  en: b9eff63ca25bb96d
--  zh: 50feb6af9cb8c54d
-+  en: ddcf48216c54db97
-+  zh: 781855ae48a4c6af
+-  en: e31418745462e1e3
+-  zh: a9e360b347c06851
++  en: 15a67069933e93eb
++  zh: d38e578d465e37c9
  /deepseek-harness-desktop/installation-ownership/runtime-and-plugin-activation:
-   en: dbf798f33f42d263
-   zh: 97d728554b256f5c
- /deepseek-harness-desktop/installation-ownership/host-environment:
+   en: 2ae11fbbe9c7eaf9
+   zh: 318764bd9a392dde
+@@ -42,8 +42,8 @@
    en: 98cf848762482d48
    zh: 74f9100a39ec8c2f
  /deepseek-harness-desktop/develop:
 -  en: 3918667164e0f93e
 -  zh: 2e5c2f8de9e715ee
-+  en: adb45abce8fcfbe0
-+  zh: d3e041cbcc62f6b1
++  en: 149cc2483ec4ab03
++  zh: 39a7e2603c48cf57
  /deepseek-harness-desktop/develop/startup-onboarding:
    en: 67dc7ef3e293236a
    zh: 1b224db684a2d1d7
@@ -109,22 +110,22 @@ index 0000000000000000000000000000000000000000..b2e27689818a3deec9b730396cf8654f
 +  - menuitem "175%"
 +  - menuitem "200%"
 diff --git a/packages/client/ui-settings-general/README.i18n.yaml b/packages/client/ui-settings-general/README.i18n.yaml
-index 6b5004e4bd21728cff83ece671416d6170086edf..73124b48d94db72e583d24b53c41dd518c850e49 100644
+index a02a25dd3be66fda3b3cd66163c38b24658de829..a4469b61b6bc4f2dec6c271d30162eab12c4f73c 100644
 --- a/packages/client/ui-settings-general/README.i18n.yaml
 +++ b/packages/client/ui-settings-general/README.i18n.yaml
 @@ -18,8 +18,8 @@
-   en: c5a9e96ca99fc812
-   zh: 7aae587ea315dfd5
+   en: 924e2aca09cd7867
+   zh: 78402e6fe1c38cad
  /deepseek-ai-dsh-client-ui-settings-general/use-this-package/the-general-section:
--  en: 550753491891c6e2
--  zh: 58f913fd50f64019
-+  en: 0ee4e606bdd119b9
-+  zh: c88d77aa32fd5e7f
+-  en: 833c9e75829a9eb4
+-  zh: 967fef8ac0f7c318
++  en: 8226a78528709f3e
++  zh: b5cffc9626bafef8
  /deepseek-ai-dsh-client-ui-settings-general/use-this-package/opening-the-configuration-file:
    en: 597df68b5913e8d7
    zh: bc9114f3e877679a
 diff --git a/packages/client/ui-settings-general/README.md b/packages/client/ui-settings-general/README.md
-index 62a47598b4d3ae78fcdaba655508f3c3ab814883..671d161c4c7789a4466943a3d6b4fd055f74b122 100644
+index 767e3b077e402194ce0f527632361c61de6289a7..39952d678ebaf17bc11bbde246f577edb38a7263 100644
 --- a/packages/client/ui-settings-general/README.md
 +++ b/packages/client/ui-settings-general/README.md
 @@ -46,6 +46,8 @@ Settings visibility and section selection live in the shell owner store. The she
@@ -137,7 +138,7 @@ index 62a47598b4d3ae78fcdaba655508f3c3ab814883..671d161c4c7789a4466943a3d6b4fd05
  
  The Coding Tools switch controls the shared `ui-settings.enabled` preference described by [ui-settings](../ui-settings/README.md#use-this-package). It is available in both Web and desktop, follows accepted changes immediately, and disables duplicate input while a write settles. A failed write displays localized retry guidance. On Desktop, a change made with this switch reports `code_work_view_toggle` with the new value through the optional [product analytics](../product-analytics/README.md) service, timestamped at the click. Only a write that changes a known value and leaves the preference at the requested value reports; requesting the current value, an unknown previous value, a failed write, and preference updates made elsewhere report nothing.
 diff --git a/packages/client/ui-settings-general/README.zh.md b/packages/client/ui-settings-general/README.zh.md
-index 255bcf940fa78a56c0d4261e0690321effd2a76f..2c25efd192229d6d8b0e35bfde268da4ffabf0e3 100644
+index b127a11485d4184a851478a56340ec2b732cabe1..7eb078be5a1dd6c6f6c26465ed5343b5daf37928 100644
 --- a/packages/client/ui-settings-general/README.zh.md
 +++ b/packages/client/ui-settings-general/README.zh.md
 @@ -46,6 +46,8 @@ kind: "package-reference"
@@ -336,10 +337,10 @@ index 0000000000000000000000000000000000000000..440d7daf679c22fd78b6d30af791f7e4
 +  dispose(): void { this.live = false; this.unsubscribe() }
 +}
 diff --git a/packages/client/ui-settings-general/src/client/index.ts b/packages/client/ui-settings-general/src/client/index.ts
-index 87d9534913a1d0eb8ed9faf424e4468e5d382bb5..c70274589b86e368fb1a14db008e4ed7172156ac 100644
+index 94f7854aa7714e18c375a39ad6fc7e1c54790710..98c3d25d68a405d68ed6782276feca8c4e38196f 100644
 --- a/packages/client/ui-settings-general/src/client/index.ts
 +++ b/packages/client/ui-settings-general/src/client/index.ts
-@@ -36,9 +36,11 @@ import { compareGroupOrder } from './group-order.ts'
+@@ -31,9 +31,11 @@ import { compareGroupOrder } from './group-order.ts'
  import { createSettingsShellStore } from './shell-store.ts'
  import { SettingsRoot } from './SettingsRoot.tsx'
  import { DesktopUpdateBadge } from './DesktopUpdateIndicator.tsx'
@@ -352,7 +353,7 @@ index 87d9534913a1d0eb8ed9faf424e4468e5d382bb5..c70274589b86e368fb1a14db008e4ed7
  import { DesktopUpdateSource } from './desktop-update-source.ts'
  import { CloseLabel, HeaderContent, TriggerContent } from './chrome.tsx'
  import { GeneralSection, type GeneralSectionInjected } from './GeneralSection.tsx'
-@@ -119,7 +121,23 @@ export function apply(ctx: ClientContext): void {
+@@ -133,7 +135,23 @@ export function apply(ctx: ClientContext): void {
    }, CurrentVersionRow))
    ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-settings-general: dictionaries')
    const connection = ctx.get('connection') as ConnectionHandle
@@ -378,7 +379,7 @@ index 87d9534913a1d0eb8ed9faf424e4468e5d382bb5..c70274589b86e368fb1a14db008e4ed7
    ctx.effect(() => () => { desktopUpdate.dispose() }, 'ui-settings-general: desktop update carrier')
    const channelBridge = carrier?.protocolVersion === 1 ? carrier.updates?.channels : undefined
 diff --git a/packages/client/ui-settings-general/src/client/locales.ts b/packages/client/ui-settings-general/src/client/locales.ts
-index d19142b70f5a10c093a731fb5b89cad74d220af4..488bb436f7e00d1f0b2003131baa45cce3c21b8e 100644
+index 22c1167663e3f3dd10a32b2732a62abddf9e1d11..b6fe015753ce91724e3fe6ea1fe99af1b1c1dab4 100644
 --- a/packages/client/ui-settings-general/src/client/locales.ts
 +++ b/packages/client/ui-settings-general/src/client/locales.ts
 @@ -2,6 +2,11 @@
@@ -393,7 +394,7 @@ index d19142b70f5a10c093a731fb5b89cad74d220af4..488bb436f7e00d1f0b2003131baa45cc
    'desktop.channel.title': '更新渠道',
    'desktop.channel.description': '正式版适合日常使用；开发版可提前体验新功能，但可能不稳定。',
    'desktop.channel.stable': '正式版',
-@@ -85,6 +90,11 @@ export type SettingsKey = keyof typeof zh
+@@ -84,6 +89,11 @@ export type SettingsKey = keyof typeof zh
  
  /** English dictionary, checked complete against the zh key set. */
  export const en = {
@@ -405,7 +406,7 @@ index d19142b70f5a10c093a731fb5b89cad74d220af4..488bb436f7e00d1f0b2003131baa45cc
    'desktop.channel.title': 'Update channel',
    'desktop.channel.description': 'Stable is suitable for everyday use. Development offers early access to new features but may be unstable.',
    'desktop.channel.stable': 'Stable',
-@@ -165,6 +175,11 @@ export const en = {
+@@ -163,6 +173,11 @@ export const en = {
  
  /** Japanese copy, checked against the English keys. */
  export const ja = {
@@ -417,7 +418,7 @@ index d19142b70f5a10c093a731fb5b89cad74d220af4..488bb436f7e00d1f0b2003131baa45cc
    'desktop.channel.title': '更新チャンネル',
    'desktop.channel.description': '安定版は日常的な使用に適しています。開発版では新機能をいち早く試せますが、不安定な場合があります。',
    'desktop.channel.stable': '安定版',
-@@ -245,6 +260,11 @@ export const ja = {
+@@ -242,6 +257,11 @@ export const ja = {
  
  /** Spanish dictionary, checked against the English keys. */
  export const es = {
@@ -429,7 +430,7 @@ index d19142b70f5a10c093a731fb5b89cad74d220af4..488bb436f7e00d1f0b2003131baa45cc
    'desktop.channel.title': 'Canal de actualizaciones',
    'desktop.channel.description': 'Estable es adecuado para el uso diario. Desarrollo permite probar nuevas funciones antes, pero puede ser inestable.',
    'desktop.channel.stable': 'Estable',
-@@ -325,6 +345,11 @@ export const es = {
+@@ -321,6 +341,11 @@ export const es = {
  
  /** French dictionary, checked against the English keys. */
  export const fr = {
@@ -441,7 +442,7 @@ index d19142b70f5a10c093a731fb5b89cad74d220af4..488bb436f7e00d1f0b2003131baa45cc
    'desktop.channel.title': 'Canal de mise à jour',
    'desktop.channel.description': 'Stable convient à un usage quotidien. Développement permet de découvrir les nouveautés en avance, mais peut être instable.',
    'desktop.channel.stable': 'Stable',
-@@ -405,6 +430,11 @@ export const fr = {
+@@ -400,6 +425,11 @@ export const fr = {
  
  /** German dictionary, checked against the English keys. */
  export const de = {
@@ -453,7 +454,7 @@ index d19142b70f5a10c093a731fb5b89cad74d220af4..488bb436f7e00d1f0b2003131baa45cc
    'desktop.channel.title': 'Update-Kanal',
    'desktop.channel.description': 'Stabil eignet sich für den Alltag. Entwicklung bietet frühzeitigen Zugang zu neuen Funktionen, kann aber instabil sein.',
    'desktop.channel.stable': 'Stabil',
-@@ -485,6 +515,11 @@ export const de = {
+@@ -479,6 +509,11 @@ export const de = {
  
  /** Russian dictionary, checked against the English keys. */
  export const ru = {
@@ -465,7 +466,7 @@ index d19142b70f5a10c093a731fb5b89cad74d220af4..488bb436f7e00d1f0b2003131baa45cc
    'desktop.channel.title': 'Канал обновлений',
    'desktop.channel.description': 'Стабильный канал подходит для повседневного использования. Канал разработки позволяет раньше попробовать новые функции, но может быть нестабильным.',
    'desktop.channel.stable': 'Стабильный',
-@@ -565,6 +600,11 @@ export const ru = {
+@@ -558,6 +593,11 @@ export const ru = {
  
  /** Portuguese dictionary, checked against the English keys. */
  export const pt = {
@@ -478,10 +479,10 @@ index d19142b70f5a10c093a731fb5b89cad74d220af4..488bb436f7e00d1f0b2003131baa45cc
    'desktop.channel.description': 'Estável é adequado para o uso diário. Desenvolvimento oferece acesso antecipado a novos recursos, mas pode ser instável.',
    'desktop.channel.stable': 'Estável',
 diff --git a/packages/client/ui-settings-general/src/types.ts b/packages/client/ui-settings-general/src/types.ts
-index 6f35f28a3820927d759148caa872ad4f517a1602..de86cd4e7cb8c6c8ea6668e18482187e1f9239d2 100644
+index b2b42f1b2aea17cf54b3e908f19eb30da40a48da..9c98c4b23402d892b54e5a8d31aab0fb44e51c8d 100644
 --- a/packages/client/ui-settings-general/src/types.ts
 +++ b/packages/client/ui-settings-general/src/types.ts
-@@ -74,3 +74,25 @@ export interface DesktopChannelBridge {
+@@ -73,3 +73,25 @@ export interface DesktopChannelBridge {
     */
    subscribe(listener: (state: DesktopChannelState) => void): () => void
  }
@@ -613,7 +614,7 @@ index 0000000000000000000000000000000000000000..06ee8c8ff040d66591212229f112fdb5
 +  } finally { f.source.dispose() }
 +})
 diff --git a/packages/client/ui-sidebar/README.i18n.yaml b/packages/client/ui-sidebar/README.i18n.yaml
-index 768238a656be75ac5a516c94d93257fe3c1716fa..2e0bba500b3984ddc9d4ee6221440ad852a4fabe 100644
+index 4d2a98b9b53cb240b05842fe6c051402734b2ba6..65361e28cc0607d7914772c831966150f453e026 100644
 --- a/packages/client/ui-sidebar/README.i18n.yaml
 +++ b/packages/client/ui-sidebar/README.i18n.yaml
 @@ -18,8 +18,8 @@
@@ -628,7 +629,7 @@ index 768238a656be75ac5a516c94d93257fe3c1716fa..2e0bba500b3984ddc9d4ee6221440ad8
    en: c0434112ae12b04a
    zh: 20da5afa27de5177
 diff --git a/packages/client/ui-sidebar/README.md b/packages/client/ui-sidebar/README.md
-index 083303d021f8bc30bc0d3b5fd23a495f873649ac..9661032553cc72669fe2f5d5f3b31a800da253f4 100644
+index 542ee57bd7d817ef2d4c6f17c99380ffc158ba7d..15756df1edf8b72a42d35ebd3351672f5d885af1 100644
 --- a/packages/client/ui-sidebar/README.md
 +++ b/packages/client/ui-sidebar/README.md
 @@ -35,7 +35,7 @@ Below 768px, without a native Windows caption, the sidebar keeps its expanded co
@@ -641,7 +642,7 @@ index 083303d021f8bc30bc0d3b5fd23a495f873649ac..9661032553cc72669fe2f5d5f3b31a80
  ### Global panel entries
  
 diff --git a/packages/client/ui-sidebar/README.zh.md b/packages/client/ui-sidebar/README.zh.md
-index 08942e7b25d9cf25210cf4e80f134e6566c38110..eb9afb974b674e4070db9dbe79102250c4906860 100644
+index cec3968e97bf9ca832afa80678e0d9624cdfe558..e9bfab7b293f52d76246b479d71eef21b11151f6 100644
 --- a/packages/client/ui-sidebar/README.zh.md
 +++ b/packages/client/ui-sidebar/README.zh.md
 @@ -35,7 +35,7 @@ dsh Web 客户端的侧边栏让用户识别当前构建、启动新会话、将
@@ -654,10 +655,10 @@ index 08942e7b25d9cf25210cf4e80f134e6566c38110..eb9afb974b674e4070db9dbe79102250
  ### 全局面板入口
  
 diff --git a/packages/client/ui-sidebar/src/client/SidebarRoot.tsx b/packages/client/ui-sidebar/src/client/SidebarRoot.tsx
-index d1a99e1aaec05ea28385e5ffb7b0fc320a268cd3..68e2f1b8fbe35982f475484beec74bf80ff3663d 100644
+index c29dda8c03718dc784e3d663d005c0052f9f6537..13d5a5de34cf97d15891bd2155f29ef0d81ae46c 100644
 --- a/packages/client/ui-sidebar/src/client/SidebarRoot.tsx
 +++ b/packages/client/ui-sidebar/src/client/SidebarRoot.tsx
-@@ -325,10 +325,10 @@ export function SidebarRoot({
+@@ -307,10 +307,10 @@ export function SidebarRoot({
                <span className={css.brandName}>
                  {renderSlot('sidebar.brand.name', {}, {
                    fallback: buildVersion === undefined
@@ -671,7 +672,7 @@ index d1a99e1aaec05ea28385e5ffb7b0fc320a268cd3..68e2f1b8fbe35982f475484beec74bf8
                        </span>
                      ),
 diff --git a/packages/client/ui-sidebar/tests/__snapshots__/sidebar-snapshot.client.spec.tsx.snap b/packages/client/ui-sidebar/tests/__snapshots__/sidebar-snapshot.client.spec.tsx.snap
-index 1aa3fd6f99b2df7589c9414e22b3131be7919661..086335fd6fe88246b54a127b08d1e9250bb0cc93 100644
+index b6b591e3e7ba5c762a31533ac420f824c69e127d..bf58b7f7b971a9af2be5d804aaf11fc36b904808 100644
 --- a/packages/client/ui-sidebar/tests/__snapshots__/sidebar-snapshot.client.spec.tsx.snap
 +++ b/packages/client/ui-sidebar/tests/__snapshots__/sidebar-snapshot.client.spec.tsx.snap
 @@ -763,3 +763,176 @@ exports[`sidebar shell snapshots > renders the expanded column in the default lo
@@ -873,10 +874,10 @@ index 701815b7cb0c01b7e71e8174fc55bd4889ec5587..bca1b2cb68f4b3036895b3fb54255ccd
      const { runtime } = await bench()
      const slot = runtime.renderSlot('sidebar', { collapsed: false, width: 300, drawer: false, animating: false })
 diff --git a/packages/extensions/cordis-client-runner/src/client/slot-catalog.ts b/packages/extensions/cordis-client-runner/src/client/slot-catalog.ts
-index ee6623f174b1849224fd156c4a85ad465500f6d0..4da3c015058b6a249d69e4d6068df4233794bb73 100644
+index 8b799ff51f9207d16d4df39a261dfa720efcee49..c3078c9c585f60847becc21890f3ce713377c4b7 100644
 --- a/packages/extensions/cordis-client-runner/src/client/slot-catalog.ts
 +++ b/packages/extensions/cordis-client-runner/src/client/slot-catalog.ts
-@@ -5393,6 +5393,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
+@@ -5796,6 +5796,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
      declaredBy: 'an entry in \'settings.general.group\' (client-ui-settings-general), so it exists while that entry is mounted',
      occupants: [
        'client-locale LanguageRow id \'language\'',
@@ -884,7 +885,7 @@ index ee6623f174b1849224fd156c4a85ad465500f6d0..4da3c015058b6a249d69e4d6068df423
        'client-ui-theme AppearanceRow id \'appearance\'',
        'client-ui-theme FontSettingsGroup id \'font-size\'',
      ],
-@@ -6147,6 +6148,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
+@@ -6551,6 +6552,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
        'client-ui-schedule ScheduleDeleteToast id \'schedule.delete-toast\'',
        'client-ui-settings-account DesktopOnboardingEntry id \'desktop-onboarding\'',
        'client-ui-settings-account AccountPlatformHost id \'account.platform-page\'',

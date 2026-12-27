@@ -1,11 +1,11 @@
 diff --git a/.gitignore b/.gitignore
-index 085fb6d07318b1fbcdae005b78c2b5588afa8802..1d54d5dafc0818feb2f45533b653366df5d76760 100644
+index dcab981c4755dce1c23ea3e4463197e514c4f3bd..d2ac1430524300d4ff69d74c3564c582514caaf1 100644
 --- a/.gitignore
 +++ b/.gitignore
-@@ -57,3 +57,10 @@ native/system/test/bin/
- # Node heap snapshots and fatal-error reports that the source launchers write to the repository root.
+@@ -58,3 +58,10 @@ native/system/test/bin/
  /Heap.*.heapsnapshot
  /report.*.json
+ /review-*.html
 +/.arch-build/
 +/release/
 +/aur/*/src/
