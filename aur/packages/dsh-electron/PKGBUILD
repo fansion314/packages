@@ -1,9 +1,9 @@
 # Maintainer: fansion314 <https://github.com/fansion314>
 pkgname=dsh-electron
-pkgver=0.3.0rc.4
+pkgver=0.4.0rc.1
 pkgrel=1
-_version=0.3.0-rc.4
-_tag=deepseek-harness-v0.3.0-rc.4-1
+_version=0.4.0-rc.1
+_tag=deepseek-harness-v0.4.0-rc.1-1
 pkgdesc='DeepSeek Harness desktop using system Electron'
 arch=('x86_64')
 url='https://github.com/fansion314/packages'
@@ -12,11 +12,12 @@ depends=('electron' 'libvips' 'python' 'python-numpy' 'python-pandas' 'python-py
          'python-docx' 'python-pptx' 'python-openpyxl' 'python-pillow' 'python-lxml'
          'python-xlsxwriter' 'python-tzdata' 'python-dateutil' 'python-six'
          'python-typing_extensions' 'python-et-xmlfile' 'ripgrep' 'gcc-libs' 'glibc' 'xdg-utils' 'xdg-user-dirs')
+optdepends=('systemd: busctl for checking the desktop tray indicator')
 makedepends=('musl' 'git' 'python' 'rust' 'clang' 'cmake' 'nodejs>=24.22.3' 'pnpm' 'node-gyp' 'pkgconf')
 conflicts=('dsh-electron-bin')
 options=('!strip')
-_packaging_ref='tag=deepseek-harness-v0.3.0-rc.4-1'
-source=("deepseek-harness::git+https://github.com/deepseek-ai/deepseek-harness.git#commit=22a53e17f6b4c38096bfa655da76c46f2f9887b3"
+_packaging_ref='tag=deepseek-harness-v0.4.0-rc.1-1'
+source=("deepseek-harness::git+https://github.com/deepseek-ai/deepseek-harness.git#commit=a27af8b2726eccfcbdbffc1c79b5100248bb81bc"
         "packaging::git+https://github.com/fansion314/packages.git#${_packaging_ref}")
 sha256sums=('SKIP' 'SKIP')
 

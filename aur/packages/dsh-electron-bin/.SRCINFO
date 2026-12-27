@@ -1,6 +1,6 @@
 pkgbase = dsh-electron-bin
 	pkgdesc = DeepSeek Harness desktop using system Electron (prebuilt)
-	pkgver = 0.3.0rc.4
+	pkgver = 0.4.0rc.1
 	pkgrel = 1
 	url = https://github.com/fansion314/packages
 	arch = x86_64
@@ -28,11 +28,12 @@ pkgbase = dsh-electron-bin
 	depends = glibc
 	depends = xdg-utils
 	depends = xdg-user-dirs
-	provides = dsh-electron=0.3.0rc.4
+	optdepends = systemd: busctl for checking the desktop tray indicator
+	provides = dsh-electron=0.4.0rc.1
 	conflicts = dsh-electron
-	noextract = dsh-electron-0.3.0rc.4-1-x86_64.pkg.tar.zst
+	noextract = dsh-electron-0.4.0rc.1-1-x86_64.pkg.tar.zst
 	options = !strip
-	source = https://github.com/fansion314/packages/releases/download/deepseek-harness-v0.3.0-rc.4-1/dsh-electron-0.3.0rc.4-1-x86_64.pkg.tar.zst
-	sha256sums = e845b01335373b67fadafc685917c7b580e09ca20f39f5b27e2ba59f35e10845
+	source = https://github.com/fansion314/packages/releases/download/deepseek-harness-v0.4.0-rc.1-1/dsh-electron-0.4.0rc.1-1-x86_64.pkg.tar.zst
+	sha256sums = c568351504bb248c753de559e691470083a49829af02ea433b2eeba3f1c21c23
 
 pkgname = dsh-electron-bin
