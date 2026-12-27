@@ -1,28 +1,28 @@
 {
   "repository": "fansion314/momo",
-  "reference": "mihomomo-v1.19.35-1",
+  "reference": "mihomomo-v1.19.36-1",
   "packages": {
     "mihomomo": {
-      "version": "0:1.19.35-1",
+      "version": "0:1.19.36-1",
       "files": {
-        ".SRCINFO": "e047596c628af5b777211962b6b7d2a0ecf23d4ab00e5ab7c2dc38246c9df892",
-        "PKGBUILD": "577656ac8023767e108676807bdc90e13e3bc369630d1ab6e02b9be9a13dbe0f",
+        ".SRCINFO": "7e9b2b32af661789aa63cb7ec2423d5b5adb0567a185f88a618bff882222a8ed",
+        "PKGBUILD": "8e3718156d423899d23f2da8fdaa30f5ada92cee4e17954e2d37eeabe1855030",
         "mihomomo.install": "b2eed56f6feafc8291adc22059ce37f27bb14464ae5b5bafa014acd85c8e02e6"
       },
       "assets": []
     },
     "mihomomo-bin": {
-      "version": "0:1.19.35-1",
+      "version": "0:1.19.36-1",
       "files": {
-        ".SRCINFO": "56b1fd459dfef68993acccbe8d7d9e993687b12a74c440d237d244d6c07eaaa2",
-        "PKGBUILD": "625d786a005b515a4113532618ac97cc570499c46f704d427e91e3b7f2c12508",
+        ".SRCINFO": "f014d84ca96a3b29cda114d72c465fa16f2cf6dac2ad74ddbd79b4204a6dcd14",
+        "PKGBUILD": "2789913450579c43626859d7abc8f8d0b7153b26aa9da0118d6ad17b268b9ab2",
         "mihomomo.install": "b2eed56f6feafc8291adc22059ce37f27bb14464ae5b5bafa014acd85c8e02e6"
       },
       "assets": [
         {
-          "url": "https://github.com/fansion314/momo/releases/download/mihomomo-v1.19.35-1/mihomomo-1.19.35-1-x86_64.pkg.tar.zst",
-          "sha256": "49b17a5de42a68919f1b597abeb004c6970402b382fe56a17e54865b4e44ea80",
-          "size": 24341149
+          "url": "https://github.com/fansion314/momo/releases/download/mihomomo-v1.19.36-1/mihomomo-1.19.36-1-x86_64.pkg.tar.zst",
+          "sha256": "a10bfda10b743838381615389920bcf84ad13cdaa7a9472d467c083ac5fdf494",
+          "size": 26781652
         }
       ]
     }

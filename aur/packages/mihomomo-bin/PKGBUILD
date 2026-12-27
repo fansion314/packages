@@ -1,5 +1,5 @@
 pkgname=mihomomo-bin
-pkgver=1.19.35
+pkgver=1.19.36
 pkgrel=1
 pkgdesc='Mihomo-based proxy core for Clash Momo (prebuilt)'
 arch=('x86_64')
@@ -13,7 +13,7 @@ options=('!strip' '!debug')
 _package="mihomomo-${pkgver}-${pkgrel}-x86_64.pkg.tar.zst"
 source_x86_64=("https://github.com/fansion314/momo/releases/download/mihomomo-v${pkgver}-${pkgrel}/${_package}")
 noextract=("${_package}")
-sha256sums_x86_64=('49b17a5de42a68919f1b597abeb004c6970402b382fe56a17e54865b4e44ea80')
+sha256sums_x86_64=('a10bfda10b743838381615389920bcf84ad13cdaa7a9472d467c083ac5fdf494')
 
 package() {
   bsdtar -xf "$srcdir/$_package" -C "$pkgdir" usr

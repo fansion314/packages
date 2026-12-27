@@ -1,6 +1,6 @@
 pkgbase = mihomomo-bin
 	pkgdesc = Mihomo-based proxy core for Clash Momo (prebuilt)
-	pkgver = 1.19.35
+	pkgver = 1.19.36
 	pkgrel = 1
 	url = https://github.com/fansion314/momo
 	install = mihomomo.install
@@ -8,12 +8,12 @@ pkgbase = mihomomo-bin
 	license = GPL-3.0-only
 	depends = glibc
 	depends = libcap
-	provides = mihomomo=1.19.35
+	provides = mihomomo=1.19.36
 	conflicts = mihomomo
-	noextract = mihomomo-1.19.35-1-x86_64.pkg.tar.zst
+	noextract = mihomomo-1.19.36-1-x86_64.pkg.tar.zst
 	options = !strip
 	options = !debug
-	source_x86_64 = https://github.com/fansion314/momo/releases/download/mihomomo-v1.19.35-1/mihomomo-1.19.35-1-x86_64.pkg.tar.zst
-	sha256sums_x86_64 = 49b17a5de42a68919f1b597abeb004c6970402b382fe56a17e54865b4e44ea80
+	source_x86_64 = https://github.com/fansion314/momo/releases/download/mihomomo-v1.19.36-1/mihomomo-1.19.36-1-x86_64.pkg.tar.zst
+	sha256sums_x86_64 = a10bfda10b743838381615389920bcf84ad13cdaa7a9472d467c083ac5fdf494
 
 pkgname = mihomomo-bin
