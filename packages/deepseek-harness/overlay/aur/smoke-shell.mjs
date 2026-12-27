@@ -44,7 +44,8 @@ async function launch() {
   await mkdir(profile, { recursive: true })
   await writeFile(join(profile, 'cordis.patch.yml'), '- id: webserver\n  config:\n    host: 127.0.0.1\n    port: 0\n')
   application = await electron.launch({ executablePath: resolve(appRoot, '../../bin/dsh-desktop'),
-    args: [`--user-data-dir=${join(scratch, 'chromium')}`, '--lang=en-US'], timeout: 60_000,
+    // Avoid Chromium exhausting the container's small /dev/shm during zoom and resize.
+    args: [`--user-data-dir=${join(scratch, 'chromium')}`, '--lang=en-US', '--disable-dev-shm-usage'], timeout: 60_000,
     env: { ...env, DSH_HOME: join(scratch, 'dsh'), DSH_AGENTS_HOME: join(scratch, 'agents'), XDG_CACHE_HOME: join(scratch, 'cache'), XDG_CONFIG_HOME: xdg } })
   child = application.process()
   exited = new Promise(resolveExit => { child.once('exit', (code, signal) => { resolveExit({ code, signal }) }) })
@@ -83,11 +84,24 @@ async function launch() {
 
 async function screenshot(name) {
   await mkdir(evidence, { recursive: true })
-  const png = await application.evaluate(async ({ BrowserWindow }) => {
-    const window = BrowserWindow.getAllWindows().find(window => window.webContents.getURL().startsWith('dsh-app://app/'))
-    return (await window.webContents.capturePage()).toPNG().toString('base64')
-  })
-  await writeFile(join(evidence, name), Buffer.from(png, 'base64'))
+  // A zoom change can replace the compositor surface during capture.
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const png = await application.evaluate(async ({ BrowserWindow }) => {
+        const window = BrowserWindow.getAllWindows().find(window => window.webContents.getURL().startsWith('dsh-app://app/'))
+        const image = await window.webContents.capturePage()
+        if (image.isEmpty()) throw new Error('Empty desktop capture')
+        return image.toPNG().toString('base64')
+      })
+      const bytes = Buffer.from(png, 'base64')
+      assert.equal(bytes.subarray(0, 8).toString('hex'), '89504e470d0a1a0a')
+      await writeFile(join(evidence, name), bytes)
+      return
+    } catch (error) {
+      if (attempt >= 3 || !/UnknownVizError|Empty desktop capture/u.test(error.message)) throw error
+      await delay(250 * (attempt + 1))
+    }
+  }
 }
 
 async function waitForExit() {
