@@ -28,6 +28,9 @@ electron_version=${electron_version#v}
 [[ $electron_version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
 node arch-linux/configure-electron.cjs "$ELECTRON_OVERRIDE_DIST_PATH" "$electron_version"
 
+# Regenerate the installed skill instructions from the Arch CLI resolution stub.
+pnpm run generate:bundled-skill-guides
+pnpm run generate:skill-bundle-manifest
 pnpm run build:packages
 node config/scripts/native-build/node-addons/rebuild-native-deps.mjs --force
 pnpm run ensure:electron-runtime

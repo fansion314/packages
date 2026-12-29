@@ -15,7 +15,11 @@ desktop-file-validate "$desktop"
 grep -Fx 'Exec=/usr/bin/orca-ade %U' "$desktop"
 grep -Fx 'MimeType=x-scheme-handler/orca;' "$desktop"
 test "$(readlink "$stage/usr/bin/orca-ade")" = ../lib/orca-ade/bin/orca-ade
-test "$(readlink "$stage/usr/bin/orca-ide")" = ../lib/orca-ade/bin/orca-ide
+test "$(readlink "$stage/usr/bin/orca-cli")" = ../lib/orca-ade/bin/orca-cli
+test -x "$stage/usr/bin/orca-cli"
+for obsolete in "$stage/usr/bin/orca-ide" "$resources/bin/orca-ide"; do
+  [[ ! -e $obsolete && ! -L $obsolete ]]
+done
 [[ ! -e $stage/usr/bin/orca && ! -L $stage/usr/bin/orca ]]
 [[ $(cat "$resources/package-type") == pacman ]]
 for forbidden in electron chrome-sandbox orca-ide bin/node bin/bun runtime/node app-update.yml orcad-template; do
@@ -38,10 +42,11 @@ mkdir -p "$HOME" "$ORCA_USER_DATA_PATH"
 mkdir -m700 "$XDG_RUNTIME_DIR"
 unset NODE_PATH NODE_OPTIONS ELECTRON_RUN_AS_NODE BUN_BE_BUN ORCA_CLI_COMMAND ORCA_CLI_HANDOFF
 version=$(/usr/bin/node -p 'require(process.argv[1]).version' "$source_dir/package.json")
-cli="$stage/usr/bin/orca-ide"
+cli="$stage/usr/bin/orca-cli"
 timeout 30s "$cli" --version | grep -Fx "$version"
-timeout 30s "$cli" --help | grep -i 'usage:'
-timeout 30s "$cli" serve --help | grep -i 'serve'
+timeout 30s "$cli" --help | grep -Fi 'Usage: orca-cli '
+timeout 30s "$cli" serve --help | grep -Fi 'Usage: orca-cli serve'
+grep -F 'use `orca-cli`' "$source_dir/skills/orchestration/SKILL.md"
 timeout 30s "$resources/runtime/bun-aot/orca-runtime" --version | grep -Fx "$version"
 
 /usr/bin/node "$source_dir/arch-linux/ssh-template.cjs" verify "$resources/ssh-template"
@@ -75,7 +80,7 @@ dbus-run-session -- xvfb-run -a -s '-screen 0 1440x900x24' bash -euo pipefail <<
   xdotool getwindowname "$window"
   xdotool getwindowgeometry "$window"
   timeout 45s /usr/bin/node "$ORCA_SMOKE_DIR/smoke-renderer.mjs" "$ORCA_USER_DATA_PATH"
-  timeout 30s "$ORCA_SMOKE_STAGE/usr/bin/orca-ide" repo list --json >"$ORCA_SMOKE_STAGE/rpc.json"
+  timeout 30s "$ORCA_SMOKE_STAGE/usr/bin/orca-cli" repo list --json >"$ORCA_SMOKE_STAGE/rpc.json"
   /usr/bin/node -e 'const {ok,result}=require(process.argv[1]); if (!ok || !Array.isArray(result?.repos)) process.exit(1)' \
     "$ORCA_SMOKE_STAGE/rpc.json"
   kill -0 "$gui"

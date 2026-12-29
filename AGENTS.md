@@ -39,7 +39,7 @@
 - 内部项目的源码与 bin 配方共用一个 Release。Bitwarden/Obsidian 使用官方 Linux 成品和系统 Electron，不合并官方源码、不重复携带 Electron；必须验证原生模块、bootstrap、应用布局及 ABI。
 - Longbridge 只重打包官方 stable Linux x86_64 tarball，manifest 固定版本化 URL 和官方 SHA-256；保留可执行文件字节、`.app` 布局与 `com.longbridge.app.desktop` 身份。pacman 包名 `longbridge`，paru 提供 `longbridge` / `longbridge-bin`，命令 `longbridge-desktop` 不占用独立 CLI 的 `longbridge`。使用系统 GTK3/WebKitGTK 4.1，更新交 pacman/paru；CI 检查动态库、原始字节和隔离配置下的真实窗口。
 - Motrix/DSH/MyGo Music/Orca ADE 从 manifest 固定的准确上游提交构建。fork 修改存为有序 `patches/series`；`overlay/` 仅放新增文件，不能覆盖现有上游文件。补丁冲突必须审阅并修复，禁止失败后静默跳过。
-- Orca ADE、Motrix、DSH、Bitwarden、Obsidian 的 `package` 为 pacman 短名，`aur_package` 为 paru 的 `-electron` 基名。旧名自动替换仅覆盖固定的 `legacy_versions`，不要把后续 paru 版本加入其中。Orca 从同版本官方 DEB 提取并验证远程模板，GUI 为 `orca-ade`，CLI 为 `orca-ide`，保留 GNOME `orca`。
+- Orca ADE、Motrix、DSH、Bitwarden、Obsidian 的 `package` 为 pacman 短名，`aur_package` 为 paru 的 `-electron` 基名。旧名自动替换仅覆盖固定的 `legacy_versions`，不要把后续 paru 版本加入其中。Orca 从同版本官方 DEB 提取并验证远程模板，GUI 为 `orca-ade`，CLI 为 `orca-cli`，保留 GNOME `orca` 及上游 `orca-ide.desktop` 身份。
 - DNR、Pi-DNR 和 Etcher-DNR 保留已验收版本，源仓库的发布和签名回填 Actions 已停用。
 - MyGo Music 沿用上游 `dev.egoist.music` 身份；不附带 Provider 或插件。旧 MyGo CloudMusic 退出当前维护和分发清单，用户手动安装新包；两者允许并存，数据独立，不迁移旧账号、歌单、缓存或设置。保留旧 Release、标签和已安装用户数据。
 - DNR/Pi/Etcher 进入后读各自 AGENTS.md 和发布文档。DNR 上游同步依 `docs/UPSTREAM.md`，保留可重放补丁和严格 CEF ABI/hash 检查；不要修改用户上游 mirror。CEF 默认跟随已验证稳定 API，显式新 API 需独立 CI 验证。

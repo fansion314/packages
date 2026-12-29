@@ -12,6 +12,19 @@ spec.loader.exec_module(verify_install)
 
 
 class InstallSelectionTests(unittest.TestCase):
+    def test_orca_upgrade_covers_the_launcher_transition_once(self):
+        project = {'id': 'orca-ade', 'repository': 'fansion314/packages', 'packages': ['orca-ade']}
+        settings = {'projects': [project]}
+        old = dict(project='orca-ade', name='orca-ade', repository=project['repository'], version='1.4.326-1')
+        new = dict(old, version='1.4.326-2')
+        def pairs(before, after):
+            return list(verify_install.rename_pairs(settings, {'orca-ade': [before]}, {'orca-ade': [after]}))
+        self.assertEqual(pairs(old, new), [(old, new)])
+        self.assertEqual(pairs(old, old), [])
+        self.assertEqual(pairs(new, dict(new, version='1.4.327-1')), [])
+        with self.assertRaises(ValueError):
+            pairs(dict(old, repository='other/source'), new)
+
     def test_installed_name_check_distinguishes_provides_from_real_packages(self):
         script = (ARCH/'test-install.sh').read_text()
         check = script[script.index('installed_names='):script.index('if has_package orca-ade;')]

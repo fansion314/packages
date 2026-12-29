@@ -53,7 +53,7 @@ package() {
   cp -a .build/arch-ssh-template "$resources/ssh-template"
   install -Dm755 arch-linux/orca-ade "$resources/bin/orca-ade"
   ln -s ../lib/orca-ade/bin/orca-ade "$pkgdir/usr/bin/orca-ade"
-  ln -s ../lib/orca-ade/bin/orca-ide "$pkgdir/usr/bin/orca-ide"
+  ln -s ../lib/orca-ade/bin/orca-cli "$pkgdir/usr/bin/orca-cli"
   install -Dm644 arch-linux/orca-ide.desktop "$pkgdir/usr/share/applications/orca-ide.desktop"
   install -Dm644 resources/icon.png "$pkgdir/usr/share/icons/hicolor/256x256/apps/orca-ide.png"
   install -Dm644 resources/build/icon.png "$pkgdir/usr/share/icons/hicolor/1024x1024/apps/orca-ide.png"

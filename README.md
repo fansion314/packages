@@ -30,7 +30,9 @@ GitHub 源码与发布地址：**https://github.com/fansion314/packages**。
 ### Orca ADE
 
 [Orca](https://github.com/stablyai/orca) 使用 Arch 的 `electron` 元包，随系统的稳定版升级。
-运行 `orca-ade` 启动桌面，使用 `orca-ide --help` 查看 CLI。保留 `orca://` 协议，
+运行 `orca-ade` 启动桌面，使用 `orca-cli --help` 查看命令行帮助。
+从 `1.4.326-2` 起，命令行入口由 `orca-ide` 改为 `orca-cli`，请同步更新自己的脚本。
+保留 `orca://` 协议，
 可与使用 `/usr/bin/orca` 的 GNOME 屏幕阅读器共存。
 桌面、CLI 和本机辅助程序从固定提交构建。SSH 跨平台部署模板及其引用资源来自同版本
 官方 DEB，单独校验和存放。软件更新由 pacman 或 paru 管理。

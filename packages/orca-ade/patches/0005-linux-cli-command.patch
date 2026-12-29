@@ -1,0 +1,484 @@
+diff --git a/config/electron-builder.config.cjs b/config/electron-builder.config.cjs
+--- a/config/electron-builder.config.cjs
++++ b/config/electron-builder.config.cjs
+@@ -1011,7 +1011,7 @@
+       },
+       {
+         from: 'resources/linux/bin/orca-ide',
+-        to: 'bin/orca-ide'
++        to: 'bin/orca-cli'
+       },
+       {
+         from: 'node_modules/@agent-browser/cli-linux-${arch}-gnu/bin/agent-browser',
+@@ -1108,7 +1108,7 @@
+   if (electronPlatformName === 'win32') {
+     return
+   }
+-  for (const launcherName of ['orca', 'orca-ide']) {
++  for (const launcherName of ['orca', 'orca-cli']) {
+     const launcherPath = join(resourcesDir, 'bin', launcherName)
+     if (!existsSync(launcherPath)) {
+       continue
+diff --git a/resources/linux/bin/orca-ide b/resources/linux/bin/orca-ide
+--- a/resources/linux/bin/orca-ide
++++ b/resources/linux/bin/orca-ide
+@@ -33,6 +33,7 @@
+ 
+ # The desktop shim also implements the plain-Node mode used by local serve.
+ ELECTRON=/usr/bin/electron
++export ORCA_CLI_COMMAND="${ORCA_CLI_COMMAND:-$SCRIPT_DIR/orca-cli}"
+ export ORCA_APP_EXECUTABLE="$SCRIPT_DIR/orca-ade"
+ export ORCA_APP_RESOURCES_PATH="$RESOURCES_DIR"
+ export ORCA_ORCAD_TEMPLATE_PATH="$RESOURCES_DIR/ssh-template/orcad-template"
+diff --git a/src/cli/orchestration/recovery/orchestration-recovery-command.ts b/src/cli/orchestration/recovery/orchestration-recovery-command.ts
+--- a/src/cli/orchestration/recovery/orchestration-recovery-command.ts
++++ b/src/cli/orchestration/recovery/orchestration-recovery-command.ts
+@@ -9,7 +9,7 @@
+   if (env.ORCA_DEV_REPO_ROOT) {
+     return 'orca-dev'
+   }
+-  return platform === 'linux' ? 'orca-ide' : 'orca'
++  return platform === 'linux' ? 'orca-cli' : 'orca'
+ }
+ 
+ export function buildOrchestrationRecoveryCommand(
+diff --git a/src/cli/orchestration/recovery/runtime-compatibility.ts b/src/cli/orchestration/recovery/runtime-compatibility.ts
+--- a/src/cli/orchestration/recovery/runtime-compatibility.ts
++++ b/src/cli/orchestration/recovery/runtime-compatibility.ts
+@@ -12,6 +12,7 @@
+   return name === 'orca' || name === 'orca-ide' || name === 'orca-dev' ? name : undefined
+ }
+ 
++// Legacy RPC peers use orca-ide as the Linux command identifier.
+ export function resolveCompatibilityCliCommand(): 'orca' | 'orca-ide' | 'orca-dev' {
+   return (
+     compatibilityCommand(process.env.ORCA_CLI_COMMAND) ??
+@@ -49,7 +50,7 @@
+   return process.env.ORCA_DEV_CLI_INVOCATION === '1' || isOrcaDevProfile(process.env)
+ }
+ 
+-// Linux desktop installs the app CLI as `orca-ide` (GNOME's screen reader owns `orca`), while
++// Linux desktop installs the app CLI as `orca-cli` (GNOME's screen reader owns `orca`), while
+ // Orca terminals advertise their shim via ORCA_CLI_COMMAND, dev launchers are `orca-dev`, and
+ // SSH/headless Node CLIs stay `orca`.
+ export function resolveInvokedCliCommand(): string {
+@@ -63,7 +64,7 @@
+   if (isDevCliInvocation()) {
+     return 'orca-dev'
+   }
+-  return process.env.ELECTRON_RUN_AS_NODE === '1' ? 'orca-ide' : 'orca'
++  return process.env.ELECTRON_RUN_AS_NODE === '1' ? 'orca-cli' : 'orca'
+ }
+ 
+ // Command lines only: leaves `name:orca`, paths, `orca://`, `orca-ide` and quoted `orca` names intact.
+diff --git a/src/cli/runtime/app-launch/serve-app-launcher.ts b/src/cli/runtime/app-launch/serve-app-launcher.ts
+--- a/src/cli/runtime/app-launch/serve-app-launcher.ts
++++ b/src/cli/runtime/app-launch/serve-app-launcher.ts
+@@ -12,9 +12,9 @@
+   )
+ }
+ 
+-/** Linux installs the app's CLI as `orca-ide`: a bare `orca` there is often the screen reader. */
++/** Linux installs the app's CLI as `orca-cli`: a bare `orca` there is often the screen reader. */
+ export function appCliName(platform: NodeJS.Platform): string {
+-  return platform === 'linux' ? 'orca-ide' : 'orca'
++  return platform === 'linux' ? 'orca-cli' : 'orca'
+ }
+ 
+ const NOT_AN_APP_CLI =
+diff --git a/src/cli/skills/stubs/_shared/cli-resolution.md b/src/cli/skills/stubs/_shared/cli-resolution.md
+--- a/src/cli/skills/stubs/_shared/cli-resolution.md
++++ b/src/cli/skills/stubs/_shared/cli-resolution.md
+@@ -10,7 +10,7 @@
+   in sessions it starts when it knows their executable, such as WSL terminals and agent
+   chats.
+ - Otherwise, in a dev checkout whose session exposes `ORCA_DEV_REPO_ROOT`, use `orca-dev`.
+-- Otherwise, on Linux outside an Orca-managed terminal, use `orca-ide`. Never run bare
++- Otherwise, on Linux outside an Orca-managed terminal, use `orca-cli`. Never run bare
+   `orca` there — outside Orca's terminals it normally resolves to the
+   GNOME Orca screen reader (`/usr/bin/orca`) and starts speech on the user's machine.
+ - Otherwise, use `orca`.
+diff --git a/src/cli/specs/serve.ts b/src/cli/specs/serve.ts
+--- a/src/cli/specs/serve.ts
++++ b/src/cli/specs/serve.ts
+@@ -100,7 +100,7 @@
+       'macOS writes a LaunchAgent; Linux writes a systemd user unit. Both run `orca serve --supervise --no-pairing` for this profile, so the server restarts with growing delays and gives up after repeated failures instead of looping.',
+       'The service never prints a pairing link to its log. Pair clients with `orca pair` while it runs, or from the desktop app.',
+       'On Linux the service stops at logout unless lingering is on (`loginctl enable-linger`); install reports it.',
+-      "Reinstalling replaces the unit and clears a previous give-up. --command defaults to the installed Orca app's `orca` command on PATH (`orca-ide` on Linux) and must not be a launcher tied to one Orca version. --dry-run prints the unit without installing it.",
++      "Reinstalling replaces the unit and clears a previous give-up. --command defaults to the installed Orca app's `orca` command on PATH (`orca-cli` on Linux) and must not be a launcher tied to one Orca version. --dry-run prints the unit without installing it.",
+       "Needs the Orca app installed on this machine. The `orca` command in an Orca terminal on an SSH host belongs to that connection's server and cannot install a service.",
+       'Not available on Windows yet.'
+     ],
+diff --git a/src/main/acp/requests/acp-antigravity-worker-orchestration-approval.ts b/src/main/acp/requests/acp-antigravity-worker-orchestration-approval.ts
+--- a/src/main/acp/requests/acp-antigravity-worker-orchestration-approval.ts
++++ b/src/main/acp/requests/acp-antigravity-worker-orchestration-approval.ts
+@@ -6,7 +6,7 @@
+ import { tokenizeSimpleCommand } from './acp-simple-command-tokenizer'
+ import { isPlainRecord } from '#shared/validation/plain-record'
+ 
+-const BARE_ORCA_LAUNCHER_POSIX = /^orca(?:-dev|-ide)?$/
++const BARE_ORCA_LAUNCHER_POSIX = /^orca(?:-dev|-cli)?$/
+ const BARE_ORCA_LAUNCHER_WIN32 = /^orca(?:-dev|-ide)?(?:\.exe)?$/i
+ 
+ const COMMAND_INPUT_KEYS = ['CommandLine', 'command_line', 'commandLine', 'command'] as const
+@@ -125,8 +125,8 @@
+   if (stem === pinnedStem) {
+     return true
+   }
+-  // Packaged Linux desktops pin ORCA_CLI_COMMAND to `<shim>/orca` while worker prompts run `orca-ide`.
+-  return platform === 'linux' && pinnedStem === 'orca' && stem === 'orca-ide'
++  // Packaged Linux desktops pin ORCA_CLI_COMMAND to `<shim>/orca` while worker prompts run `orca-cli`.
++  return platform === 'linux' && pinnedStem === 'orca' && stem === 'orca-cli'
+ }
+ 
+ function matchOrcaLauncher(
+diff --git a/src/main/cli/packaged-assets/bundled-cli-launcher-path.ts b/src/main/cli/packaged-assets/bundled-cli-launcher-path.ts
+--- a/src/main/cli/packaged-assets/bundled-cli-launcher-path.ts
++++ b/src/main/cli/packaged-assets/bundled-cli-launcher-path.ts
+@@ -1,7 +1,7 @@
+ import { join } from 'node:path'
+ 
+-// Why `orca-ide` on Linux: GNOME Orca ships /usr/bin/orca, so the CLI never claims that name.
+-export const LINUX_CLI_COMMAND_NAME = 'orca-ide'
++// Why `orca-cli` on Linux: GNOME Orca ships /usr/bin/orca, so the CLI never claims that name.
++export const LINUX_CLI_COMMAND_NAME = 'orca-cli'
+ 
+ // Keep path-only callers independent of cli-installer's Electron dependency.
+ export function getBundledLauncherPath(
+diff --git a/src/main/ipc/pty/spawn/claude-plugin-update-env.ts b/src/main/ipc/pty/spawn/claude-plugin-update-env.ts
+--- a/src/main/ipc/pty/spawn/claude-plugin-update-env.ts
++++ b/src/main/ipc/pty/spawn/claude-plugin-update-env.ts
+@@ -47,7 +47,7 @@
+   const folder = claudeResumeFolderLaunch(line, shell)
+   const launch = folder ? line.slice(0, folder.wordsStart) + line.slice(folder.claudeStart) : line
+   if (
+-    /^(?:claude|orca(?:-dev|-ide)?)$/.test(getAgentLaunchExecutableName(launch)) &&
++    /^(?:claude|orca(?:-dev|-ide|-cli)?)$/.test(getAgentLaunchExecutableName(launch)) &&
+     !COMMAND_SETS_OWN_ENVIRONMENT.test(launch) &&
+     !choosesClaudePluginUpdates(userEnv) &&
+     !choosesClaudePluginUpdates(projectEnv) &&
+diff --git a/src/main/mcp-servers/terminal/terminal-mcp-claude-adapters.ts b/src/main/mcp-servers/terminal/terminal-mcp-claude-adapters.ts
+--- a/src/main/mcp-servers/terminal/terminal-mcp-claude-adapters.ts
++++ b/src/main/mcp-servers/terminal/terminal-mcp-claude-adapters.ts
+@@ -200,7 +200,7 @@
+  *  teammate's command line; the relay env reaches teammates through the team's env. */
+ export const claudeAgentTeams: TerminalMcpAdapter = {
+   agent: 'claude',
+-  executables: ['orca', 'orca-dev', 'orca-ide'],
++  executables: ['orca', 'orca-dev', 'orca-cli', 'orca-ide'],
+   launcher: { subcommand: 'claude-teams', runs: 'claude' },
+   // Agent Teams runs in neither WSL nor Windows (tui-agent-config.ts).
+   wsl: false,
+diff --git a/src/main/runtime/orchestration/workers/launch/orchestration-cli-command.ts b/src/main/runtime/orchestration/workers/launch/orchestration-cli-command.ts
+--- a/src/main/runtime/orchestration/workers/launch/orchestration-cli-command.ts
++++ b/src/main/runtime/orchestration/workers/launch/orchestration-cli-command.ts
+@@ -18,7 +18,7 @@
+   structuredWorkerSession
+ } from '../../terminal-authority/structured-sessions/structured-worker-authority'
+ 
+-export type OrchestrationCliCommand = 'orca' | 'orca-dev' | 'orca-ide'
++export type OrchestrationCliCommand = 'orca' | 'orca-dev' | 'orca-ide' | 'orca-cli'
+ 
+ /** Dev builds run the CLI as `orca-dev`; a packaged app, or a process with no app, must not advertise it. */
+ export function runtimeOrchestrationCliCommand(): OrchestrationCliCommand | undefined {
+@@ -28,9 +28,9 @@
+ function nativeHostOrchestrationCliCommand(
+   hostPlatform: NodeJS.Platform = process.platform,
+   skipLinuxRename: boolean = skipsLinuxOrcaCliRename(false)
+-): 'orca' | 'orca-ide' {
++): 'orca' | 'orca-cli' {
+   // GNOME's screen reader installs `/usr/bin/orca` on Linux desktops; headless Linux servers keep `orca`.
+-  return hostPlatform === 'linux' && !skipLinuxRename ? 'orca-ide' : 'orca'
++  return hostPlatform === 'linux' && !skipLinuxRename ? 'orca-cli' : 'orca'
+ }
+ 
+ /** What a local, non-WSL terminal is told to run; a structured session is always one. */
+diff --git a/src/main/runtime/orchestration/workers/launch/windows-brief-pointer-sandbox-hint.ts b/src/main/runtime/orchestration/workers/launch/windows-brief-pointer-sandbox-hint.ts
+--- a/src/main/runtime/orchestration/workers/launch/windows-brief-pointer-sandbox-hint.ts
++++ b/src/main/runtime/orchestration/workers/launch/windows-brief-pointer-sandbox-hint.ts
+@@ -23,7 +23,7 @@
+ /** Build the single-line Windows brief pointer, optionally appending the reused Codex sandbox sentence. */
+ export function buildWindowsDispatchBriefPointerWithHint(
+   dispatchId: string,
+-  cli: 'orca' | 'orca-dev' | 'orca-ide' = 'orca',
++  cli: 'orca' | 'orca-dev' | 'orca-ide' | 'orca-cli' = 'orca',
+   sandboxHint?: WindowsDispatchBriefSandboxHint
+ ): string {
+   const base = buildWindowsDispatchBriefPointer(dispatchId, cli)
+diff --git a/src/main/startup/linux-display/ensure-virtual-display.ts b/src/main/startup/linux-display/ensure-virtual-display.ts
+--- a/src/main/startup/linux-display/ensure-virtual-display.ts
++++ b/src/main/startup/linux-display/ensure-virtual-display.ts
+@@ -119,7 +119,7 @@
+ export const MISSING_LINUX_DISPLAY_MESSAGE = [
+   'Orca needs a usable display server, but the selected X11 or Wayland endpoint is unavailable.',
+   'Check DISPLAY, WAYLAND_DISPLAY, XDG_RUNTIME_DIR, and any --ozone-platform override.',
+-  `Use \`orca-ide serve\` to run headless. On a bare server, ${XVFB_INSTALL_GUIDANCE}`
++  `Use \`orca-cli serve\` to run headless. On a bare server, ${XVFB_INSTALL_GUIDANCE}`
+ ].join('\n')
+ 
+ export const MISSING_SERVE_DISPLAY_MESSAGE = [
+diff --git a/src/renderer/src/components/settings/cli/install/CliSection.tsx b/src/renderer/src/components/settings/cli/install/CliSection.tsx
+--- a/src/renderer/src/components/settings/cli/install/CliSection.tsx
++++ b/src/renderer/src/components/settings/cli/install/CliSection.tsx
+@@ -48,7 +48,7 @@
+   if (platform === 'linux') {
+     return t(
+       'auto.components.settings.CliSection.installDescription.linux',
+-      'Register `orca-ide` in ~/.local/bin.'
++      'Register `orca-cli` in ~/.local/bin.'
+     )
+   }
+   if (platform === 'win32') {
+@@ -64,7 +64,7 @@
+ }
+ 
+ function getFallbackCommandName(platform: string): string {
+-  return platform === 'linux' ? 'orca-ide' : 'orca'
++  return platform === 'linux' ? 'orca-cli' : 'orca'
+ }
+ 
+ export function CliSection({
+diff --git a/src/renderer/src/i18n/locales/de.json b/src/renderer/src/i18n/locales/de.json
+--- a/src/renderer/src/i18n/locales/de.json
++++ b/src/renderer/src/i18n/locales/de.json
+@@ -11088,7 +11088,7 @@
+           "71e5d9feae": "Im Dateimanager anzeigen",
+           "installDescription": {
+             "darwin": "`orca` in /usr/local/bin registrieren.",
+-            "linux": "`orca-ide` in ~/.local/bin registrieren.",
++            "linux": "`orca-cli` in ~/.local/bin registrieren.",
+             "unsupported": "Die CLI-Registrierung ist auf dieser Plattform noch nicht verfügbar.",
+             "win32": "`orca` in deinem Benutzer-PATH registrieren."
+           }
+diff --git a/src/renderer/src/i18n/locales/en.json b/src/renderer/src/i18n/locales/en.json
+--- a/src/renderer/src/i18n/locales/en.json
++++ b/src/renderer/src/i18n/locales/en.json
+@@ -11102,7 +11102,7 @@
+           "71e5d9feae": "Show in file manager",
+           "installDescription": {
+             "darwin": "Register `orca` in /usr/local/bin.",
+-            "linux": "Register `orca-ide` in ~/.local/bin.",
++            "linux": "Register `orca-cli` in ~/.local/bin.",
+             "unsupported": "CLI registration is not yet available on this platform.",
+             "win32": "Register `orca` in your user PATH."
+           }
+diff --git a/src/renderer/src/i18n/locales/es.json b/src/renderer/src/i18n/locales/es.json
+--- a/src/renderer/src/i18n/locales/es.json
++++ b/src/renderer/src/i18n/locales/es.json
+@@ -10131,7 +10131,7 @@
+           "71e5d9feae": "Mostrar en el administrador de archivos",
+           "installDescription": {
+             "darwin": "Registra `orca` en /usr/local/bin.",
+-            "linux": "Registra `orca-ide` en ~/.local/bin.",
++            "linux": "Registra `orca-cli` en ~/.local/bin.",
+             "unsupported": "El registro de la CLI aún no está disponible en esta plataforma.",
+             "win32": "Registra `orca` en el PATH de tu usuario."
+           }
+diff --git a/src/renderer/src/i18n/locales/fr.json b/src/renderer/src/i18n/locales/fr.json
+--- a/src/renderer/src/i18n/locales/fr.json
++++ b/src/renderer/src/i18n/locales/fr.json
+@@ -10791,7 +10791,7 @@
+           "71e5d9feae": "Afficher dans le Gestionnaire de fichiers",
+           "installDescription": {
+             "darwin": "Enregistrer `orca` dans /usr/local/bin.",
+-            "linux": "Enregistrer `orca-ide` dans ~/.local/bin.",
++            "linux": "Enregistrer `orca-cli` dans ~/.local/bin.",
+             "unsupported": "L'enregistrement du CLI n'est pas encore disponible sur cette plateforme.",
+             "win32": "Enregistrer `orca` dans votre PATH utilisateur."
+           }
+diff --git a/src/renderer/src/i18n/locales/ja.json b/src/renderer/src/i18n/locales/ja.json
+--- a/src/renderer/src/i18n/locales/ja.json
++++ b/src/renderer/src/i18n/locales/ja.json
+@@ -9901,7 +9901,7 @@
+           "71e5d9feae": "ファイルマネージャーで表示",
+           "installDescription": {
+             "darwin": "`orca` を /usr/local/bin に登録します。",
+-            "linux": "`orca-ide` を ~/.local/bin に登録します。",
++            "linux": "`orca-cli` を ~/.local/bin に登録します。",
+             "unsupported": "CLI 登録はこのプラットフォームではまだ利用できません。",
+             "win32": "`orca` をユーザーの PATH に登録します。"
+           }
+diff --git a/src/renderer/src/i18n/locales/ko.json b/src/renderer/src/i18n/locales/ko.json
+--- a/src/renderer/src/i18n/locales/ko.json
++++ b/src/renderer/src/i18n/locales/ko.json
+@@ -9903,7 +9903,7 @@
+           "71e5d9feae": "파일 관리자에서 보기",
+           "installDescription": {
+             "darwin": "/usr/local/bin에 `orca`를 등록합니다.",
+-            "linux": "~/.local/bin에 `orca-ide`를 등록합니다.",
++            "linux": "~/.local/bin에 `orca-cli`를 등록합니다.",
+             "unsupported": "이 플랫폼에서는 아직 CLI 등록을 사용할 수 없습니다.",
+             "win32": "사용자 PATH에 `orca`를 등록합니다."
+           }
+diff --git a/src/renderer/src/i18n/locales/pt.json b/src/renderer/src/i18n/locales/pt.json
+--- a/src/renderer/src/i18n/locales/pt.json
++++ b/src/renderer/src/i18n/locales/pt.json
+@@ -9560,7 +9560,7 @@
+           "71e5d9feae": "Mostrar no Gerenciador de Arquivos",
+           "installDescription": {
+             "darwin": "Registrar `orca` em /usr/local/bin.",
+-            "linux": "Registrar `orca-ide` em ~/.local/bin.",
++            "linux": "Registrar `orca-cli` em ~/.local/bin.",
+             "unsupported": "O registro da CLI ainda não está disponível nesta plataforma.",
+             "win32": "Registrar `orca` no seu PATH de usuário."
+           }
+diff --git a/src/renderer/src/i18n/locales/ru.json b/src/renderer/src/i18n/locales/ru.json
+--- a/src/renderer/src/i18n/locales/ru.json
++++ b/src/renderer/src/i18n/locales/ru.json
+@@ -11596,7 +11596,7 @@
+           "71e5d9feae": "Показать в файловом менеджере",
+           "installDescription": {
+             "darwin": "Зарегистрировать `orca` в /usr/local/bin.",
+-            "linux": "Зарегистрировать `orca-ide` в ~/.local/bin.",
++            "linux": "Зарегистрировать `orca-cli` в ~/.local/bin.",
+             "unsupported": "Регистрация CLI пока недоступна на этой платформе.",
+             "win32": "Зарегистрировать `orca` в пользовательском PATH."
+           }
+diff --git a/src/renderer/src/i18n/locales/tr.json b/src/renderer/src/i18n/locales/tr.json
+--- a/src/renderer/src/i18n/locales/tr.json
++++ b/src/renderer/src/i18n/locales/tr.json
+@@ -11091,7 +11091,7 @@
+           "71e5d9feae": "Dosya Yöneticisinde Göster",
+           "installDescription": {
+             "darwin": "`orca` komutunu /usr/local/bin içine kaydedin.",
+-            "linux": "`orca-ide` komutunu ~/.local/bin içine kaydedin.",
++            "linux": "`orca-cli` komutunu ~/.local/bin içine kaydedin.",
+             "unsupported": "CLI kaydı bu platformda henüz kullanılamıyor.",
+             "win32": "`orca` komutunu kullanıcı PATH’inize kaydedin."
+           }
+diff --git a/src/renderer/src/i18n/locales/zh-Hant.json b/src/renderer/src/i18n/locales/zh-Hant.json
+--- a/src/renderer/src/i18n/locales/zh-Hant.json
++++ b/src/renderer/src/i18n/locales/zh-Hant.json
+@@ -11087,7 +11087,7 @@
+           "71e5d9feae": "在檔案總管中顯示",
+           "installDescription": {
+             "darwin": "在 /usr/local/bin 中註冊 `orca`。",
+-            "linux": "在 ~/.local/bin 中註冊 `orca-ide`。",
++            "linux": "在 ~/.local/bin 中註冊 `orca-cli`。",
+             "unsupported": "此平台尚未提供 CLI 註冊功能。",
+             "win32": "在你的使用者 PATH 中註冊 `orca`。"
+           }
+diff --git a/src/renderer/src/i18n/locales/zh.json b/src/renderer/src/i18n/locales/zh.json
+--- a/src/renderer/src/i18n/locales/zh.json
++++ b/src/renderer/src/i18n/locales/zh.json
+@@ -9903,7 +9903,7 @@
+           "71e5d9feae": "在文件管理器中显示",
+           "installDescription": {
+             "darwin": "在 /usr/local/bin 中注册 `orca`。",
+-            "linux": "在 ~/.local/bin 中注册 `orca-ide`。",
++            "linux": "在 ~/.local/bin 中注册 `orca-cli`。",
+             "unsupported": "此平台暂不支持 CLI 注册。",
+             "win32": "在用户 PATH 中注册 `orca`。"
+           }
+diff --git a/src/renderer/src/web/preload-api/host-capabilities/web-cli-api.ts b/src/renderer/src/web/preload-api/host-capabilities/web-cli-api.ts
+--- a/src/renderer/src/web/preload-api/host-capabilities/web-cli-api.ts
++++ b/src/renderer/src/web/preload-api/host-capabilities/web-cli-api.ts
+@@ -4,7 +4,7 @@
+ export function createCliApi(): NonNullable<Partial<PreloadApi>['cli']> {
+   const status = {
+     platform: getBrowserPlatform(),
+-    commandName: getBrowserPlatform() === 'linux' ? 'orca-ide' : 'orca',
++    commandName: getBrowserPlatform() === 'linux' ? 'orca-cli' : 'orca',
+     commandPath: null,
+     pathDirectory: null,
+     pathConfigured: false,
+diff --git a/src/shared/agent-launch/catalog/tui-agent-config.ts b/src/shared/agent-launch/catalog/tui-agent-config.ts
+--- a/src/shared/agent-launch/catalog/tui-agent-config.ts
++++ b/src/shared/agent-launch/catalog/tui-agent-config.ts
+@@ -35,7 +35,7 @@
+   'claude-agent-teams': {
+     // This launch mode uses Orca’s CLI wrapper rather than a separate agent binary.
+     detectCmd: 'orca',
+-    detectCmdAliases: ['orca-dev', 'orca-ide'],
++    detectCmdAliases: ['orca-dev', 'orca-cli', 'orca-ide'],
+     // Orca’s always-present shim alone must not report installed Agent Teams without Claude.
+     detectRequiredCommands: ['claude'],
+     // Windows/WSL use Claude’s in-process fallback, not this native-pane/tmux wrapper.
+diff --git a/src/shared/agent-session/view/messages/orchestration-mail-display-text.ts b/src/shared/agent-session/view/messages/orchestration-mail-display-text.ts
+--- a/src/shared/agent-session/view/messages/orchestration-mail-display-text.ts
++++ b/src/shared/agent-session/view/messages/orchestration-mail-display-text.ts
+@@ -21,7 +21,7 @@
+   const replyStart = text.lastIndexOf('\n', separatorStart - 1)
+   const reply = text.slice(replyStart + 1, separatorStart)
+   const match =
+-    /^\[Reply: orca(?:-dev|-ide)? orchestration reply --id (\S+)(?: --from \S+)? --body "\.\.\."\]$/.exec(
++    /^\[Reply: orca(?:-dev|-ide|-cli)? orchestration reply --id (\S+)(?: --from \S+)? --body "\.\.\."\]$/.exec(
+       reply
+     )
+   if (match?.[1] !== mail.messageId || replyStart < headerEnd + 10) {
+diff --git a/src/shared/cli/orca-cli-command-name.ts b/src/shared/cli/orca-cli-command-name.ts
+--- a/src/shared/cli/orca-cli-command-name.ts
++++ b/src/shared/cli/orca-cli-command-name.ts
+@@ -2,7 +2,7 @@
+ 
+ export function getOrcaCliCommandNameForPlatform(platform: NodeJS.Platform): string {
+   if (platform === 'linux') {
+-    return 'orca-ide'
++    return 'orca-cli'
+   }
+   if (platform === 'win32') {
+     return 'orca.cmd'
+@@ -10,7 +10,7 @@
+   return 'orca'
+ }
+ 
+-/** The GNOME-conflict `orca-ide` rename is desktop-only: SSH relays and headless Orca servers put plain `orca` on PATH. */
++/** The GNOME-conflict `orca-cli` rename is desktop-only: SSH relays and headless Orca servers put plain `orca` on PATH. */
+ export function skipsLinuxOrcaCliRename(isRemote: boolean | undefined): boolean {
+   if (isRemote) {
+     return true
+diff --git a/src/shared/cli/orca-cli-display-command.ts b/src/shared/cli/orca-cli-display-command.ts
+--- a/src/shared/cli/orca-cli-display-command.ts
++++ b/src/shared/cli/orca-cli-display-command.ts
+@@ -5,7 +5,7 @@
+ export const ORCA_CLI_SHELL_LAUNCHER = '"${ORCA_CLI_COMMAND:-orca}"'
+ 
+ /** The launcher's absolute path as one plain word, as a local Codex bot is given it. */
+-const ORCA_CLI_PATH = String.raw`/(?:[\w./:=@,+-]*/)?orca(?:-dev|-ide)?`
++const ORCA_CLI_PATH = String.raw`/(?:[\w./:=@,+-]*/)?orca(?:-dev|-ide|-cli)?`
+ const WHOLE_ORCA_CLI_PATH = new RegExp(`^${ORCA_CLI_PATH}$`)
+ 
+ /** By name only: a client can't know its host's launcher path, so this never approves a command. */
+diff --git a/src/shared/cli/orca-cli-invocations.ts b/src/shared/cli/orca-cli-invocations.ts
+--- a/src/shared/cli/orca-cli-invocations.ts
++++ b/src/shared/cli/orca-cli-invocations.ts
+@@ -6,7 +6,7 @@
+ import { orcaCliDisplayToolInput } from './orca-cli-display-command'
+ 
+ // The published launcher names per platform, plus the dev build's.
+-export const ORCA_CLI_BASENAME = /^orca(?:-dev|-ide)?(?:\.cmd|\.exe)?$/i
++export const ORCA_CLI_BASENAME = /^orca(?:-dev|-ide|-cli)?(?:\.cmd|\.exe)?$/i
+ const ENV_ASSIGNMENT = /^[A-Za-z_][A-Za-z0-9_]*=/
+ const TIMEOUT_VALUE_FLAG = /^(?:-[sk]|--signal|--kill-after)$/
+ 
+diff --git a/src/shared/native-chat/transcript/turns/native-chat-acting-turns.ts b/src/shared/native-chat/transcript/turns/native-chat-acting-turns.ts
+--- a/src/shared/native-chat/transcript/turns/native-chat-acting-turns.ts
++++ b/src/shared/native-chat/transcript/turns/native-chat-acting-turns.ts
+@@ -8,7 +8,7 @@
+ 
+ // The orca and gh invocations that post where someone else reads them.
+ const POSTS =
+-  /(?:\borca(?:-dev|-ide)?\}?"?\s+(?:slack\s+(?:post|attach)|bot\s+reply|linear\s+(?:comment|create|save-issue))|\bgh\s+(?:pr|issue)\s+(?:comment|review|create))\b/
++  /(?:\borca(?:-dev|-ide|-cli)?\}?"?\s+(?:slack\s+(?:post|attach)|bot\s+reply|linear\s+(?:comment|create|save-issue))|\bgh\s+(?:pr|issue)\s+(?:comment|review|create))\b/
+ 
+ function toolCommand(input: unknown): string {
+   const command =
+diff --git a/src/shared/orchestration/workers/dispatch-brief-pointer.ts b/src/shared/orchestration/workers/dispatch-brief-pointer.ts
+--- a/src/shared/orchestration/workers/dispatch-brief-pointer.ts
++++ b/src/shared/orchestration/workers/dispatch-brief-pointer.ts
+@@ -1,12 +1,12 @@
+ // Bounded scan covers the single-line pointer plus an optional same-line sandbox hint and pasted_content wrappers.
+ const BRIEF_POINTER_SCAN_LIMIT = 1024
+ const BRIEF_POINTER_RE =
+-  /^\s*(?:<pasted_content[^>]{0,64}>\s*)*You are a worker started by Orca, the multi-agent IDE you are running in\. Get your task from Orca by running `?(?:orca(?:-dev|-ide)?)\s+orchestration\s+brief\s+--dispatch\s+(ctx_[A-Za-z0-9_-]+)`?(?:,\s+then follow it\.?)?(?:[ \t]+[^\r\n]+)?(?:\s*<\/pasted_content>)*\s*$/
++  /^\s*(?:<pasted_content[^>]{0,64}>\s*)*You are a worker started by Orca, the multi-agent IDE you are running in\. Get your task from Orca by running `?(?:orca(?:-dev|-ide|-cli)?)\s+orchestration\s+brief\s+--dispatch\s+(ctx_[A-Za-z0-9_-]+)`?(?:,\s+then follow it\.?)?(?:[ \t]+[^\r\n]+)?(?:\s*<\/pasted_content>)*\s*$/
+ 
+ /** Single-line Windows terminal worker pointer; backticks stay intact under PowerShell single quotes and cmd double quotes. */
+ export function buildWindowsDispatchBriefPointer(
+   dispatchId: string,
+-  cli: 'orca' | 'orca-dev' | 'orca-ide' = 'orca'
++  cli: 'orca' | 'orca-dev' | 'orca-ide' | 'orca-cli' = 'orca'
+ ): string {
+   return `You are a worker started by Orca, the multi-agent IDE you are running in. Get your task from Orca by running \`${cli} orchestration brief --dispatch ${dispatchId}\`, then follow it.`
+ }

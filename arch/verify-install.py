@@ -61,6 +61,11 @@ def rename_pairs(settings, previous, candidate):
     """Only exercise migrations actually crossing the last accepted snapshot."""
     for project in settings['projects']:
         old = project.get('previous_package')
+        # The package keeps its name when its installed CLI changes.
+        if project['id'] == 'orca-ade' and 'orca-ade' in previous and 'orca-ade' in candidate:
+            if (previous['orca-ade'][0]['version'] == '1.4.326-1'
+                    and candidate['orca-ade'][0]['version'] != '1.4.326-1'):
+                old = 'orca-ade'
         if not old or old not in previous:
             continue
         new, = project['packages']
@@ -97,13 +102,20 @@ def verify_upgrades(site, settings):
             archives.append(str(archive))
         subprocess.run(['pacman', '-U', '--noconfirm', *archives], check=True)
         subprocess.run(['pacman', '-Q', *[old['name'] for old, _ in pairs]], check=True)
-        # No explicit package targets here. Only replaces should initiate this transaction.
+        # Let pacman choose the upgrades and replacements without explicit package targets.
+        if any(old['name'] == 'orca-ade' for old, _ in pairs):
+            if not os.access('/usr/bin/orca-ide', os.X_OK):
+                raise ValueError('Previous Orca CLI missing before upgrade')
         subprocess.run(['pacman', '-Syu', '--noconfirm'], check=True)
         installed = set(subprocess.check_output(['pacman', '-Q'], text=True).splitlines())
         for old, new in pairs:
-            if (any(p.startswith(old['name']+' ') for p in installed)
-                    or new['name']+' '+new['version'] not in installed):
+            stale = old['name'] != new['name'] and any(p.startswith(old['name']+' ') for p in installed)
+            if stale or new['name']+' '+new['version'] not in installed:
                 raise ValueError('Failed pacman upgrade from '+old['name'])
+            if new['name'] == 'orca-ade':
+                if os.path.lexists('/usr/bin/orca-ide') or not os.access('/usr/bin/orca-cli', os.X_OK):
+                    raise ValueError('Orca upgrade did not replace the CLI launcher')
+                print('ORCA_CLI_RENAME_OK orca-ide -> orca-cli')
             subprocess.run(['pacman', '-Qk', new['name']], check=True)
             print('PACMAN_RENAME_OK', old['name'], old['version'], '->', new['name'], new['version'])
 

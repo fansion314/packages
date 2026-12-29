@@ -1,7 +1,7 @@
 {
   "id": "orca-ade",
   "version": "1.4.326",
-  "pkgrel": 1,
+  "pkgrel": 2,
   "package": "orca-ade",
   "aur_package": "orca-ade-electron",
   "aliases": ["orca-ide"],
