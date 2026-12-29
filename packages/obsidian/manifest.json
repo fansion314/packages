@@ -1,8 +1,12 @@
 {
   "id": "obsidian",
   "version": "1.15.1",
-  "pkgrel": 1,
-  "package": "obsidian-electron",
+  "pkgrel": 2,
+  "package": "obsidian",
+  "aur_package": "obsidian-electron",
+  "aliases": [],
+  "conflicts": ["obsidian-appimage", "obsidian-bin"],
+  "legacy_versions": ["1.15.1-1", "1.15.0-1", "1.14.5-1", "1.14.4-2"],
   "import": {
     "repository": "fansion314/obsidian",
     "commit": "52f2e494e33eeb8ab646f874d7d069b3da3846b3"

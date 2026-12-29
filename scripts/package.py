@@ -11,7 +11,7 @@ import tarfile
 import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
-IDS = ('bitwarden', 'obsidian', 'motrix', 'deepseek-harness', 'mygo-music', 'longbridge')
+IDS = ('bitwarden', 'obsidian', 'motrix', 'deepseek-harness', 'mygo-music', 'longbridge', 'orca-ade')
 REPOSITORY = 'fansion314/packages'
 
 
@@ -29,11 +29,25 @@ def manifest(project):
         raise ValueError('Invalid pkgrel')
     if 'upstream' in info and not re.fullmatch('[a-f0-9]{40}', info['upstream']['commit']):
         raise ValueError('Upstream must be pinned to a full commit')
-    if info.get('runtime') == 'official-binary':
+    if info.get('runtime') == 'official-binary' or project == 'orca-ade':
         if not re.fullmatch('[a-f0-9]{64}', info['source']['sha256']):
             raise ValueError('Official binary must have a pinned SHA-256')
         if not info['source']['url'].startswith('https://'):
             raise ValueError('Official binary source requires HTTPS')
+    if project == 'orca-ade':
+        version = info['version']
+        if (info['upstream']['tag'] != 'v'+version or
+                info['source']['url'] != f'https://github.com/stablyai/orca/releases/download/v{version}/orca-ide_{version}_amd64.deb'):
+            raise ValueError('Orca deployment template must match the source release')
+    if 'aur_package' in info:
+        names = [info['package'], info['aur_package'], *info.get('aliases', []), *info['conflicts']]
+        if (info['aur_package'] != info['package']+'-electron' or
+                any(not re.fullmatch(r'[a-z0-9][a-z0-9+._-]*', s) for s in names)):
+            raise ValueError('Invalid package name in Electron recipe')
+        versions = info.get('legacy_versions', [])
+        if len(set(versions)) != len(versions) or any(
+                not re.fullmatch(r'[0-9][a-zA-Z0-9._+]*-[1-9][0-9]*', s) for s in versions):
+            raise ValueError('Expected unique, exact legacy pkgver-pkgrel values')
     return info
 
 
@@ -54,7 +68,25 @@ def digest(path):
         return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
-def recipes(project, destination, checksum=None, packaging_ref=None, metadata=False):
+def package_relations(info, name):
+    """All three install channels own the same app. Only pacman migrates old installs."""
+    short, source = info['package'], info['aur_package']
+    binary = source+'-bin'
+    if name not in (short, source, binary):
+        raise ValueError('Unexpected recipe name: '+name)
+    provided = dict.fromkeys([short, source, *info.get('aliases', [])])
+    conflicts = dict.fromkeys([short, source, binary, *info['conflicts']])
+    lines = []
+    for field, items in [('provides', [f'"{n}=$pkgver"' for n in provided if n != name]),
+                         ('conflicts', [f"'{n}'" for n in conflicts if n != name]),
+                         ('replaces', [f"'{source}={v}'" for v in info.get('legacy_versions', [])
+                                       if name == short])]:
+        if items:
+            lines.append(f'{field}=('+' '.join(items)+')')
+    return '\n'.join(lines)
+
+
+def recipes(project, destination, checksum=None, packaging_ref=None, metadata=False, pacman=False):
     info = manifest(project)
     if checksum is not None and not re.fullmatch('[a-f0-9]{64}', checksum):
         raise ValueError('Invalid binary checksum')
@@ -70,6 +102,12 @@ def recipes(project, destination, checksum=None, packaging_ref=None, metadata=Fa
         target = destination/source.name
         shutil.copytree(source, target, dirs_exist_ok=True)
         text = (source/'PKGBUILD').read_text()
+        if 'aur_package' in info:
+            if source.name not in (info['aur_package'], info['aur_package']+'-bin'):
+                raise ValueError('Unknown Electron recipe directory: '+source.name)
+            name = info['package'] if pacman and source.name == info['aur_package'] else source.name
+            values.update(PKGNAME=name, PACMAN_PACKAGE=info['package'],
+                          RELATIONS=package_relations(info, name))
         for name, value in values.items():
             text = text.replace('@'+name+'@', value)
         if re.search(r'@[A-Z_]+@', text):
@@ -153,7 +191,7 @@ def prepare(project, destination):
         apply(project, destination)
     else:
         destination.mkdir(parents=True)
-        recipes(project, destination)
+        recipes(project, destination, pacman=True)
         package = ROOT/'packages'/project
         if project == 'bitwarden':
             shutil.copytree(package/'.github', destination/'.github')
@@ -218,6 +256,14 @@ def finalize(project, archive, destination):
              'toolchain': {name: run(*cmd) for name, cmd in {
                  'node': ['node', '--version'], 'pnpm': ['pnpm', '--version'],
                  'python': ['python', '--version'], 'makepkg': ['makepkg', '--version']}.items()}}
+    if info.get('aur_package'):
+        probe = subprocess.check_output(
+            ['env', 'ELECTRON_RUN_AS_NODE=1', '/usr/bin/electron', '-p', 'JSON.stringify(process.versions)'],
+            text=True)
+        versions = json.loads(probe)
+        build['electron_runtime'] = {k: versions[k] for k in ('electron', 'node', 'modules', 'napi')}
+        if project == 'orca-ade':
+            build['toolchain'].update(bun=run('bun', '--version'), rust=run('rustc', '--version'))
     (destination/'build-info.json').write_text(json.dumps(build, indent=2)+'\n')
     assets = [destination/archive.name, bundle, destination/'build-info.json']
     (destination/'SHA256SUMS').write_text(''.join(f'{digest(p)}  {p.name}\n' for p in assets))
@@ -230,6 +276,14 @@ def finalize(project, archive, destination):
     project_notes = ROOT/'packages'/project/'release-notes.md'
     if project_notes.is_file():
         migration_note += '\n' + project_notes.read_text().strip() + '\n'
+    if 'aur_package' in info:
+        short, source = info['package'], info['aur_package']
+        migration_note += (f'\nInstall with `sudo pacman -Syu fansionia/{short}`. '
+                           f'The paru recipes are `{source}` and `{source}-bin`.\n')
+        if info.get('legacy_versions'):
+            migration_note += (f'Full upgrades offer to replace previously published `{source}` versions. '
+                               'An identical locally built version also matches. Decline to keep that variant. '
+                               'Switch from -bin manually.\n')
     (destination/'notes.md').write_text(
         f"{project} {info['version']} packaging revision {info['pkgrel']} for Arch Linux x86_64.\n\n"
         + runtime_note(info) + 'Install the pacman package directly, '
@@ -247,6 +301,7 @@ def main():
         p.add_argument('project', choices=IDS)
         p.add_argument('destination')
         if name == 'recipes':
+            p.add_argument('--pacman', action='store_true', help='Build the signed repository variant')
             p.add_argument('--checksum'); p.add_argument('--packaging-ref'); p.add_argument('--metadata', action='store_true')
     p = sub.add_parser('finalize'); p.add_argument('project', choices=IDS); p.add_argument('archive'); p.add_argument('destination')
     p = sub.add_parser('resolve'); p.add_argument('tag')
@@ -254,7 +309,7 @@ def main():
     if args.command == 'resolve':
         print(parse_tag(args.tag))
     elif args.command == 'recipes':
-        recipes(args.project, args.destination, args.checksum, args.packaging_ref, args.metadata)
+        recipes(args.project, args.destination, args.checksum, args.packaging_ref, args.metadata, args.pacman)
     elif args.command == 'finalize':
         finalize(args.project, args.archive, args.destination)
     else:

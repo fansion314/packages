@@ -11,7 +11,10 @@ if (( EUID == 0 )); then
     echo 'Run this script as an unprivileged makepkg user.' >&2
     exit 1
 fi
-source ./obsidian-electron/PKGBUILD
+source_recipe=obsidian-electron
+source "./$source_recipe/PKGBUILD"
+source_package=$pkgname
+[[ $source_package == obsidian ]]
 version="${pkgver}-${pkgrel}"
 if [[ ${GITHUB_REF_TYPE:-} == tag && ${GITHUB_REF_NAME:-} != "obsidian-v${version}" ]]; then
     echo "Release tag must be obsidian-v${version}, matching PKGBUILD." >&2
@@ -29,35 +32,37 @@ PKGDEST='$outdir'
 EOF
 
 build_recipe() (
-    local recipe=$1
-    local recipe_dir=${2:-$recipe}
+    local package_name=$1
+    local recipe_dir=$2
     cd "$root/$recipe_dir"
     bash -n PKGBUILD
     makepkg --printsrcinfo > "$metadata"
     diff -u .SRCINFO "$metadata"
-    grep -Fx "pkgname = $recipe" "$metadata"
+    grep -Fx "pkgname = $package_name" "$metadata"
     grep -Fx $'\tarch = x86_64' "$metadata"
     grep -Fx $'\tdepends = electron' "$metadata"
-    if [[ $recipe == obsidian-electron ]]; then
+    if [[ $package_name == "$source_package" ]]; then
         makepkg --config "$config" --cleanbuild --force --noconfirm
     else
         makepkg --config "$config" --cleanbuild --force --noconfirm --noarchive
     fi
-    local appdir="pkg/$recipe/usr/lib/obsidian-electron"
+    local pkgroot="pkg/$package_name"
+    local appdir="$pkgroot/usr/lib/obsidian-electron"
     test -s "$appdir/app.asar"
     test -s "$appdir/obsidian.asar"
     desktop-file-validate "$appdir/md.obsidian.Obsidian.desktop"
-    [[ $(readlink "pkg/$recipe/usr/bin/obsidian") == /usr/lib/obsidian-electron/obsidian ]]
-    [[ $(readlink "pkg/$recipe/usr/share/applications/md.obsidian.Obsidian.desktop") == /usr/lib/obsidian-electron/md.obsidian.Obsidian.desktop ]]
+    [[ $(readlink "$pkgroot/usr/bin/obsidian") == /usr/lib/obsidian-electron/obsidian ]]
+    [[ $(readlink "$pkgroot/usr/share/applications/md.obsidian.Obsidian.desktop") == /usr/lib/obsidian-electron/md.obsidian.Obsidian.desktop ]]
+    [[ $(readlink "$pkgroot/usr/share/licenses/$package_name/LICENSE-Obsidian") == /usr/lib/obsidian-electron/LICENSE-Obsidian ]]
     for addon in btime get-fonts; do
         readelf -h "$appdir/app.asar.unpacked/node_modules/$addon/binding.node" | grep -F 'Advanced Micro Devices X86-64'
     done
 )
 
-bash -n obsidian-electron/obsidian.sh
-build_recipe obsidian-electron
+bash -n "$source_recipe/obsidian.sh"
+build_recipe "$source_package" "$source_recipe"
 
-payload="obsidian-electron-${version}-x86_64.pkg.tar.zst"
+payload="${source_package}-${version}-x86_64.pkg.tar.zst"
 test -s "$outdir/$payload"
 bsdtar -tf "$outdir/$payload" | grep -Fx 'usr/lib/obsidian-electron/app.asar'
 sha256sum "$outdir/$payload"
@@ -73,7 +78,8 @@ sed "s/^sha256sums_x86_64=.*/sha256sums_x86_64=('$digest')/" \
 # archive as its source cache until the matching release has been published.
 cp "$outdir/$payload" "$root/.cache/sources/$payload"
 build_recipe obsidian-electron-bin dist/bin-recipe
-diff -r obsidian-electron/pkg/obsidian-electron/usr/lib/obsidian-electron \
+source_appdir="$root/$source_recipe/pkg/$source_package/usr/lib/obsidian-electron"
+diff -r "$source_appdir" \
     dist/bin-recipe/pkg/obsidian-electron-bin/usr/lib/obsidian-electron
 # GitHub's disposable Docker runner blocks Chromium's user namespace sandbox.
 # Limit this test-only switch to CI; the installed launcher keeps its defaults.
@@ -87,6 +93,6 @@ import sys
 Path(sys.argv[1]).write_text(json.dumps({'name': 'obsidian', 'version': sys.argv[2], 'main': sys.argv[3]}))
 PY
 HOME="$smoke_home" XDG_CONFIG_HOME="$smoke_home/config" XDG_CACHE_HOME="$smoke_home/cache" \
-    OBSIDIAN_SMOKE_APPDIR="$root/obsidian-electron/pkg/obsidian-electron/usr/lib/obsidian-electron" \
+    OBSIDIAN_SMOKE_APPDIR="$source_appdir" \
     timeout --kill-after=10s 90s dbus-run-session -- xvfb-run -a /usr/bin/electron --no-sandbox "$smoke_home"
 printf 'Built one release payload and verified both recipes for %s\n' "$version"

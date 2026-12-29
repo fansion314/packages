@@ -19,10 +19,11 @@ class PackageTests(unittest.TestCase):
             notes = root/'packages/motrix/release-notes.md'
             notes.parent.mkdir(parents=True)
             notes.write_text('Back up before the schema 6 upgrade.\n')
-            archive = root/f"motrix-electron-{info['version']}-{info['pkgrel']}-x86_64.pkg.tar.zst"
+            archive = root/f"motrix-{info['version']}-{info['pkgrel']}-x86_64.pkg.tar.zst"
             archive.write_bytes(b'fixture')
             with patch.object(package, 'ROOT', root), \
                  patch.object(package, 'manifest', return_value=info), \
+                 patch.object(package.subprocess, 'check_output', return_value='{"electron":"44","node":"24","modules":"149","napi":"10"}'), \
                  patch.object(package, 'recipes', side_effect=lambda project, destination, *args, **kwargs:
                               Path(destination).mkdir(parents=True)), \
                  patch.object(package, 'runtime_metadata', return_value={}), \
@@ -82,11 +83,12 @@ class PackageTests(unittest.TestCase):
 
     def test_source_recipes_pin_upstream_and_packaging_inputs(self):
         with tempfile.TemporaryDirectory() as directory:
-            for name in ['motrix', 'deepseek-harness', 'mygo-music']:
+            for name in ['motrix', 'deepseek-harness', 'mygo-music', 'orca-ade']:
                 package.recipes(name, directory, 'a'*64)
                 info = package.manifest(name)
-                recipe = (Path(directory)/info['package']/'PKGBUILD').read_text()
-                binary = (Path(directory)/(info['package']+'-bin')/'PKGBUILD').read_text()
+                base = info.get('aur_package', info['package'])
+                recipe = (Path(directory)/base/'PKGBUILD').read_text()
+                binary = (Path(directory)/(base+'-bin')/'PKGBUILD').read_text()
                 self.assertIn('#commit='+info['upstream']['commit'], recipe)
                 self.assertIn('tag='+package.tag(info), recipe)
                 self.assertIn(f'package.py" apply {name}', recipe)
@@ -94,6 +96,72 @@ class PackageTests(unittest.TestCase):
                 self.assertIn('/packages/releases/download/'+package.tag(info), sources)
                 self.assertIn("sha256sums=('"+'a'*64+"')", binary)
                 subprocess.run(['bash', '-n'], input=recipe, text=True, check=True)
+
+    def test_electron_install_channels(self):
+        # Only evaluate variable declarations. No build functions or dependencies run here.
+        def fields(path):
+            subprocess.run(['bash', '-n', str(path)], check=True)
+            raw = subprocess.check_output(['bash', '-ec', """
+                source "$1"
+                for key in pkgname provides conflicts replaces depends source source_x86_64; do
+                  field="$key[@]"
+                  for value in "${!field}"; do printf '%s %s\\n' "$key" "$value"; done
+                done""", 'test', str(path)], text=True)
+            result = {}
+            for line in raw.splitlines():
+                name, value = line.split(' ', 1)
+                result.setdefault(name, set()).add(value)
+            return result
+
+        previous = {'motrix': ('motrix', '2.7.1-1', 16), 'deepseek-harness': ('dsh', '0.4.0rc.1-1', 13),
+                    'bitwarden': ('bitwarden', '2026.11.2-1', 8), 'obsidian': ('obsidian', '1.15.1-1', 4),
+                    'orca-ade': ('orca-ade', None, 0)}
+        for project, (short, last, count) in previous.items():
+            with self.subTest(project=project), tempfile.TemporaryDirectory() as tmp:
+                info = package.manifest(project)
+                source, binary = short+'-electron', short+'-electron-bin'
+                self.assertEqual((info['package'], info['aur_package']), (short, source))
+                aur = package.recipes(project, Path(tmp)/'aur', 'b'*64)
+                repo = package.recipes(project, Path(tmp)/'pacman', pacman=True)
+                self.assertEqual({p.name for p in aur.iterdir()}, {source, binary})
+                meta = {short: fields(repo/source/'PKGBUILD'), source: fields(aur/source/'PKGBUILD'),
+                        binary: fields(aur/binary/'PKGBUILD')}
+                version = info['version'].replace('-', '')
+                legacy = info.get('legacy_versions', [])
+                self.assertEqual(len(legacy), count)
+                if last:
+                    self.assertIn(last, legacy)
+                self.assertNotIn(f"{version}-{info['pkgrel']}", legacy)
+                self.assertNotIn('1.8.19-2', legacy)
+                for name, data in meta.items():
+                    self.assertEqual(data['pkgname'], {name})
+                    self.assertEqual(data['depends'], meta[short]['depends'])
+                    self.assertEqual({n for n in data['depends'] if n.startswith('electron')}, {'electron'})
+                    self.assertTrue(set(meta)-{name} <= data['conflicts'])
+                    self.assertNotIn(name, data['conflicts'])
+                    self.assertEqual(data.get('replaces', set()),
+                                     {source+'='+v for v in legacy} if name == short else set())
+                    self.assertIn((source if name == short else short)+'='+version, data['provides'])
+                    if project == 'orca-ade':
+                        self.assertTrue({'orca-ade-bin', 'orca-ide', 'orca-ide-bin', 'onorca-bin',
+                                         'stably-orca', 'stably-orca-bin', 'stably-orca-git'} <= data['conflicts'])
+                        self.assertNotIn('orca', data['conflicts'])
+                        self.assertIn('orca-ide='+version, data['provides'])
+                filename = f"{short}-{version}-{info['pkgrel']}-x86_64.pkg.tar.zst"
+                urls = meta[binary].get('source', set()) | meta[binary].get('source_x86_64', set())
+                self.assertIn(f'https://github.com/{package.REPOSITORY}/releases/download/{package.tag(info)}/{filename}', urls)
+
+    def test_orca_remote_template_matches_source_release(self):
+        info = package.manifest('orca-ade')
+        with tempfile.TemporaryDirectory() as tmp:
+            root = package.recipes('orca-ade', tmp)
+            recipe = (root/info['aur_package']/'PKGBUILD').read_text()
+            self.assertIn(info['source']['url'], recipe)
+            self.assertIn(info['source']['sha256'], recipe)
+        for changes in [{'url': 'https://example.com/wrong.deb'}, {'sha256': 'SKIP'}]:
+            with patch.object(package.json, 'loads', return_value=dict(info, source=dict(info['source'], **changes))):
+                with self.assertRaises(ValueError):
+                    package.manifest('orca-ade')
 
     def test_tauri_runtime_records_actual_native_toolchain_without_electron(self):
         versions = {

@@ -146,6 +146,145 @@ class AvailabilityTests(unittest.TestCase):
             selected = upstream.discover(settings, [], lambda *_: self.fail('healthy source must retry normally'))
         self.assertEqual(selected[0]['version'], '2.0.0-1')
 
+    def rename_project(self, project_id='motrix', package='motrix', previous_package='motrix-electron',
+                       repo='fansion314/packages'):
+        return {'id': project_id, 'repository': repo, 'packages': [package],
+                'previous_package': previous_package,
+                'tag_pattern': rf'^{project_id}-v\d+\.\d+\.\d+-\d+$'}
+
+    def project_package(self, project_id, name, version='2.7.1-1', tag=None, repo='fansion314/packages',
+                        arch='x86_64'):
+        tag = tag or f'{project_id}-v{version}'
+        filename = f'{name}-{version}-{arch}.pkg.tar.zst'
+        url = f'https://github.com/{repo}/releases/download/{tag}/{filename}'
+        return {'project': project_id, 'repository': repo, 'tag': tag,
+                'name': name, 'version': version, 'architecture': arch, 'filename': filename,
+                'url': url, 'signature_url': url+'.sig',
+                'sha256': hashlib.sha256((repo+tag+filename).encode()).hexdigest(),
+                'signature_sha256': hashlib.sha256((repo+tag+filename+'sig').encode()).hexdigest()}
+
+    def test_rename_defers_old_package_until_new_name_is_released_and_recovers(self):
+        project = self.rename_project()
+        old = self.project_package('motrix', 'motrix-electron', '2.7.1-1')
+        new = self.project_package('motrix', 'motrix', '2.7.1-2')
+        peer = self.package('bar', '3.0.0')
+        self.preserve(old)
+        settings = dict(self.settings, projects=[project, self.project('bar')])
+        # Only old-name release exists, or new-name release is unsigned, or a
+        # higher tag only carries the previous package name.
+        for case, motrix_releases in [
+            ('new-name-missing', [self.release(old)]),
+            ('new-name-unsigned', [self.release(old), self.release(new, signed=False)]),
+            ('previous-name-only-higher', [self.release(old), self.release(
+                self.project_package('motrix', 'motrix-electron', '2.7.1-2'))]),
+        ]:
+            def github(path, releases=motrix_releases):
+                return [releases if 'fansion314/packages' in path else [self.release(peer)]]
+            with self.subTest(case=case), patch.object(repository, 'github', side_effect=github), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                selected = repository.discover(settings, {'packages': [old]}, self.state)
+            kept = next(p for p in selected if p['project'] == 'motrix')
+            self.assertEqual(kept['name'], 'motrix-electron')
+            self.assertEqual(kept['version'], old['version'])
+            self.assertEqual(kept['sha256'], old['sha256'])
+            self.assertTrue(kept['archive_url'].startswith('https://cnb.cool/'))
+            self.assertIn(peer, selected)
+        # Eventual recovery selects the new name and drops archive_url.
+        with patch.object(repository, 'github', side_effect=lambda path: [
+                [self.release(old), self.release(new)] if 'fansion314/packages' in path else [self.release(peer)]]):
+            recovered = repository.discover(settings, {'packages': [kept]}, self.state)
+        renamed = next(p for p in recovered if p['project'] == 'motrix')
+        self.assertEqual(renamed, new)
+        self.assertNotIn('archive_url', renamed)
+        # Once renamed, a higher previous-name-only release cannot supersede the new name.
+        self.preserve(new)
+        newer_old_name = self.project_package('motrix', 'motrix-electron', '2.7.1-3')
+        with patch.object(repository, 'github', side_effect=lambda path: [
+                [self.release(old), self.release(new), self.release(newer_old_name)]
+                if 'fansion314/packages' in path else [self.release(peer)]]), \
+                contextlib.redirect_stdout(io.StringIO()):
+            after = repository.discover(settings, {'packages': [new]}, self.state)
+        retained = next(p for p in after if p['project'] == 'motrix')
+        self.assertEqual(retained['name'], 'motrix')
+        self.assertEqual(retained['version'], new['version'])
+
+    def test_rename_download_outage_defers_to_previous_name_and_integrity_errors_remain_fatal(self):
+        project = self.rename_project()
+        old = self.project_package('motrix', 'motrix-electron', '2.7.1-1')
+        new = self.project_package('motrix', 'motrix', '2.7.1-2')
+        peer = self.project_package('mygo-music', 'mygo-music', '1.0.0-1')
+        peer_project = {'id': 'mygo-music', 'repository': 'fansion314/packages',
+                        'packages': ['mygo-music'], 'tag_pattern': r'^mygo-music-v\d+\.\d+\.\d+-\d+$'}
+        self.preserve(old)
+        settings = dict(self.settings, projects=[project, peer_project])
+
+        def download(url, path, expected):
+            if url == new['url']:
+                raise urllib.error.HTTPError(url, 503, 'unavailable', {}, None)
+            Path(path).parent.mkdir(parents=True, exist_ok=True)
+            Path(path).write_bytes(b'fixture')
+            return path
+
+        with tempfile.TemporaryDirectory() as temporary, patch.object(repository, 'ROOT', Path(temporary)/'arch'), \
+                patch.object(repository, 'download', side_effect=download), \
+                patch.object(repository, 'verify_package') as verify, contextlib.redirect_stdout(io.StringIO()):
+            selected = repository.acquire_packages([new, peer], {'packages': [old]}, settings, self.state)
+        self.assertEqual([p['name'] for p in selected], ['motrix-electron', 'mygo-music'])
+        self.assertEqual(selected[0]['sha256'], old['sha256'])
+        self.assertTrue(selected[0]['archive_url'].startswith('https://cnb.cool/'))
+        self.assertEqual(verify.call_args.args[0], peer)
+
+        # Checksum mismatch, bad .PKGINFO metadata, and bad signature are fatal.
+        with patch.object(repository, 'download', side_effect=ValueError('checksum mismatch')), \
+                self.assertRaisesRegex(ValueError, 'checksum'):
+            repository.acquire_packages([new], {'packages': [old]}, settings, self.state)
+        for error in [ValueError('Package metadata mismatch: pkgname'),
+                      subprocess.CalledProcessError(1, ['gpgv'])]:
+            with self.subTest(error=type(error).__name__), tempfile.TemporaryDirectory() as temporary, \
+                    patch.object(repository, 'ROOT', Path(temporary)/'arch'), \
+                    patch.object(repository, 'download', side_effect=lambda u, p, e: (
+                        Path(p).parent.mkdir(parents=True, exist_ok=True), Path(p).write_bytes(b'x'), p)[2]), \
+                    patch.object(repository, 'verify_package', side_effect=error), \
+                    self.assertRaises(type(error)):
+                repository.acquire_packages([new], {'packages': [old]}, settings, self.state)
+
+    def test_rename_rejects_wrong_provider_in_previous_and_blocks_upstream_hijack(self):
+        project = self.rename_project()
+        settings = dict(self.settings, projects=[project])
+        old_release = self.release(self.project_package('motrix', 'motrix-electron', '2.7.1-1'))
+        for label, wrong in [
+            ('wrong-project', self.project_package('other', 'motrix-electron', '2.7.1-1')),
+            ('wrong-repo', self.project_package('motrix', 'motrix-electron', '2.7.1-1', repo='evil/packages')),
+            ('upstream', dict(self.project_package('motrix', 'motrix-electron', '2.7.1-1'), upstream='ext')),
+        ]:
+            self.preserve(wrong)
+            with self.subTest(phase='discover', label=label), \
+                    patch.object(repository, 'github', return_value=[[old_release]]), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(repository.discover(settings, {'packages': [wrong]}, self.state), [])
+            new = self.project_package('motrix', 'motrix', '2.7.1-2')
+            with self.subTest(phase='acquire', label=label), \
+                    patch.object(repository, 'download', side_effect=urllib.error.HTTPError(
+                        new['url'], 503, 'unavailable', {}, None)), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(repository.acquire_packages([new], {'packages': [wrong]}, settings, self.state), [])
+
+        # While new-name release is missing, occupied names block upstreams from hijacking motrix or motrix-electron.
+        old = self.project_package('motrix', 'motrix-electron', '2.7.1-1')
+        self.preserve(old)
+        settings_with_upstream = dict(settings, upstreams=[{
+            'id': 'ext', 'server': 'https://upstream.example/$arch',
+            'key': 'upstream-keys/ext.asc', 'fingerprint': 'A'*40}])
+        seen_occupied = []
+        def fake_upstream_discover(_settings, occupied, _defer):
+            seen_occupied.append(set(occupied))
+            return []
+        with patch.object(repository, 'github', return_value=[[old_release]]), \
+                patch.object(upstream, 'discover', side_effect=fake_upstream_discover), \
+                contextlib.redirect_stdout(io.StringIO()):
+            repository.discover(settings_with_upstream, {'packages': [old]}, self.state)
+        self.assertTrue({'motrix', 'motrix-electron'}.issubset(seen_occupied[0]))
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -22,12 +22,13 @@ mkdir -p "$PKGDEST"
 )
 
 source ./bitwarden-electron/PKGBUILD
+[[ $pkgname == bitwarden ]]
 version="${pkgver}-${pkgrel}"
 [[ "$version" =~ ^[0-9][0-9A-Za-z.+_-]*$ ]]
 printf 'v%s\n' "$version" > dist/tag.txt
 package="$PKGDEST/${pkgname}-${version}-x86_64.pkg.tar.zst"
 [[ -f "$package" ]]
-archive="$root/dist/release/bitwarden-electron-${version}-x86_64.pkg.tar.zst"
+archive="$root/dist/release/$(basename "$package")"
 cp "$package" "$archive"
 bsdtar -tf "$archive" > "$work/archive-files.txt"
 for entry in usr/lib/bitwarden-electron/app.asar usr/lib/bitwarden-electron/bitwarden \
@@ -52,6 +53,10 @@ ln -s "$archive" "$bin_dir/$(basename "$archive")"
 )
 mkdir "$work/bin-payload"
 bsdtar -xf "$PKGDEST/bitwarden-electron-bin-${version}-x86_64.pkg.tar.zst" -C "$work/bin-payload" usr
+licenses="$work/payload/usr/share/licenses"
+if [[ -d "$licenses/$pkgname" ]]; then
+  mv "$licenses/$pkgname" "$licenses/bitwarden-electron-bin"
+fi
 diff -qr --no-dereference "$work/payload" "$work/bin-payload"
 mkdir -p dist/bin-recipe
 cp "$bin_dir/PKGBUILD" "$bin_dir/.SRCINFO" dist/bin-recipe/

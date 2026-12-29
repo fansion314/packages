@@ -11,6 +11,21 @@ records without querying their upstream releases. Microsoft Edge is built in CI
 from the exact upstream AUR `microsoft-edge-stable-bin` recipe and published with
 the Fansionia package identity `microsoft-edge`.
 
+## Electron package names
+
+The signed repository uses `orca-ade`, `motrix`, `dsh`, `bitwarden` and `obsidian`.
+The generator renders their `-electron` and `-electron-bin` variants for paru.
+Each variant conflicts with the other two. Only the signed short name replaces
+the enumerated historical versions of its old name. The migration list stays
+fixed as new paru recipes are released. An identical local build also matches.
+For automatic updates of names shared with Arch, put `[fansionia]` above
+`[extra]`. This changes precedence for every shared name.
+
+On the first candidate crossing a rename, the primary installation job verifies
+the previous signed package from the mirror ledger, installs it and runs
+`pacman -Syu` without explicit targets. Both public origins also test fresh
+installs. Original snapshots remain routable under the normal retention policy.
+
 ## Upstream pacman repositories
 
 `sources.json` accepts an ordered `upstreams` list. Each entry contains an `id`

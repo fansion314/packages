@@ -19,9 +19,15 @@ if [[ -n $release_tag ]]; then
 fi
 work="$root/.work/$project"
 mkdir -p "$work"
-python scripts/package.py recipes "$project" "$work/recipes" --packaging-ref "$packaging_ref" --metadata
-name=$(python -c 'import sys; sys.path.insert(0,"scripts"); import package; print(package.manifest(sys.argv[1])["package"])' "$project")
+python scripts/package.py recipes "$project" "$work/recipes" --packaging-ref "$packaging_ref" --metadata --pacman
+read -r name pacman_name < <(python -c 'import sys; sys.path.insert(0,"scripts"); import package; info=package.manifest(sys.argv[1]); print(info.get("aur_package", info["package"]), info["package"])' "$project")
+recipe_dir="$work/recipes/$name"
 case "$project" in
+  orca-ade)
+    (cd "$recipe_dir" && makepkg --noconfirm)
+    archive=$(find "$recipe_dir" -maxdepth 1 -name 'orca-ade-*.pkg.tar.zst' -print -quit)
+    bash packages/orca-ade/smoke.sh "$archive" "$recipe_dir/src/orca"
+    ;;
   longbridge)
     (cd "$work/recipes/$name" && makepkg --noconfirm --nodeps)
     archive=$(find "$work/recipes/$name" -maxdepth 1 -name '*.pkg.tar.zst' -print -quit)
@@ -62,8 +68,9 @@ case "$project" in
     ;;
   bitwarden|obsidian)
     python scripts/package.py prepare "$project" "$work/app"
+    recipe_dir="$work/app/$name"
     cd "$work/app"
-    for dir in "$project-electron" "$project-electron-bin"; do
+    for dir in "$name" "$name-bin"; do
       (cd "$dir" && makepkg --printsrcinfo > .SRCINFO)
     done
     if [[ $project == bitwarden ]]; then
@@ -82,7 +89,14 @@ if [[ $project == bitwarden || $project == obsidian ]]; then
   python scripts/verify-native.py "$project" "$archive"
 fi
 bsdtar -xOf "$archive" .PKGINFO | grep -Fx "packager = $PACKAGER"
+bsdtar -xOf "$archive" .PKGINFO | grep -Fx "pkgname = $pacman_name"
 python scripts/package.py finalize "$project" "$archive" "$root/dist/$project"
 # Exercise the exact published recipe with the already-built input as source cache.
 cp "$archive" "$root/dist/$project/aur/$name-bin/"
 (cd "$root/dist/$project/aur/$name-bin" && makepkg --nodeps --noconfirm)
+if [[ $pacman_name != "$name" ]]; then
+  # Exercise the source recipe's package() against that same compiled tree.
+  cp "$root/dist/$project/aur/$name/PKGBUILD" "$recipe_dir/PKGBUILD.aur"
+  (cd "$recipe_dir" && makepkg --nodeps --noconfirm --repackage -p PKGBUILD.aur)
+  python scripts/verify-variants.py "$project" "$archive" "$recipe_dir" "$root/dist/$project/aur"
+fi

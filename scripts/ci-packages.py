@@ -9,7 +9,7 @@ from package import IDS
 
 SHARED_BUILD_INPUTS = {
     'scripts/package.py', 'scripts/build.sh', 'scripts/arch-dependencies.sh',
-    'scripts/verify-native.py', '.github/workflows/build-package.yml',
+    'scripts/verify-native.py', 'scripts/verify-variants.py', '.github/workflows/build-package.yml',
 }
 
 

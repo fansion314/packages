@@ -64,32 +64,36 @@
       "repository": "fansion314/packages",
       "tag_pattern": "^motrix-v([0-9]+)\\.([0-9]+)\\.([0-9]+)(?:-(alpha|beta|rc)\\.([0-9]+))?-([0-9]+)$",
       "packages": [
-        "motrix-electron"
-      ]
+        "motrix"
+      ],
+      "previous_package": "motrix-electron"
     },
     {
       "id": "deepseek-harness",
       "repository": "fansion314/packages",
       "tag_pattern": "^deepseek-harness-v([0-9]+)\\.([0-9]+)\\.([0-9]+)(?:-(alpha|beta|rc)\\.([0-9]+))?-([0-9]+)$",
       "packages": [
-        "dsh-electron"
-      ]
+        "dsh"
+      ],
+      "previous_package": "dsh-electron"
     },
     {
       "id": "bitwarden",
       "repository": "fansion314/packages",
       "tag_pattern": "^bitwarden-v([0-9]+)\\.([0-9]+)\\.([0-9]+)-([0-9]+)$",
       "packages": [
-        "bitwarden-electron"
-      ]
+        "bitwarden"
+      ],
+      "previous_package": "bitwarden-electron"
     },
     {
       "id": "obsidian",
       "repository": "fansion314/packages",
       "tag_pattern": "^obsidian-v([0-9]+)\\.([0-9]+)\\.([0-9]+)-([0-9]+)$",
       "packages": [
-        "obsidian-electron"
-      ]
+        "obsidian"
+      ],
+      "previous_package": "obsidian-electron"
     },
     {
       "id": "clash-momo",
@@ -129,6 +133,14 @@
       "tag_pattern": "^longbridge-v([0-9]+)\\.([0-9]+)\\.([0-9]+)-([0-9]+)$",
       "packages": [
         "longbridge"
+      ]
+    },
+    {
+      "id": "orca-ade",
+      "repository": "fansion314/packages",
+      "tag_pattern": "^orca-ade-v([0-9]+)\\.([0-9]+)\\.([0-9]+)-([0-9]+)$",
+      "packages": [
+        "orca-ade"
       ]
     },
     {

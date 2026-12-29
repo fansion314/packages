@@ -1,0 +1,171 @@
+diff --git a/resources/linux/bin/orca-ide b/resources/linux/bin/orca-ide
+--- a/resources/linux/bin/orca-ide
++++ b/resources/linux/bin/orca-ide
+@@ -30,51 +30,15 @@
+ done
+ SCRIPT_DIR="$(cd "$(dirname "$SOURCE")" >/dev/null 2>&1 && pwd)"
+ RESOURCES_DIR="$(cd "$SCRIPT_DIR/.." >/dev/null 2>&1 && pwd)"
+-APP_DIR="$(cd "$RESOURCES_DIR/.." >/dev/null 2>&1 && pwd)"
+ 
+-# orca-ide avoids the GNOME Orca name; -f excludes executable directories.
+-ELECTRON=""
+-for candidate in orca-ide orca Orca; do
+-	if [ -f "$APP_DIR/$candidate" ] && [ -x "$APP_DIR/$candidate" ]; then
+-		ELECTRON="$APP_DIR/$candidate"
+-		break
+-	fi
+-done
++# The desktop shim also implements the plain-Node mode used by local serve.
++ELECTRON=/usr/bin/electron
++export ORCA_APP_EXECUTABLE="$SCRIPT_DIR/orca-ade"
++export ORCA_APP_RESOURCES_PATH="$RESOURCES_DIR"
++export ORCA_ORCAD_TEMPLATE_PATH="$RESOURCES_DIR/ssh-template/orcad-template"
++unset ORCA_APP_EXECUTABLE_NEEDS_APP_ROOT
+ 
+-if [ -z "$ELECTRON" ] && [[ ${ORCA_APP_EXECUTABLE:-} == /* ]] &&
+-	[ -f "$ORCA_APP_EXECUTABLE" ] && [ -x "$ORCA_APP_EXECUTABLE" ]; then
+-	ELECTRON="$ORCA_APP_EXECUTABLE"
+-fi
+-
+-if [ -z "$ELECTRON" ] && [ -n "${PATH:-}" ]; then
+-	# System-Electron packages (e.g. AUR) ship no binary beside resources; prefer electron, then highest electron<N>.
+-	BEST_VERSION=-1
+-	IFS=: read -r -a PATH_DIRS <<< "$PATH"
+-	for dir in "${PATH_DIRS[@]}"; do
+-		case "$dir" in /*) ;; *) continue ;; esac
+-		if [ -f "$dir/electron" ] && [ -x "$dir/electron" ]; then
+-			ELECTRON="$dir/electron"
+-			break
+-		fi
+-		for candidate in "$dir"/electron[0-9]*; do
+-			[ -f "$candidate" ] && [ -x "$candidate" ] || continue
+-			name="${candidate##*/}"
+-			[[ $name =~ ^electron([0-9]+)$ ]] || continue
+-			ver=$((10#${BASH_REMATCH[1]}))
+-			if [ "$ver" -gt "$BEST_VERSION" ]; then
+-				BEST_VERSION="$ver"
+-				ELECTRON="$candidate"
+-			fi
+-		done
+-	done
+-fi
+-
+-if [ -z "$ELECTRON" ]; then
+-	echo "Unable to locate the Orca executable next to $RESOURCES_DIR or a system Electron binary on PATH" >&2
+-	exit 1
+-fi
+-
+-# The unpacked entrypoint runs directly in Electron's Node mode.
++# The unpacked entrypoint runs directly on system Node.
+ CLI="$RESOURCES_DIR/app.asar.unpacked/out/cli/index.js"
+ 
+ export ORCA_NODE_OPTIONS="${NODE_OPTIONS-}"
+@@ -144,4 +108,5 @@
+ 	fi
+ fi
+ 
+-ELECTRON_RUN_AS_NODE=1 exec "$ELECTRON" "$CLI" "$@"
++unset ELECTRON_RUN_AS_NODE BUN_BE_BUN
++exec /usr/bin/node "$CLI" "$@"
+diff --git a/src/main/ripgrep/bundled-ripgrep-path.ts b/src/main/ripgrep/bundled-ripgrep-path.ts
+--- a/src/main/ripgrep/bundled-ripgrep-path.ts
++++ b/src/main/ripgrep/bundled-ripgrep-path.ts
+@@ -63,6 +63,9 @@
+ 
+ /** Absolute path to Orca's own ripgrep for `platform`, or null when this install lacks it. */
+ export function resolveBundledRipgrepPath(platform: BundledRipgrepPlatform): string | null {
++  if (process.platform === 'linux' && platform === 'linux-x64') {
++    return '/usr/bin/rg'
++  }
+   if (!resolvedPaths.has(platform)) {
+     const found = candidatePaths(platform).find((path) => existsSync(path))
+     // Resolve pnpm symlinks because SSH uploads reject linked paths.
+diff --git a/src/main/updater/linux-package/linux-update-package-type.ts b/src/main/updater/linux-package/linux-update-package-type.ts
+--- a/src/main/updater/linux-package/linux-update-package-type.ts
++++ b/src/main/updater/linux-package/linux-update-package-type.ts
+@@ -5,7 +5,7 @@
+ import { hasTrustedPackageManagerFor } from './linux-package-install-command'
+ import type { LinuxRootPackageType } from '../../../shared/updater/update-status-types'
+ 
+-export type LinuxPackageType = LinuxRootPackageType | 'non-root' | 'unusable'
++export type LinuxPackageType = LinuxRootPackageType | 'pacman' | 'non-root' | 'unusable'
+ 
+ const MARKER_MAX_BYTES = 256
+ let cachedPackageType: LinuxPackageType | undefined
+@@ -66,11 +66,11 @@
+ 
+ const parseMarker = (raw: string): LinuxPackageType => {
+   const value = raw.trim()
+-  return value === 'deb' || value === 'rpm'
++  return value === 'deb' || value === 'rpm' || value === 'pacman'
+     ? value
+     : value === 'AppImage'
+       ? 'non-root'
+-      : (warnMarkerUnusable('marker is not AppImage, deb, or rpm'), 'unusable')
++      : (warnMarkerUnusable('marker is not AppImage, deb, rpm, or pacman'), 'unusable')
+ }
+ 
+ function parseMarkerBuffer(buf: Buffer, bytesRead: number): LinuxPackageType {
+@@ -158,11 +158,11 @@
+   if (cachedExternallyManaged === undefined) {
+     const packageType = getLinuxRootPackageType()
+     cachedExternallyManaged =
+-      packageType !== null &&
++      getLinuxPackageType() === 'pacman' || (packageType !== null &&
+       (!hasTrustedPackageManagerFor(packageType) ||
+         // Why: Arch ships dpkg, and a pacman package built from our .deb keeps the deb marker.
+         // `dpkg -i` there unpacks over pacman's files before its dependency check fails.
+-        (packageType === 'deb' && !existsSync(DPKG_FILE_LIST)))
++        (packageType === 'deb' && !existsSync(DPKG_FILE_LIST))))
+   }
+   return cachedExternallyManaged
+ }
+diff --git a/src/main/updater/install/install-requests.ts b/src/main/updater/install/install-requests.ts
+--- a/src/main/updater/install/install-requests.ts
++++ b/src/main/updater/install/install-requests.ts
+@@ -149,6 +149,7 @@
+     return this.updater.settings.installMode === 'unsupported-headless-serve' ||
+       linuxPackageType === 'deb' ||
+       linuxPackageType === 'rpm' ||
++      linuxPackageType === 'pacman' ||
+       linuxPackageType === 'unusable'
+       ? null
+       : linuxPackageType
+diff --git a/src/main/updater/install/update-installer.ts b/src/main/updater/install/update-installer.ts
+--- a/src/main/updater/install/update-installer.ts
++++ b/src/main/updater/install/update-installer.ts
+@@ -77,7 +77,7 @@
+       return
+     }
+     const linuxPackageType = getLinuxPackageType()
+-    if (linuxPackageType === 'deb' || linuxPackageType === 'rpm') {
++    if (linuxPackageType === 'deb' || linuxPackageType === 'rpm' || linuxPackageType === 'pacman') {
+       recordUpdaterLifecycle('linux_package_manual_install_required', {
+         packageType: linuxPackageType,
+         version: pendingVersion || null
+diff --git a/src/main/updater/linux-package/linux-package-downloaded-status.ts b/src/main/updater/linux-package/linux-package-downloaded-status.ts
+--- a/src/main/updater/linux-package/linux-package-downloaded-status.ts
++++ b/src/main/updater/linux-package/linux-package-downloaded-status.ts
+@@ -58,6 +58,10 @@
+   if (packageType === 'non-root') {
+     return null
+   }
++  if (packageType === 'pacman') {
++    clearTrackedLinuxPackageArtifact()
++    return null
++  }
+   if (packageType === 'unusable') {
+     clearTrackedLinuxPackageArtifact()
+     return {
+diff --git a/src/main/telemetry/linux-platform-props.ts b/src/main/telemetry/linux-platform-props.ts
+--- a/src/main/telemetry/linux-platform-props.ts
++++ b/src/main/telemetry/linux-platform-props.ts
+@@ -25,7 +25,7 @@
+ let memoizedRead: Promise<LinuxAppOpenedProps> | undefined
+ 
+ export const mapLinuxPackageTypeTelemetry = (t: LinuxPackageType): LinuxPackageTypeTelemetry =>
+-  t === 'non-root' ? 'appimage' : t
++  t === 'non-root' ? 'appimage' : t === 'pacman' ? 'unusable' : t
+ 
+ /** Parses /etc/os-release text without executing it, mapping ID and ID_LIKE to the closed allowlist. */
+ export function parseLinuxOsRelease(raw: string): LinuxDistroId {

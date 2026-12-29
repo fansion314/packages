@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Orca
+GenericName=IDE
+Comment=Agentic development environment
+Exec=/usr/bin/orca-ade %U
+TryExec=/usr/bin/orca-ade
+Icon=orca-ide
+StartupWMClass=orca-ide
+StartupNotify=true
+Terminal=false
+Categories=Development;IDE;
+Keywords=IDE;agent;coding;terminal;git;worktree;
+MimeType=x-scheme-handler/orca;

@@ -128,6 +128,76 @@ def require_published_keyring(packages):
                          ' before activating updated upstream signing keys')
 
 
+REQUIRED_INTERNAL_FIELDS = ('project', 'repository', 'tag', 'name', 'version',
+                            'architecture', 'filename', 'url', 'sha256',
+                            'signature_url', 'signature_sha256')
+
+
+def previous_package_name(project):
+    previous = project.get('previous_package')
+    if previous is None:
+        return None
+    if not isinstance(previous, str) or not previous or len(project['packages']) != 1 or \
+            previous in project['packages']:
+        raise ValueError('Invalid previous_package configuration: '+project['id'])
+    return previous
+
+
+def validate_projects(settings):
+    projects = settings.get('projects', []) if settings else []
+    current = set()
+    former_names = set()
+    for project in projects:
+        for name in project['packages']:
+            if name in current:
+                raise ValueError('Duplicate configured package name: '+name)
+            current.add(name)
+        former = previous_package_name(project)
+        if former:
+            if former in former_names:
+                raise ValueError('Duplicate configured previous_package: '+former)
+            former_names.add(former)
+    collisions = current & former_names
+    if collisions:
+        raise ValueError('Configured previous_package collides with package: '+', '.join(sorted(collisions)))
+    return projects
+
+
+def validate_internal_record(record):
+    for field in REQUIRED_INTERNAL_FIELDS:
+        value = record.get(field)
+        if not isinstance(value, str) or not value:
+            raise ValueError('Malformed previous package metadata: '+field)
+    for field in ('sha256', 'signature_sha256'):
+        if not re.fullmatch(r'[0-9a-f]{64}', record[field]):
+            raise ValueError('Malformed previous package digest: '+field)
+    expected = f"{record['name']}-{record['version']}-{record['architecture']}.pkg.tar.zst"
+    if record['filename'] != expected:
+        raise ValueError('Malformed previous package filename: '+record['filename'])
+    return record
+
+
+def previous_project_records(project, previous, package_name=None):
+    """Return prior verified records owned by this exact project and repository."""
+    if not previous:
+        return []
+    former = previous_package_name(project)
+    owned = [p for p in previous.get('packages', [])
+             if p.get('project') == project['id']
+             and p.get('repository') == project['repository']
+             and not p.get('upstream')]
+    current_names = {package_name} if package_name is not None else set(project['packages'])
+    current = [p for p in owned if p.get('name') in current_names]
+    legacy = [p for p in owned if former and p.get('name') == former]
+    if current and legacy:
+        raise ValueError('Ambiguous renamed package history for '+project['id'])
+    if len(legacy) > 1 or len(current) > len(current_names):
+        raise ValueError('Duplicate previous package record for '+project['id'])
+    selected = current if current else (
+        legacy if former and (package_name is None or package_name == project['packages'][0]) else [])
+    return [validate_internal_record(p) for p in selected]
+
+
 def defer_packages(settings, mirror_state, records, label, error):
     """Keep verified original packages for one unavailable source; retry discovery next run."""
     from mirror import archived_urls
@@ -147,13 +217,13 @@ def defer_packages(settings, mirror_state, records, label, error):
 def discover(settings, previous=None, mirror_state=None):
     previous = previous or {'packages': []}
     mirror_state = mirror_state or {}
+    projects = validate_projects(settings)
     releases = {}
     packages = []
-    for project in settings['projects']:
+    for project in projects:
         repository = project['repository']
         if project.get('maintenance'):
-            records = [p for p in previous['packages'] if p.get('project') == project['id']
-                       and p['repository'] == repository and p['name'] in project['packages']]
+            records = [p for p in previous_project_records(project, previous) if p['name'] in project['packages']]
             if len(records) != len(project['packages']):
                 raise ReleaseIncomplete('No frozen package record for '+project['id'])
             packages.extend(records)
@@ -163,18 +233,23 @@ def discover(settings, previous=None, mirror_state=None):
                 releases[repository] = [r for page in github(f'repos/{repository}/releases?per_page=100') for r in page]
             packages.extend(select_release(project, releases[repository]))
         except (subprocess.CalledProcessError, ReleaseIncomplete) as error:
-            records = [p for p in previous['packages'] if p.get('project') == project['id']
-                       and p['repository'] == repository and p['name'] in project['packages']]
+            records = previous_project_records(project, previous)
             packages.extend(defer_packages(settings, mirror_state, records, project['id'], error))
     if settings.get('upstreams'):
-        if any(p['id'] == 'fansionia-keyring' for p in settings['projects']):
+        if any(p['id'] == 'fansionia-keyring' for p in projects):
             require_published_keyring(packages)
         from upstream import discover as upstream_discover
         def defer(source, name, error):
             records = [p for p in previous['packages'] if p.get('upstream') == source
                        and (name is None or p['name'] == name)]
             return defer_packages(settings, mirror_state, records, name or source, error)
-        packages.extend(upstream_discover(settings, [p['name'] for p in packages], defer))
+        occupied = {p['name'] for p in packages}
+        for project in projects:
+            occupied.update(project['packages'])
+            former = previous_package_name(project)
+            if former:
+                occupied.add(former)
+        packages.extend(upstream_discover(settings, occupied, defer))
     filenames = [p['filename'] for p in packages]
     names = [p['name'] for p in packages]
     if len(filenames) != len(set(filenames)) or len(names) != len(set(names)):
@@ -270,18 +345,58 @@ def retain_upstream_rebuilds(packages, previous, settings, mirror_state):
     return result
 
 
-def ensure_monotonic(packages, previous, compare=None):
+def ensure_monotonic(packages, previous, compare=None, settings=None):
     compare = compare or (lambda a, b: int(subprocess.check_output(['vercmp', a, b], text=True)))
+    projects = validate_projects(settings)
+    by_current = {name: project for project in projects for name in project['packages']}
+    by_former = {previous_package_name(project): project for project in projects
+                 if previous_package_name(project)}
     old = {p['name']: p for p in previous['packages']} if previous else {}
     for package in packages:
-        before = old.get(package['name'])
+        name = package['name']
+        if name in by_current:
+            project = by_current[name]
+            if package.get('project') != project['id'] or package.get('repository') != project['repository'] \
+                    or package.get('upstream'):
+                raise ValueError('Unexpected provider for configured package: '+name)
+            former = previous_package_name(project)
+            if former:
+                before_former = old.get(former)
+                if before_former and before_former.get('project') == project['id'] \
+                        and before_former.get('repository') == project['repository'] \
+                        and not before_former.get('upstream'):
+                    order = compare(package['version'], before_former['version'])
+                    if order < 0:
+                        raise ValueError('Refusing package downgrade across rename: '+name)
+                    if order == 0:
+                        raise ValueError('Refusing same-version package replacement across rename: '+name)
+        elif name in by_former:
+            project = by_former[name]
+            if package.get('project') != project['id'] or package.get('repository') != project['repository'] \
+                    or package.get('upstream'):
+                raise ValueError('Unexpected provider for previous package: '+name)
+            current = project['packages'][0]
+            before_current = old.get(current)
+            if before_current and before_current.get('project') == project['id'] \
+                    and before_current.get('repository') == project['repository'] \
+                    and not before_current.get('upstream'):
+                raise ValueError('Refusing previous-name package after rename: '+name)
+            before_former = old.get(name)
+            if not before_former or before_former.get('project') != project['id'] \
+                    or before_former.get('repository') != project['repository'] \
+                    or before_former.get('upstream'):
+                raise ValueError('Refusing unverified previous-name package: '+name)
+            if compare(package['version'], before_former['version']) != 0 or \
+                    any(package[k] != before_former[k] for k in IMMUTABLE_PACKAGE_FIELDS):
+                raise ValueError('Refusing previous-name package replacement: '+name)
+        before = old.get(name)
         if not before:
             continue
         order = compare(package['version'], before['version'])
         if order < 0:
-            raise ValueError('Refusing package downgrade: '+package['name'])
+            raise ValueError('Refusing package downgrade: '+name)
         if order == 0 and any(package[k] != before[k] for k in IMMUTABLE_PACKAGE_FIELDS):
-            raise ValueError('Refusing same-version package replacement: '+package['name'])
+            raise ValueError('Refusing same-version package replacement: '+name)
 
 
 def snapshot_inputs(packages):
@@ -326,10 +441,13 @@ def acquire_packages(packages, previous, settings, mirror_state, directory=None,
         with tempfile.TemporaryDirectory(prefix='fansionia-preflight-') as temporary:
             return acquire_packages(packages, previous, settings, mirror_state, temporary, reused)
     from upstream import unavailable
+    projects = validate_projects(settings)
+    by_current = {name: project for project in projects for name in project['packages']}
     old = {p['name']: p for p in previous['packages']} if previous else {}
     reused = reused or {}
     selected = []
     droidloom_error = None
+    reordered = False
     for package in packages:
         if droidloom_error is not None and package.get('project') == 'droidloom':
             continue
@@ -344,17 +462,41 @@ def acquire_packages(packages, previous, settings, mirror_state, directory=None,
             if package.get('project') == 'droidloom':
                 droidloom_error = error
                 continue
-            before = old.get(package['name'])
-            records = [before] if before and before['repository'] == package['repository'] else []
-            selected.extend(defer_packages(settings, mirror_state, records, package['name'], error))
+            if package.get('upstream'):
+                before = old.get(package['name'])
+                records = [before] if before and before.get('upstream') == package['upstream'] \
+                    and before['repository'] == package['repository'] else []
+            elif package['name'] in by_current:
+                project = by_current[package['name']]
+                if package.get('project') != project['id'] or package.get('repository') != project['repository']:
+                    raise ValueError('Unexpected provider for configured package: '+package['name'])
+                records = previous_project_records(project, previous, package_name=package['name'])
+            else:
+                before = old.get(package['name'])
+                records = [before] if before and before.get('project') == package.get('project') \
+                    and before['repository'] == package['repository'] and not before.get('upstream') else []
+            deferred = defer_packages(settings, mirror_state, records, package['name'], error)
+            if any(item['name'] != package['name'] for item in deferred):
+                reordered = True
+            selected.extend(deferred)
             continue
         verify_package(package, archive, ROOT/'keys/fansionia.gpg', settings)
         selected.append(package)
     if droidloom_error is not None:
         selected = [p for p in selected if p.get('project') != 'droidloom']
-        records = [p for p in old.values() if p.get('project') == 'droidloom']
+        droidloom = next((p for p in projects if p['id'] == 'droidloom'), None)
+        if droidloom is not None:
+            records = previous_project_records(droidloom, previous)
+        else:
+            records = [p for p in old.values() if p.get('project') == 'droidloom' and not p.get('upstream')]
         selected.extend(defer_packages(settings, mirror_state, records, 'droidloom', droidloom_error))
+        reordered = True
+    if reordered:
         selected.sort(key=lambda p: p['name'])
+    filenames = [p['filename'] for p in selected]
+    names = [p['name'] for p in selected]
+    if len(filenames) != len(set(filenames)) or len(names) != len(set(names)):
+        raise ValueError('Duplicate package name or filename')
     return selected
 
 
@@ -391,13 +533,16 @@ def build_snapshot(site, settings, active, resume, temporary):
         packages = discover(settings, previous, mirror_state)
     if not resume and settings.get('mirror'):
         packages = retain_upstream_rebuilds(packages, previous, settings, mirror_state)
-    ensure_monotonic(packages, previous)
+    ensure_monotonic(packages, previous, settings=settings)
     reused = {}
     if previous and previous.get('trust') == trust_policy():
         reused = {p['name']: archive_identity(p) for p in previous['packages']}
     verified = {}
     if not resume and not (site/'snapshots'/snapshot_inputs(packages)[1]/'manifest.json').exists():
-        packages = acquire_packages(packages, previous, settings, mirror_state, temporary, reused)
+        acquired = acquire_packages(packages, previous, settings, mirror_state, temporary, reused)
+        if acquired != packages:
+            packages = acquired
+            ensure_monotonic(packages, previous, settings=settings)
         verified = {p['name']: p for p in packages
                     if not p.get('archive_url') and (temporary/p['filename']).is_file()}
         if settings.get('upstreams') and any(p['id'] == 'fansionia-keyring' for p in settings.get('projects', [])):
@@ -517,18 +662,23 @@ def worker(site, settings, active, candidate, phase, destination):
                 raise ValueError('Conflicting encoded package mapping')
             assets[encoded] = url
     fingerprint = (ROOT/'keys/fingerprint.txt').read_text().strip()
+    repo = settings['repository']
     instructions = (f'Fansionia Arch Linux / CachyOS repository\n\nSigning key: {fingerprint}\n'
                     f'Public key: {settings["public_url"]}/keys/fansionia.asc\n'
                     'Verify the fingerprint against https://github.com/fansion314/packages before trusting it.\n\n'
                     'sudo pacman-key --add fansionia.asc\n'
                     f'sudo pacman-key --lsign-key {fingerprint}\n\n'
-                    f'[{settings["repository"]}]\nSigLevel = Required TrustedOnly\n'
+                    f'Place [{repo}] above [extra] in /etc/pacman.conf if you want [{repo}] packages to take\n'
+                    f'priority over [extra] (note: this also affects other same-named packages in [{repo}]).\n\n'
+                    f'[{repo}]\nSigLevel = Required TrustedOnly\n'
                     f'Server = {settings["public_url"]}/$arch\n\n'
                     f'CNB mirror: Server = {settings["public_url"]}/mirror/$arch\n'
                     f'Mirror signing key: {settings["public_url"]}/mirror/keys/fansionia.asc\n\n'
-                    'sudo pacman -Sy fansionia/fansionia-keyring\n'
+                    f'sudo pacman -Sy {repo}/fansionia-keyring\n'
                     'sudo pacman -Su\n'
-                    'sudo pacman -S dnr pi-dnr etcher-dnr motrix-electron dsh-electron bitwarden-electron obsidian-electron microsoft-edge\n')
+                    f'sudo pacman -S {repo}/dnr {repo}/pi-dnr {repo}/etcher-dnr '
+                    f'{repo}/motrix {repo}/dsh {repo}/bitwarden {repo}/obsidian '
+                    f'{repo}/orca-ade {repo}/microsoft-edge\n')
     config = {'schema': 1, 'active': selected, 'candidate': candidate, 'phase': phase,
               'snapshots': snapshots, 'assets': assets, 'instructions': instructions}
     if settings.get('mirror'):
@@ -573,6 +723,7 @@ if __name__ == '__main__':
             packages = discover(settings, previous, state)
             if settings.get('mirror'):
                 packages = retain_upstream_rebuilds(packages, previous, settings, state)
+            ensure_monotonic(packages, previous, settings=settings)
             _, candidate = snapshot_inputs(packages)
         else:
             candidate = resume

@@ -1,0 +1,18 @@
+diff --git a/config/scripts/tool-invocation/pinned-bun-executable.mjs b/config/scripts/tool-invocation/pinned-bun-executable.mjs
+--- a/config/scripts/tool-invocation/pinned-bun-executable.mjs
++++ b/config/scripts/tool-invocation/pinned-bun-executable.mjs
+@@ -43,6 +43,14 @@
+ 
+ // Accept only installed, runnable devDependency at config/.bun-version; its binary is absent before postinstall.
+ export function resolvePinnedBunExecutable(root, runProcessSync = runVersionProbe) {
++  const systemBun = process.env.ORCAD_BUN_EXECUTABLE
++  if (systemBun) {
++    const version = probeBunVersion(systemBun, root, runProcessSync)
++    if (!version || !checkBunVersion(version, readPinnedBunVersion(root)).ok) {
++      throw new Error('The system Bun is missing or older than config/.bun-version')
++    }
++    return systemBun
++  }
+   try {
+     const manifestPath = createRequire(path.join(root, 'package.json')).resolve('bun/package.json')
+     const { bin } = JSON.parse(readFileSync(manifestPath, 'utf8'))

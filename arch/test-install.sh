@@ -9,15 +9,21 @@ pacman-key --init
 pacman-key --add arch/keys/fansionia.asc
 fingerprint=$(cat arch/keys/fingerprint.txt)
 pacman-key --lsign-key "$fingerprint"
-cat >> /etc/pacman.conf <<EOF
-
-[fansionia]
-SigLevel = Required TrustedOnly
-Server = $server
-EOF
+python - "$server" <<'PYTHON'
+from pathlib import Path
+import sys
+config = Path('/etc/pacman.conf')
+text = config.read_text()
+assert text.count('\n[extra]\n') == 1 and '\n[fansionia]\n' not in text
+repo = f'\n[fansionia]\nSigLevel = Required TrustedOnly\nServer = {sys.argv[1]}\n'
+config.write_text(text.replace('\n[extra]\n', repo+'\n[extra]\n'))
+PYTHON
 # Bootstrap only the keyring before a full upgrade can encounter upstream keys.
 pacman -Sy --noconfirm fansionia/fansionia-keyring
 pacman -Syu --noconfirm
+if [[ -n ${CANDIDATE:-} && ${ORIGIN:-} == primary ]]; then
+  python arch/verify-install.py upgrades
+fi
 pacman -Fy --noconfirm
 available_names=$(pacman -Slq fansionia)
 mapfile -t available <<< "$available_names"
@@ -38,6 +44,7 @@ import sys
 
 settings = json.loads(Path('arch/sources.json').read_text())
 internal = {name for project in settings['projects'] for name in project['packages']}
+internal.update(p['previous_package'] for p in settings['projects'] if 'previous_package' in p)
 selected = set(Path(sys.argv[1]).read_text().splitlines())
 # Use separate transactions because independently maintained upstream packages
 # may conflict. Their dependencies are resolved by pacman from the live DB.
@@ -69,11 +76,30 @@ if has_package droidloom-runtime || has_package droidloom-image || has_package d
   fi
 fi
 applications=()
-for package in dnr dnc pi-dnr etcher-dnr motrix-electron dsh-electron bitwarden-electron obsidian-electron mygo-music longbridge clash-momo mihomomo microsoft-edge python-pptx; do
+for package in dnr dnc pi-dnr etcher-dnr motrix dsh bitwarden obsidian orca-ade \
+    motrix-electron dsh-electron bitwarden-electron obsidian-electron \
+    mygo-music longbridge clash-momo mihomomo microsoft-edge python-pptx; do
   if has_package "$package"; then applications+=("$package"); fi
 done
 if ((${#applications[@]})); then
-  pacman -S --noconfirm "${applications[@]/#/fansionia/}"
+  pacman -S --needed --noconfirm "${applications[@]/#/fansionia/}"
+fi
+for package in motrix dsh bitwarden obsidian orca-ade; do
+  if has_package "$package"; then
+    expected=$(pacman -Sl fansionia | awk -v n="$package" '$2==n { print $2 " " $3 }')
+    [[ $(pacman -Q "$package") == "$expected" ]]
+    LC_ALL=C pacman -Qi "$package" | grep -F 'Fansionia Packages <packages@fansionia.world>'
+    if pacman -Q "$package-electron" &>/dev/null; then exit 1; fi
+  fi
+done
+if has_package orca-ade; then
+  pacman -S --needed --noconfirm extra/orca
+  [[ $(pacman -Qqo /usr/bin/orca) == orca ]]
+  [[ $(pacman -Qqo /usr/bin/orca-ide) == orca-ade ]]
+  [[ $(pacman -Qqo /usr/bin/orca-ade) == orca-ade ]]
+  test -s /usr/share/applications/orca-ide.desktop
+  useradd -m orca-check
+  runuser -u orca-check -- timeout 30s orca-ide --version | grep -F "$(pacman -Q orca-ade | cut -d ' ' -f2 | cut -d- -f1)"
 fi
 if has_package longbridge; then
 test -x /usr/bin/longbridge-desktop

@@ -1,5 +1,5 @@
 # Maintainer: fansion314 <https://github.com/fansion314>
-pkgname=motrix-electron
+pkgname=@PKGNAME@
 pkgver=@PKGVER@
 pkgrel=@PKGREL@
 _version=@VERSION@
@@ -11,8 +11,7 @@ license=('MIT' 'GPL-2.0-or-later')
 depends=('electron' 'gcc-libs' 'glibc' 'xdg-utils')
 makedepends=('git' 'nodejs' 'pnpm' 'python' 'rust' 'asar')
 optdepends=('libayatana-appindicator: system tray integration' 'ffmpeg: media downloads')
-provides=("motrix=${pkgver}" "motrix2=${pkgver}")
-conflicts=('motrix' 'motrix-bin' 'motrix-git' 'motrix-beta-bin' 'motrix2' 'motrix2-bin' 'motrix-electron-bin')
+@RELATIONS@
 options=('!strip')
 _packaging_ref='@PACKAGING_REF@'
 source=("Motrix::git+https://github.com/agalwood/Motrix.git#commit=@UPSTREAM_COMMIT@"
@@ -40,4 +39,7 @@ check() {
 
 package() {
   asar extract "Motrix/release/motrix-electron-${_version}-${pkgrel}-x86_64.asar" "$pkgdir"
+  if [[ $pkgname != motrix-electron ]]; then
+    mv "$pkgdir/usr/share/licenses/motrix-electron" "$pkgdir/usr/share/licenses/$pkgname"
+  fi
 }

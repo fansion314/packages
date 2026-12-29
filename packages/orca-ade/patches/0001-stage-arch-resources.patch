@@ -1,0 +1,318 @@
+diff --git a/config/electron-builder.config.cjs b/config/electron-builder.config.cjs
+--- a/config/electron-builder.config.cjs
++++ b/config/electron-builder.config.cjs
+@@ -53,19 +53,10 @@
+   assertNoWindowsExecutablesInRuntimeNodeModules
+ } = require('./packaged-windows-only-runtime-files.cjs')
+ const {
+-  verifyLinuxGlibcFloor
+-} = require('./scripts/native-build/linux/verify-linux-glibc-floor.cjs')
+-const {
+   verifyPackagedWindowsAgentHook
+ } = require('./scripts/desktop-distribution/runtime-verification/verify-packaged-windows-agent-hook.cjs')
+-const {
+-  ensureBundledWaylandClipboard,
+-  finalizePackagedWaylandClipboard
+-} = require('./wayland-clipboard-resources.cjs')
+-const {
+-  ensureBundledProviderExec,
+-  finalizePackagedProviderExec
+-} = require('./provider-exec-resources.cjs')
++const { finalizePackagedWaylandClipboard } = require('./wayland-clipboard-resources.cjs')
++const { finalizePackagedProviderExec } = require('./provider-exec-resources.cjs')
+ const {
+   writeMacBuildCompatibility
+ } = require('./scripts/desktop-distribution/macos/mac-build-compatibility.cjs')
+@@ -84,12 +75,7 @@
+   assertPackagedServeSelectionEntry,
+   assertPackagedWebClient
+ } = require('./scripts/desktop-distribution/runtime-verification/verify-packaged-serve-payload.cjs')
+-const {
+-  assertBundledRipgrepInstalled,
+-  bundledRipgrepExtraResources,
+-  bundledRipgrepMacSignIgnore,
+-  finalizePackagedRipgrep
+-} = require('./bundled-ripgrep-resources.cjs')
++const { bundledRipgrepMacSignIgnore } = require('./bundled-ripgrep-resources.cjs')
+ const {
+   BUNDLED_BUN_AOT_MAC_SIGN_IGNORE,
+   bunAotSqliteLibraryPath,
+@@ -104,10 +90,6 @@
+   assertPackagedWindowsRegistryAddon
+ } = require('./scripts/native-build/windows/windows-registry-contract.cjs')
+ const {
+-  assertOrcadTemplateBuilt,
+-  finalizePackagedOrcadTemplate,
+-  orcadTemplateExtraResource,
+-  orcadTemplateNodeModulesExtraResource,
+   orcadTemplateMacEntitlements,
+   orcadTemplateMacSignIgnore
+ } = require('./scripts/orcad-distribution/template/packaged-orcad-template.cjs')
+@@ -126,13 +108,10 @@
+   verifyStaticAppImagePackage
+ } = require('./scripts/desktop-distribution/appimage/static-appimage-package-contract.cjs')
+ const {
+-  appImageServeLauncherFpmArgs,
+-  writeAppImageServeLauncher
++  appImageServeLauncherFpmArgs
+ } = require('./scripts/desktop-distribution/appimage/appimage-serve-launcher.cjs')
+ const {
+-  appImageNodeRuntimeFpmArgs,
+-  placeAppImageNodeRuntime,
+-  verifyAppImageNodeRuntimeServesPty
++  appImageNodeRuntimeFpmArgs
+ } = require('./scripts/desktop-distribution/linux/appimage-node-runtime.cjs')
+ const {
+   signWindowsUninstallerViaSignPath
+@@ -157,7 +136,6 @@
+ const {
+   thinMacFatResourceBinaries
+ } = require('./scripts/desktop-distribution/macos/thin-macos-fat-binaries.cjs')
+-const { generateNodeCompileCache } = require('./scripts/generate-node-compile-cache.cjs')
+ 
+ // Accept both the current SignPath certificate and Azure Artifact Signing so every release is a valid bridge.
+ const WINDOWS_RELEASE_PUBLISHER_NAMES = ['SignPath Foundation', 'Lovecast Inc. d/b/a Stably AI']
+@@ -271,9 +249,6 @@
+     to: 'bin',
+     filter: ['journal-file-lock', 'journal-file-lock.exe']
+   },
+-  orcadTemplateExtraResource,
+-  orcadTemplateNodeModulesExtraResource,
+-  ...bundledRipgrepExtraResources,
+   bundledPluginResources,
+   pluginAuthorTypingsResources,
+   skillFreshnessResources,
+@@ -370,7 +345,7 @@
+   // Re-enable once Windows signing moves to Azure Artifact Signing.
+   // electron-builder only accepts disableAsarIntegrity at top level, so scope it to Windows builds.
+   ...(isWindowsBuild ? { disableAsarIntegrity: true } : {}),
+-  ...(Object.keys(extraMetadata).length > 0 ? { extraMetadata } : {}),
++  extraMetadata: { ...extraMetadata, main: 'out/arch-desktop-entry.cjs' },
+   directories: {
+     buildResources: 'resources/build'
+   },
+@@ -400,6 +375,8 @@
+     '!docs{,/**/*}',
+     '!mobile{,/**/*}',
+     '!native{,/**/*}',
++    '!arch-linux{,/**/*}',
++
+     '!skills{,/**/*}',
+     '!tests{,/**/*}',
+     // Exclude gitignored local screenshot evidence defensively so packaging cannot pick up stray captures.
+@@ -535,112 +512,19 @@
+   // so a test can point the guard at a scratch bundle instead of needing the repo's out/ built.
+   beforePack: (
+     context,
+-    mobileWebBundleDir = MOBILE_WEB_BUNDLE_DIR,
+-    ensureWaylandClipboard = ensureBundledWaylandClipboard,
+-    orcadTemplateDir = join(__dirname, '..', orcadTemplateExtraResource.from),
+-    ensureProviderExec = ensureBundledProviderExec
++    mobileWebBundleDir = MOBILE_WEB_BUNDLE_DIR
+   ) => {
+-    // The template is the server every SSH host gets, so a dark test template must never ship.
+-    assertNotDarkBuild([join(__dirname, '..', 'out', 'main'), mobileWebBundleDir, orcadTemplateDir])
++    assertNotDarkBuild([join(__dirname, '..', 'out', 'main'), mobileWebBundleDir])
+     assertPackagedNativeVariantsInstalled(context.electronPlatformName, context.arch)
+-    assertBundledRipgrepInstalled()
+     assertBundledBunAotRuntimeReady(
+       context.electronPlatformName,
+       normalizeElectronArchitecture(context.arch)
+     )
+     assertProcessHostOutputBuilt()
+-    assertOrcadTemplateBuilt()
+     assertMobileWebBundleBuilt(mobileWebBundleDir)
+-    if (context.electronPlatformName === 'linux') {
+-      ensureWaylandClipboard(context.arch)
+-    }
+-    if (context.electronPlatformName !== 'win32') {
+-      ensureProviderExec(context.electronPlatformName, context.arch)
+-    }
+-    return Promise.all([
+-      import('./scripts/native-build/build-journal-file-lock.mjs').then(
+-        ({ buildJournalFileLock }) => {
+-          const lockName =
+-            context.electronPlatformName === 'win32' ? 'journal-file-lock.exe' : 'journal-file-lock'
+-          const arch = normalizeElectronArchitecture(context.arch)
+-          buildJournalFileLock(
+-            join(__dirname, '..', journalFileLockBuildDir, arch, lockName),
+-            arch,
+-            {
+-              glibcFloor: context.electronPlatformName === 'linux' ? 'desktop' : false
+-            }
+-          )
+-        }
+-      ),
+-      ...(context.electronPlatformName === 'darwin'
+-        ? [
+-            import('./scripts/native-build/macos/build-process-query-macos.mjs').then(
+-              ({ buildProcessQueryMacos }) => {
+-                const arch = normalizeElectronArchitecture(context.arch)
+-                buildProcessQueryMacos({ target: `darwin-${arch}` })
+-              }
+-            )
+-          ]
+-        : []),
+-      ...(context.electronPlatformName !== 'win32'
+-        ? [
+-            import('./scripts/native-build/build-worktree-cow-clone.mjs').then(
+-              ({ buildWorktreeCowClone }) => {
+-                const arch = normalizeElectronArchitecture(context.arch)
+-                buildWorktreeCowClone(
+-                  join(__dirname, '..', worktreeCowCloneBuildDir, arch, 'orca-worktree-cow-clone'),
+-                  arch,
+-                  {
+-                    glibcFloor: context.electronPlatformName === 'linux' ? 'desktop' : false
+-                  }
+-                )
+-              }
+-            )
+-          ]
+-        : []),
+-      import('./scripts/native-build/build-orca-sidecar.mjs').then(({ buildOrcaSidecar }) => {
+-        const sidecarName =
+-          context.electronPlatformName === 'win32' ? 'orca-sidecar.exe' : 'orca-sidecar'
+-        const arch = normalizeElectronArchitecture(context.arch)
+-        buildOrcaSidecar(
+-          join(
+-            __dirname,
+-            '..',
+-            orcaSidecarBuildDir,
+-            `${context.electronPlatformName}-${arch}`,
+-            sidecarName
+-          ),
+-          arch,
+-          {
+-            platform: context.electronPlatformName,
+-            optional: true
+-          }
+-        )
+-      }),
+-      import('./scripts/native-build/build-orca-terminal-host.mjs').then(
+-        ({ buildOrcaTerminalHost }) => {
+-          const binName =
+-            context.electronPlatformName === 'win32'
+-              ? 'orca-terminal-host.exe'
+-              : 'orca-terminal-host'
+-          const arch = normalizeElectronArchitecture(context.arch)
+-          buildOrcaTerminalHost(
+-            join(
+-              __dirname,
+-              '..',
+-              orcaTerminalHostBuildDir,
+-              `${context.electronPlatformName}-${arch}`,
+-              binName
+-            ),
+-            arch,
+-            {
+-              platform: context.electronPlatformName,
+-              optional: false
+-            }
+-          )
+-        }
+-      )
+-    ])
++    if (context.electronPlatformName !== 'linux' || normalizeElectronArchitecture(context.arch) !== 'x64') {
++      throw new Error('The Orca Arch package only targets Linux x64')
++    }
+   },
+   afterPack: async (context) => {
+     if (context.electronPlatformName === 'win32') {
+@@ -658,10 +542,8 @@
+     if (!existsSync(resourcesDir)) {
+       throw new Error(`Missing packaged resources directory: ${resourcesDir}`)
+     }
+-    // FpmTarget replaces this with deb/rpm while building those artifacts from the shared app tree.
+     if (context.electronPlatformName === 'linux') {
+-      writeFileSync(join(resourcesDir, 'package-type'), 'AppImage')
+-      writeAppImageServeLauncher(context)
++      writeFileSync(join(resourcesDir, 'package-type'), 'pacman')
+     }
+     if (context.electronPlatformName === 'darwin') {
+       applyMacHelperFolderUsageDescriptions(
+@@ -745,18 +627,8 @@
+       platform: context.electronPlatformName,
+       arch: packagedArch
+     })
+-    // Gate native glibc floor after pruning foreign CPU variants; GLIBC_2.34 once broke Ubuntu 20.04 startup (#9902).
+-    let appImageNodeRuntime = null
+-    if (context.electronPlatformName === 'linux') {
+-      const targetArch = { 1: 'x64', 3: 'arm64' }[context.arch]
+-      // Before the floor gate, so the bundled Node is held to the same glibc floor.
+-      appImageNodeRuntime = await placeAppImageNodeRuntime(resourcesDir, targetArch)
+-      // Why the arch is passed: symbol-version checks pass happily on a wrong-architecture binary,
+-      // so a cross-built slice could ship the host's pty.node and only fail at runtime.
+-      finalizePackagedWaylandClipboard(resourcesDir)
+-      finalizePackagedProviderExec(resourcesDir, 'linux')
+-      verifyLinuxGlibcFloor(context.appOutDir, { targetArch })
+-    }
++    finalizePackagedWaylandClipboard(resourcesDir)
++    finalizePackagedProviderExec(resourcesDir, 'linux')
+     verifyPackagedMainRuntimeDeps(resourcesDir)
+     verifyPackagedMainChunks(resourcesDir)
+     // Smoke only host-runnable slices: daemon JS loads target-arch node-pty. Arch enum ia32=0, x64=1, armv7l=2, arm64=3, universal=4.
+@@ -802,9 +674,6 @@
+     }
+     if (canExecuteTargetArch) {
+       verifyPackagedDaemonEntryBoots(resourcesDir)
+-      if (appImageNodeRuntime) {
+-        await verifyAppImageNodeRuntimeServesPty(resourcesDir, appImageNodeRuntime)
+-      }
+     } else {
+       // Cross-arch smoke cannot run, but missing unpacked entry is always a packaging error.
+       assertPackagedDaemonEntryExists(resourcesDir)
+@@ -817,7 +686,6 @@
+     verifyPackagedPluginTypings(resourcesDir)
+     assertPackagedWebClient(resourcesDir)
+     assertPackagedServeSelectionEntry(resourcesDir)
+-    finalizePackagedRipgrep(resourcesDir)
+     const agentBrowserDrivers = readdirSync(resourcesDir).filter((filename) =>
+       filename.startsWith('agent-browser-')
+     )
+@@ -838,29 +706,6 @@
+           context.packager,
+           resolve(__dirname, '../resources/build/entitlements.mac.plist')
+         )
+-      }
+-    }
+-    const { signedDarwinRipgrep } = await finalizePackagedOrcadTemplate(resourcesDir, {
+-      platform: context.electronPlatformName,
+-      version: context.packager.appInfo.version,
+-      signMacBinary: (path) =>
+-        signMacStandaloneHelper(
+-          path,
+-          'orcad template binary',
+-          context.packager,
+-          orcadTemplateMacEntitlements(
+-            path,
+-            resolve(__dirname, '../resources/build/entitlements.mac.plist')
+-          )
+-        )
+-    })
+-    // Local builds without an orcad template still need signed darwin ripgrep (ignored by outer app signIgnore).
+-    if (context.electronPlatformName === 'darwin' && !signedDarwinRipgrep) {
+-      for (const rgArch of ['darwin-x64', 'darwin-arm64']) {
+-        const rgPath = join(resourcesDir, 'ripgrep', rgArch, 'rg')
+-        if (existsSync(rgPath)) {
+-          await signMacStandaloneHelper(rgPath, `ripgrep-${rgArch}`, context.packager)
+-        }
+       }
+     }
+     chmodUnixCliLaunchers(resourcesDir, context.electronPlatformName)
+@@ -945,15 +790,7 @@
+       // Strip group/world write bits so deb/rpm/AppImage never unpack 0777/0666 runtime binaries or chrome-sandbox.
+       stripGroupWorldWritePermissions(context.appOutDir)
+     }
+-    // Before app signing/packaging so the read-only compile cache is sealed into the bundle and flows into all formats.
+-    await generateNodeCompileCache({
+-      appOutDir: context.appOutDir,
+-      resourcesDir,
+-      platform: context.electronPlatformName,
+-      arch: normalizeElectronArchitecture(context.arch),
+-      productFilename: context.packager.appInfo.productFilename,
+-      executableName: context.packager.executableName
+-    })
++
+   },
+   win: {
+     executableName: 'Orca',

@@ -1,5 +1,5 @@
 # Maintainer: fansion314 <https://github.com/fansion314>
-pkgname=dsh-electron
+pkgname=@PKGNAME@
 pkgver=@PKGVER@
 pkgrel=@PKGREL@
 _version=@VERSION@
@@ -14,7 +14,7 @@ depends=('electron' 'libvips' 'python' 'python-numpy' 'python-pandas' 'python-py
          'python-typing_extensions' 'python-et-xmlfile' 'ripgrep' 'gcc-libs' 'glibc' 'xdg-utils' 'xdg-user-dirs')
 optdepends=('systemd: busctl for checking the desktop tray indicator')
 makedepends=('musl' 'git' 'python' 'rust' 'clang' 'cmake' 'nodejs>=24.22.3' 'pnpm' 'node-gyp' 'pkgconf')
-conflicts=('dsh-electron-bin')
+@RELATIONS@
 options=('!strip')
 _packaging_ref='@PACKAGING_REF@'
 source=("deepseek-harness::git+https://github.com/deepseek-ai/deepseek-harness.git#commit=@UPSTREAM_COMMIT@"
@@ -45,4 +45,7 @@ build() {
 package() {
   tar --zstd -xf "deepseek-harness/release/dsh-electron-${_version}-${pkgrel}-x86_64.tar.zst" -C "$pkgdir"
   chmod 755 "$pkgdir/usr/bin/dsh-desktop"
+  if [[ $pkgname != dsh-electron ]]; then
+    mv "$pkgdir/usr/share/licenses/dsh-electron" "$pkgdir/usr/share/licenses/$pkgname"
+  fi
 }

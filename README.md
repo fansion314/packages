@@ -10,13 +10,14 @@ GitHub 源码与发布地址：**https://github.com/fansion314/packages**。
 | DNR CEF / WebView 后端（维护状态） | `dnr-cef` / `dnr-webview` | `dnr-cef-bin` / `dnr-webview-bin` | — |
 | Pi（维护状态） | `pi-dnr` | `pi-dnr-bin` | `pi-dnr` |
 | Etcher（维护状态） | `etcher-dnr` | `etcher-dnr-bin` | cask `etcher-dnr` |
-| Motrix | `motrix-electron` | `motrix-electron-bin` | — |
-| DeepSeek Harness | `dsh-electron` | `dsh-electron-bin` | — |
-| Bitwarden | `bitwarden-electron` | `bitwarden-electron-bin` | — |
+| Orca ADE | `orca-ade` | `orca-ade-electron-bin` | — |
+| Motrix | `motrix` | `motrix-electron-bin` | — |
+| DeepSeek Harness | `dsh` | `dsh-electron-bin` | — |
+| Bitwarden | `bitwarden` | `bitwarden-electron-bin` | — |
 | MyGo Music | `mygo-music` | `mygo-music-bin` | — |
 | Longbridge | `longbridge` | `longbridge-bin` | — |
 | Microsoft Edge | `microsoft-edge` | 上游 AUR `microsoft-edge-stable-bin` | — |
-| Obsidian | `obsidian-electron` | `obsidian-electron-bin` | — |
+| Obsidian | `obsidian` | `obsidian-electron-bin` | — |
 | Clash Momo | `clash-momo` | `clash-momo-bin` | — |
 | Mihomomo | `mihomomo` | `mihomomo-bin` | `mihomomo` |
 
@@ -25,6 +26,15 @@ GitHub 源码与发布地址：**https://github.com/fansion314/packages**。
 系统 Electron，包内不重复附带 Electron。MyGo Music 使用 Go 原生界面，
 支持本地音乐和用户自行安装的插件；包内不附带 Provider 或插件。通过可重放
 补丁增加设置中的界面缩放（75%–200%，立即生效并保存）。
+
+### Orca ADE
+
+[Orca](https://github.com/stablyai/orca) 使用 Arch 的 `electron` 元包，随系统的稳定版升级。
+运行 `orca-ade` 启动桌面，使用 `orca-ide --help` 查看 CLI。保留 `orca://` 协议，
+可与使用 `/usr/bin/orca` 的 GNOME 屏幕阅读器共存。
+桌面、CLI 和本机辅助程序从固定提交构建。SSH 跨平台部署模板及其引用资源来自同版本
+官方 DEB，单独校验和存放。软件更新由 pacman 或 paru 管理。
+从 `orca-ade-bin`、`orca-ide-bin` 或 `stably-orca` 系列切换时需手动安装并确认冲突。
 
 ### 维护状态
 
@@ -74,13 +84,20 @@ sudo pacman-key --lsign-key 338AEAB64ECF2EF69AAF3EEFDF31748072E5B972
 
 ### 2. 添加仓库
 
-在 `/etc/pacman.conf` 现有官方仓库之后添加，保留其他配置：
+要让 `bitwarden` 和 `obsidian` 持续从本仓库更新，在 `/etc/pacman.conf` 中将
+以下配置放在 `[core]` 之后、`[extra]` 之前。已有 `[fansionia]` 时移动原配置，避免重复。
 
 ```ini
 [fansionia]
 SigLevel = Required TrustedOnly
 Server = https://packages.fansionia.world/$arch
 ```
+
+[pacman 按仓库顺序选择同名包](https://man.archlinux.org/man/pacman.conf.5.en)，
+顺序会影响所有同名包，包括本仓库收录的第三方来源。若保留官方源优先，单次指定
+`fansionia/包名` 不会固定后续更新来源。
+已安装更高版本时，普通系统升级不会自动降级。迁移前请用 `pacman -Si fansionia/obsidian`
+和 `pacman -Q obsidian` 比较版本，确认兼容后再手动切换。
 
 中国网络可将上面的 `Server` 改为 CNB 镜像入口：
 
@@ -99,7 +116,8 @@ Server = https://packages.fansionia.world/mirror/$arch
 ```sh
 sudo pacman -Syu fansionia-keyring
 sudo pacman -S dnr dnc pi-dnr etcher-dnr
-sudo pacman -S motrix-electron dsh-electron bitwarden-electron obsidian-electron
+sudo pacman -S fansionia/orca-ade
+sudo pacman -S fansionia/motrix fansionia/dsh fansionia/bitwarden fansionia/obsidian
 sudo pacman -S mygo-music
 sudo pacman -S longbridge
 sudo pacman -S microsoft-edge
@@ -115,7 +133,16 @@ Droidloom 的运行时、图形界面和镜像使用同一版本，基础包按�
 Fansionia 核对上游 x86_64 原包的摘要并签名发布。已有
 `[droidloom]` 仓库配置时，使用上面的仓库限定包名可明确选择 Fansionia 源。
 
-此前安装了对应 `-bin` 包时，显式安装上表的 pacman 包名，并检查冲突替换提示。
+### 从旧包迁移
+
+`sudo pacman -Syu` 会提示将本仓库此前发布的 `motrix-electron`、`dsh-electron`、
+`bitwarden-electron`、`obsidian-electron` 换成表中的短包名。原有命令、配置和应用数据保留。
+pacman 按包名和版本匹配，旧版 paru 本地构建如与已发布版本完全相同，也会收到提示。
+如需保留本地构建，请拒绝替换并用 paru 更新相应配方。新版 paru 配方和所有 `-bin`
+变体都需手动切换。已安装 `-bin` 时，显式安装表中的 pacman 包并检查冲突提示。
+
+`fansionia/dsh` 提供 DeepSeek Harness 的 `dsh` 和 `dsh-desktop`，与 AUR 中的
+Distributed Shell 同名且共用 `/usr/bin/dsh`，两者不能同时安装。
 `dnr`、`dnr-cef`、`dnr-webview` 不能同时安装，请按需要选择一个后端。
 
 MyGo Music 是独立的新客户端。旧 `mygo-cloudmusic` 用户需主动安装
@@ -144,6 +171,7 @@ Path = aur/packages
 ```sh
 paru -Syu
 paru -S dnr-bin pi-dnr-bin etcher-dnr-bin
+paru -S fansionia/orca-ade-electron-bin  # 本地构建可选 fansionia/orca-ade-electron
 paru -S motrix-electron-bin dsh-electron-bin
 paru -S bitwarden-electron-bin obsidian-electron-bin
 paru -S mygo-music-bin  # 源码构建可选 mygo-music
@@ -152,7 +180,7 @@ paru -S clash-momo mihomomo
 ```
 
 可用 `paru -S fansionia/dnr-bin` 明确选择本配方仓库。保留 paru 的正常配方审阅。
-应用配方还提供去掉 `-bin` 的变体：Motrix/DSH/MyGo Music 从源码构建，
+应用配方还提供去掉 `-bin` 的变体。Orca ADE、Motrix、DSH、MyGo Music 从源码构建，
 Bitwarden/Obsidian 的配方重打包官方成品。源码与 bin 变体是替代关系。
 
 ## macOS：用 Homebrew

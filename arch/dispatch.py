@@ -23,7 +23,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('project', choices=['motrix', 'deepseek-harness', 'bitwarden', 'obsidian',
                                           'python-pptx', 'fansionia-keyring', 'clash-momo', 'mihomomo',
-                                          'mygo-music', 'longbridge', 'microsoft-edge'])
+                                          'mygo-music', 'longbridge', 'microsoft-edge', 'orca-ade'])
     parser.add_argument('platform', choices=['arch', 'macos'])
     args = parser.parse_args(argv)
     if args.platform == 'macos' and args.project != 'mihomomo':

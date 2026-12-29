@@ -1,7 +1,7 @@
 # Based on Arch Linux's obsidian PKGBUILD by Sven-Hendrik Haase,
 # Gennadiy Mykhailiuta and Xuanwo.
 
-pkgname=obsidian-electron
+pkgname=@PKGNAME@
 pkgver=@PKGVER@
 pkgrel=@PKGREL@
 pkgdesc='A powerful knowledge base on top of local Markdown files (official app, latest system Electron)'
@@ -10,8 +10,7 @@ arch=('x86_64')
 url='https://obsidian.md'
 license=('LicenseRef-Obsidian')
 depends=('bash' 'electron' 'fontconfig' 'zlib' 'hicolor-icon-theme')
-provides=("obsidian=${pkgver}")
-conflicts=('obsidian' 'obsidian-electron-bin')
+@RELATIONS@
 options=('!strip' '!debug')
 
 # The standalone .asar.gz is only the updater payload: it lacks app.asar,

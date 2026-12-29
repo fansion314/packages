@@ -9,18 +9,27 @@ if [[ $project == longbridge ]]; then
   pacman -S --noconfirm --needed "${depends[@]}"
   exit 0
 fi
-pacman -Syu --noconfirm --needed base-devel git python nodejs npm pnpm electron asar rust sccache \
+node=nodejs
+if [[ $project == orca-ade ]]; then node=nodejs-lts-krypton; fi
+pacman -Syu --noconfirm --needed base-devel git python "$node" npm pnpm electron asar rust sccache \
   gnome-keyring desktop-file-utils xorg-server-xvfb xorg-xauth dbus xdg-utils
+if [[ $project == orca-ade ]]; then
+  pacman -S --noconfirm --needed bun xdotool openbox mesa vulkan-swrast ttf-dejavu xorg-xwininfo
+fi
 if [[ $project == mygo-music ]]; then
   pacman -S --noconfirm --needed xdotool
 fi
-# Source templates contain fixed metadata only; evaluated on the isolated Arch runner.
-recipe=$(find "packages/$project/recipes" -mindepth 2 -maxdepth 2 -name PKGBUILD ! -path '*-bin/*' -print -quit)
+# Expand the same metadata that the unprivileged builder will use.
+metadata=$(mktemp -d)
+python scripts/package.py recipes "$project" "$metadata" --pacman
+recipe=$(find "$metadata" -mindepth 2 -maxdepth 2 -name PKGBUILD ! -path '*-bin/*' -print -quit)
 source "$recipe"
 packages=()
-for dependency in "${depends[@]}" "${makedepends[@]:-}"; do
+for dependency in "${depends[@]}" "${makedepends[@]:-}" "${checkdepends[@]:-}"; do
   if [[ -n $dependency && $dependency != org.freedesktop.secrets && $dependency != python-pptx ]]; then
-    packages+=("${dependency%%[<>=]*}")
+    pkg=${dependency%%[<>=]*}
+    if [[ $pkg == nodejs ]]; then pkg=$node; fi
+    packages+=("$pkg")
   fi
 done
 pacman -S --noconfirm --needed "${packages[@]}"
