@@ -1,5 +1,6 @@
 import importlib.util
 from pathlib import Path
+import subprocess
 import sys
 import unittest
 
@@ -11,6 +12,25 @@ spec.loader.exec_module(verify_install)
 
 
 class InstallSelectionTests(unittest.TestCase):
+    def test_installed_name_check_distinguishes_provides_from_real_packages(self):
+        script = (ARCH/'test-install.sh').read_text()
+        check = script[script.index('installed_names='):script.index('if has_package orca-ade;')]
+        stub = """
+            has_package() { [[ $1 == bitwarden ]]; }
+            pacman() {
+              case $1 in
+                -Qq) printf '%s\\n' bitwarden "$more" ;;
+                -Sl) echo 'fansionia bitwarden 1.0-2' ;;
+                -Q) echo 'bitwarden 1.0-2' ;; # also satisfies bitwarden-electron
+                -Qi) echo 'Packager : Fansionia Packages <packages@fansionia.world>' ;;
+                *) exit 2 ;;
+              esac
+            }
+        """
+        for extra, code in [('other', 0), ('bitwarden-electron', 1), ('bitwarden-electron-bin', 1)]:
+            result = subprocess.run(['bash', '-euc', stub+check], env={'more': extra}, capture_output=True)
+            self.assertEqual(result.returncode, code, result.stderr)
+
     def test_rename_acceptance_only_crosses_matching_projects_once(self):
         settings = {'projects': [{'id': 'app', 'repository': 'owner/pkgs',
                                   'packages': ['short'], 'previous_package': 'long'}]}

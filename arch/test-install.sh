@@ -84,12 +84,19 @@ done
 if ((${#applications[@]})); then
   pacman -S --needed --noconfirm "${applications[@]/#/fansionia/}"
 fi
+# A targeted -Q also resolves provides. Use literal names to detect stale installs.
+installed_names=$(pacman -Qq)
 for package in motrix dsh bitwarden obsidian orca-ade; do
   if has_package "$package"; then
     expected=$(pacman -Sl fansionia | awk -v n="$package" '$2==n { print $2 " " $3 }')
     [[ $(pacman -Q "$package") == "$expected" ]]
     LC_ALL=C pacman -Qi "$package" | grep -F 'Fansionia Packages <packages@fansionia.world>'
-    if pacman -Q "$package-electron" &>/dev/null; then exit 1; fi
+    for variant in "$package-electron" "$package-electron-bin"; do
+      if grep -Fxq "$variant" <<< "$installed_names"; then
+        echo "Unexpected installed variant alongside $package: $variant" >&2
+        exit 1
+      fi
+    done
   fi
 done
 if has_package orca-ade; then
