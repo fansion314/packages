@@ -1,7 +1,7 @@
 pkgbase = dsh-electron
 	pkgdesc = DeepSeek Harness desktop using system Electron
 	pkgver = 0.4.0rc.1
-	pkgrel = 1
+	pkgrel = 2
 	url = https://github.com/fansion314/packages
 	arch = x86_64
 	license = MIT
@@ -39,10 +39,33 @@ pkgbase = dsh-electron
 	depends = xdg-utils
 	depends = xdg-user-dirs
 	optdepends = systemd: busctl for checking the desktop tray indicator
+	provides = dsh=0.4.0rc.1
+	provides = deepseek-harness=0.4.0rc.1
+	conflicts = dsh
 	conflicts = dsh-electron-bin
+	conflicts = deepseek-harness
+	conflicts = deepseek-harness-appimage
+	conflicts = deepseek-harness-bin
+	conflicts = deepseek-harness-bin-autotrack
+	conflicts = deepseek-harness-cli-git
+	conflicts = deepseek-harness-desktop
+	conflicts = deepseek-harness-desktop-bin
+	conflicts = deepseek-harness-git
+	conflicts = dsh-bin
+	conflicts = dsh-git
+	conflicts = dsh-desktop
+	conflicts = dsh-desktop-git
+	conflicts = dsh-desktop-linux
+	conflicts = dsh-desktop-linux-bin
+	conflicts = dsh-hyprland
+	conflicts = dsh-next-bin
+	conflicts = dsh-tauri-desktop
+	conflicts = dsh-tauri-desktop-appimage
+	conflicts = dsh-tauri-desktop-bin
 	options = !strip
+	options = !debug
 	source = deepseek-harness::git+https://github.com/deepseek-ai/deepseek-harness.git#commit=a27af8b2726eccfcbdbffc1c79b5100248bb81bc
-	source = packaging::git+https://github.com/fansion314/packages.git#tag=deepseek-harness-v0.4.0-rc.1-1
+	source = packaging::git+https://github.com/fansion314/packages.git#tag=deepseek-harness-v0.4.0-rc.1-2
 	sha256sums = SKIP
 	sha256sums = SKIP
 

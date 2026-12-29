@@ -1,9 +1,9 @@
 # Maintainer: fansion314 <https://github.com/fansion314>
 pkgname=dsh-electron-bin
 pkgver=0.4.0rc.1
-pkgrel=1
+pkgrel=2
 _version=0.4.0-rc.1
-_tag=deepseek-harness-v0.4.0-rc.1-1
+_tag=deepseek-harness-v0.4.0-rc.1-2
 pkgdesc='DeepSeek Harness desktop using system Electron (prebuilt)'
 arch=('x86_64')
 url='https://github.com/fansion314/packages'
@@ -13,16 +13,16 @@ depends=('electron' 'libvips' 'python' 'python-numpy' 'python-pandas' 'python-py
          'python-xlsxwriter' 'python-tzdata' 'python-dateutil' 'python-six'
          'python-typing_extensions' 'python-et-xmlfile' 'ripgrep' 'gcc-libs' 'glibc' 'xdg-utils' 'xdg-user-dirs')
 optdepends=('systemd: busctl for checking the desktop tray indicator')
-provides=("dsh-electron=${pkgver}")
-conflicts=('dsh-electron')
-options=('!strip')
-_package="dsh-electron-${pkgver}-${pkgrel}-x86_64.pkg.tar.zst"
+provides=("dsh=$pkgver" "dsh-electron=$pkgver" "deepseek-harness=$pkgver")
+conflicts=('dsh' 'dsh-electron' 'deepseek-harness' 'deepseek-harness-appimage' 'deepseek-harness-bin' 'deepseek-harness-bin-autotrack' 'deepseek-harness-cli-git' 'deepseek-harness-desktop' 'deepseek-harness-desktop-bin' 'deepseek-harness-git' 'dsh-bin' 'dsh-git' 'dsh-desktop' 'dsh-desktop-git' 'dsh-desktop-linux' 'dsh-desktop-linux-bin' 'dsh-hyprland' 'dsh-next-bin' 'dsh-tauri-desktop' 'dsh-tauri-desktop-appimage' 'dsh-tauri-desktop-bin')
+options=('!strip' '!debug')
+_package="dsh-${pkgver}-${pkgrel}-x86_64.pkg.tar.zst"
 source=("${url}/releases/download/${_tag}/${_package}")
 noextract=("${_package}")
-sha256sums=('c568351504bb248c753de559e691470083a49829af02ea433b2eeba3f1c21c23')
+sha256sums=('550d82e69ddb3aa942e50ceb6132b2f1ea3970a19a946efbdf48b7d7381ab6ce')
 
 package() {
   bsdtar -xf "$srcdir/$_package" -C "$pkgdir" usr
   chmod 755 "$pkgdir/usr/bin/dsh-desktop"
-  mv "$pkgdir/usr/share/licenses/dsh-electron" "$pkgdir/usr/share/licenses/$pkgname"
+  mv "$pkgdir/usr/share/licenses/dsh" "$pkgdir/usr/share/licenses/$pkgname"
 }
