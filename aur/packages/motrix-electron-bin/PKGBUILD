@@ -1,25 +1,25 @@
 # Maintainer: fansion314 <https://github.com/fansion314>
 pkgname=motrix-electron-bin
 pkgver=2.7.1
-pkgrel=1
+pkgrel=2
 _version=2.7.1
-_tag=motrix-v2.7.1-1
+_tag=motrix-v2.7.1-2
 pkgdesc='Motrix download manager using system Electron (prebuilt Arch package)'
 arch=('x86_64')
 url='https://github.com/fansion314/packages'
 license=('MIT' 'GPL-2.0-or-later')
 depends=('electron' 'gcc-libs' 'glibc' 'xdg-utils')
 optdepends=('libayatana-appindicator: system tray integration' 'ffmpeg: media downloads')
-provides=("motrix=${pkgver}" "motrix2=${pkgver}" "motrix-electron=${pkgver}")
-conflicts=('motrix' 'motrix-bin' 'motrix-git' 'motrix-beta-bin' 'motrix2' 'motrix2-bin' 'motrix-electron')
-options=('!strip')
-_package="motrix-electron-${pkgver}-${pkgrel}-x86_64.pkg.tar.zst"
+provides=("motrix=$pkgver" "motrix-electron=$pkgver" "motrix2=$pkgver")
+conflicts=('motrix' 'motrix-electron' 'motrix-bin' 'motrix-git' 'motrix-beta-bin' 'motrix2' 'motrix2-bin')
+options=('!strip' '!debug')
+_package="motrix-${pkgver}-${pkgrel}-x86_64.pkg.tar.zst"
 source=("${url}/releases/download/${_tag}/${_package}")
 noextract=("${_package}")
 # Replaced with the verified release digest by arch-release.yml.
-sha256sums=('aee149ac2a5f9787ab170a9f90041cc0a548bb43559eff71e06167b854d4e04a')
+sha256sums=('42f65f3661991cc9344fc954bf6106c5c87f34124ae3faff110f7244188ef1cc')
 
 package() {
   bsdtar -xf "$srcdir/$_package" -C "$pkgdir" usr
-  mv "$pkgdir/usr/share/licenses/motrix-electron" "$pkgdir/usr/share/licenses/$pkgname"
+  mv "$pkgdir/usr/share/licenses/motrix" "$pkgdir/usr/share/licenses/$pkgname"
 }
