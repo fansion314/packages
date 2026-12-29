@@ -1,0 +1,29 @@
+# Maintainer: fansion314 <https://github.com/fansion314>
+pkgname=orca-ade-electron-bin
+pkgver=1.4.326
+pkgrel=1
+pkgdesc='Orca agentic development environment using system Electron (prebuilt Arch package)'
+arch=('x86_64')
+url='https://github.com/stablyai/orca'
+license=('MIT')
+depends=('at-spi2-core' 'electron' 'git' 'glibc' 'gtk3' 'hicolor-icon-theme'
+         'libgcc' 'libstdc++' 'nodejs>=24' 'openssh' 'python-gobject'
+         'ripgrep' 'vulkan-icd-loader' 'xdg-utils' 'zlib')
+optdepends=('wl-clipboard: use the Wayland clipboard from computer use'
+            'xclip: use the X11 clipboard from computer use'
+            'xdotool: X11 computer use and window activation'
+            'xorg-server-xvfb: start a virtual display for headless serve'
+            'xorg-xauth: Xwayland authentication for headless serve'
+            'xorg-xwayland: Xwayland support for headless serve')
+provides=("orca-ade=$pkgver" "orca-ade-electron=$pkgver" "orca-ide=$pkgver")
+conflicts=('orca-ade' 'orca-ade-electron' 'orca-ade-bin' 'orca-ide' 'orca-ide-bin' 'onorca-bin' 'stably-orca' 'stably-orca-bin' 'stably-orca-git')
+options=('!strip' '!debug')
+_package="orca-ade-${pkgver}-${pkgrel}-x86_64.pkg.tar.zst"
+source=("https://github.com/fansion314/packages/releases/download/orca-ade-v1.4.326-1/${_package}")
+noextract=("${_package}")
+sha256sums=('7dfe3f2105bbedcaaccf57e4d00429b5455336d7d41d332be97b4ff245f4787b')
+
+package() {
+  bsdtar -xf "$srcdir/$_package" -C "$pkgdir" usr
+  mv "$pkgdir/usr/share/licenses/orca-ade" "$pkgdir/usr/share/licenses/$pkgname"
+}

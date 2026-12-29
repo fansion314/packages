@@ -1,0 +1,59 @@
+pkgbase = orca-ade-electron
+	pkgdesc = Orca agentic development environment using system Electron
+	pkgver = 1.4.326
+	pkgrel = 1
+	url = https://github.com/stablyai/orca
+	arch = x86_64
+	license = MIT
+	checkdepends = xclip
+	checkdepends = xorg-server-xvfb
+	checkdepends = xorg-xauth
+	makedepends = bun>=1.5.0
+	makedepends = nodejs-lts-krypton
+	makedepends = pnpm>=12.18.0
+	makedepends = python
+	makedepends = rust
+	makedepends = sccache
+	depends = at-spi2-core
+	depends = electron
+	depends = git
+	depends = glibc
+	depends = gtk3
+	depends = hicolor-icon-theme
+	depends = libgcc
+	depends = libstdc++
+	depends = nodejs>=24
+	depends = openssh
+	depends = python-gobject
+	depends = ripgrep
+	depends = vulkan-icd-loader
+	depends = xdg-utils
+	depends = zlib
+	optdepends = wl-clipboard: use the Wayland clipboard from computer use
+	optdepends = xclip: use the X11 clipboard from computer use
+	optdepends = xdotool: X11 computer use and window activation
+	optdepends = xorg-server-xvfb: start a virtual display for headless serve
+	optdepends = xorg-xauth: Xwayland authentication for headless serve
+	optdepends = xorg-xwayland: Xwayland support for headless serve
+	provides = orca-ade=1.4.326
+	provides = orca-ide=1.4.326
+	conflicts = orca-ade
+	conflicts = orca-ade-electron-bin
+	conflicts = orca-ade-bin
+	conflicts = orca-ide
+	conflicts = orca-ide-bin
+	conflicts = onorca-bin
+	conflicts = stably-orca
+	conflicts = stably-orca-bin
+	conflicts = stably-orca-git
+	noextract = orca-ide_1.4.326_amd64.deb
+	options = !strip
+	options = !debug
+	source = orca::git+https://github.com/stablyai/orca.git#commit=27524a42ce82a97ec55cf1ea27f0c7c4179a1dd2
+	source = packaging::git+https://github.com/fansion314/packages.git#tag=orca-ade-v1.4.326-1
+	source = orca-ide_1.4.326_amd64.deb::https://github.com/stablyai/orca/releases/download/v1.4.326/orca-ide_1.4.326_amd64.deb
+	sha256sums = SKIP
+	sha256sums = SKIP
+	sha256sums = d6cbbfd9d2450255ed8390331945f597a504662572e049b277b6c03d08b52efa
+
+pkgname = orca-ade-electron

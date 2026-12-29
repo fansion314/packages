@@ -1,0 +1,62 @@
+# Maintainer: fansion314 <https://github.com/fansion314>
+pkgname=orca-ade-electron
+pkgver=1.4.326
+pkgrel=1
+pkgdesc='Orca agentic development environment using system Electron'
+arch=('x86_64')
+url='https://github.com/stablyai/orca'
+license=('MIT')
+depends=('at-spi2-core' 'electron' 'git' 'glibc' 'gtk3' 'hicolor-icon-theme'
+         'libgcc' 'libstdc++' 'nodejs>=24' 'openssh' 'python-gobject'
+         'ripgrep' 'vulkan-icd-loader' 'xdg-utils' 'zlib')
+makedepends=('bun>=1.5.0' 'nodejs-lts-krypton' 'pnpm>=12.18.0' 'python' 'rust' 'sccache')
+checkdepends=('xclip' 'xorg-server-xvfb' 'xorg-xauth')
+optdepends=('wl-clipboard: use the Wayland clipboard from computer use'
+            'xclip: use the X11 clipboard from computer use'
+            'xdotool: X11 computer use and window activation'
+            'xorg-server-xvfb: start a virtual display for headless serve'
+            'xorg-xauth: Xwayland authentication for headless serve'
+            'xorg-xwayland: Xwayland support for headless serve')
+provides=("orca-ade=$pkgver" "orca-ide=$pkgver")
+conflicts=('orca-ade' 'orca-ade-electron-bin' 'orca-ade-bin' 'orca-ide' 'orca-ide-bin' 'onorca-bin' 'stably-orca' 'stably-orca-bin' 'stably-orca-git')
+options=('!strip' '!debug')
+_packaging_ref='tag=orca-ade-v1.4.326-1'
+_deb='orca-ide_1.4.326_amd64.deb'
+source=('orca::git+https://github.com/stablyai/orca.git#commit=27524a42ce82a97ec55cf1ea27f0c7c4179a1dd2'
+        "packaging::git+https://github.com/fansion314/packages.git#${_packaging_ref}"
+        "${_deb}::https://github.com/stablyai/orca/releases/download/v1.4.326/orca-ide_1.4.326_amd64.deb")
+noextract=("${_deb}")
+sha256sums=('SKIP' 'SKIP' 'd6cbbfd9d2450255ed8390331945f597a504662572e049b277b6c03d08b52efa')
+
+prepare() {
+  python "$srcdir/packaging/scripts/package.py" apply orca-ade "$srcdir/orca"
+  cd "$srcdir/orca"
+  node arch-linux/ssh-template.cjs extract "$srcdir/$_deb" 'd6cbbfd9d2450255ed8390331945f597a504662572e049b277b6c03d08b52efa' .build/arch-ssh-template
+}
+
+build() {
+  cd "$srcdir/orca"
+  bash arch-linux/build.sh
+}
+
+check() {
+  cd "$srcdir/orca"
+  node arch-linux/ssh-template.cjs verify .build/arch-ssh-template
+  python native/wayland-clipboard/protocol_test.py native/wayland-clipboard/.build/x64/orca-wayland-clipboard
+  python native/wayland-clipboard/x11_test.py native/wayland-clipboard/.build/x64/orca-wayland-clipboard
+}
+
+package() {
+  cd "$srcdir/orca"
+  local resources="$pkgdir/usr/lib/orca-ade"
+  install -d "$resources" "$pkgdir/usr/bin"
+  cp -a dist/linux-unpacked/resources/. "$resources/"
+  cp -a .build/arch-ssh-template "$resources/ssh-template"
+  install -Dm755 arch-linux/orca-ade "$resources/bin/orca-ade"
+  ln -s ../lib/orca-ade/bin/orca-ade "$pkgdir/usr/bin/orca-ade"
+  ln -s ../lib/orca-ade/bin/orca-ide "$pkgdir/usr/bin/orca-ide"
+  install -Dm644 arch-linux/orca-ide.desktop "$pkgdir/usr/share/applications/orca-ide.desktop"
+  install -Dm644 resources/icon.png "$pkgdir/usr/share/icons/hicolor/256x256/apps/orca-ide.png"
+  install -Dm644 resources/build/icon.png "$pkgdir/usr/share/icons/hicolor/1024x1024/apps/orca-ide.png"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
