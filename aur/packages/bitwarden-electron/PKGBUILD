@@ -4,7 +4,7 @@
 # https://aur.archlinux.org/cgit/aur.git/tree/PKGBUILD?h=bitwarden-bin
 pkgname=bitwarden-electron
 pkgver=2026.11.2
-pkgrel=1
+pkgrel=2
 pkgdesc='Bitwarden official binaries using the latest system Electron'
 arch=('x86_64')
 url='https://github.com/bitwarden/clients'
@@ -13,7 +13,7 @@ depends=('electron' 'bash' 'glibc' 'libgcc' 'hicolor-icon-theme'
          'libnotify' 'org.freedesktop.secrets' 'libxtst' 'libxss' 'libnss_nis')
 makedepends=('asar' 'nodejs')
 provides=("bitwarden=$pkgver")
-conflicts=('bitwarden' 'bitwarden-bin' 'bitwarden-electron-bin')
+conflicts=('bitwarden' 'bitwarden-electron-bin' 'bitwarden-bin')
 options=('!strip' '!debug')
 source=("https://github.com/bitwarden/clients/releases/download/desktop-v${pkgver}/bit-Bitwarden-${pkgver}-amd64.deb"
         'bitwarden.sh')

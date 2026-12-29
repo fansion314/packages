@@ -1,7 +1,7 @@
 pkgbase = bitwarden-electron
 	pkgdesc = Bitwarden official binaries using the latest system Electron
 	pkgver = 2026.11.2
-	pkgrel = 1
+	pkgrel = 2
 	url = https://github.com/bitwarden/clients
 	arch = x86_64
 	license = GPL-3.0-only
@@ -19,8 +19,8 @@ pkgbase = bitwarden-electron
 	depends = libnss_nis
 	provides = bitwarden=2026.11.2
 	conflicts = bitwarden
-	conflicts = bitwarden-bin
 	conflicts = bitwarden-electron-bin
+	conflicts = bitwarden-bin
 	options = !strip
 	options = !debug
 	source = https://github.com/bitwarden/clients/releases/download/desktop-v2026.11.2/bit-Bitwarden-2026.11.2-amd64.deb

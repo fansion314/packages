@@ -1,7 +1,7 @@
 pkgbase = bitwarden-electron-bin
 	pkgdesc = Bitwarden using system Electron (prebuilt application)
 	pkgver = 2026.11.2
-	pkgrel = 1
+	pkgrel = 2
 	url = https://github.com/fansion314/packages
 	arch = x86_64
 	license = GPL-3.0-only
@@ -18,12 +18,12 @@ pkgbase = bitwarden-electron-bin
 	provides = bitwarden=2026.11.2
 	provides = bitwarden-electron=2026.11.2
 	conflicts = bitwarden
-	conflicts = bitwarden-bin
 	conflicts = bitwarden-electron
-	noextract = bitwarden-electron-2026.11.2-1-x86_64.pkg.tar.zst
+	conflicts = bitwarden-bin
+	noextract = bitwarden-2026.11.2-2-x86_64.pkg.tar.zst
 	options = !strip
 	options = !debug
-	source = https://github.com/fansion314/packages/releases/download/bitwarden-v2026.11.2-1/bitwarden-electron-2026.11.2-1-x86_64.pkg.tar.zst
-	sha256sums = 3841e1dcb8cb8e57b968c98828cbcf36dacc4c0242c710fd04bf300495313db3
+	source = https://github.com/fansion314/packages/releases/download/bitwarden-v2026.11.2-2/bitwarden-2026.11.2-2-x86_64.pkg.tar.zst
+	sha256sums = aae30a0fa7f60248d900598bdd837e56b073e4b1efdb6844a23de7977c70e729
 
 pkgname = bitwarden-electron-bin
