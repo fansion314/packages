@@ -11,7 +11,7 @@ license=('MIT' 'GPL-2.0-or-later')
 depends=('electron' 'gcc-libs' 'glibc' 'xdg-utils')
 optdepends=('libayatana-appindicator: system tray integration' 'ffmpeg: media downloads')
 @RELATIONS@
-options=('!strip')
+options=('!strip' '!debug')
 _package="@PACMAN_PACKAGE@-${pkgver}-${pkgrel}-x86_64.pkg.tar.zst"
 source=("${url}/releases/download/${_tag}/${_package}")
 noextract=("${_package}")

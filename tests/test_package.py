@@ -103,7 +103,7 @@ class PackageTests(unittest.TestCase):
             subprocess.run(['bash', '-n', str(path)], check=True)
             raw = subprocess.check_output(['bash', '-ec', """
                 source "$1"
-                for key in pkgname provides conflicts replaces depends source source_x86_64; do
+                for key in pkgname provides conflicts replaces depends options source source_x86_64; do
                   field="$key[@]"
                   for value in "${!field}"; do printf '%s %s\\n' "$key" "$value"; done
                 done""", 'test', str(path)], text=True)
@@ -136,6 +136,8 @@ class PackageTests(unittest.TestCase):
                 for name, data in meta.items():
                     self.assertEqual(data['pkgname'], {name})
                     self.assertEqual(data['depends'], meta[short]['depends'])
+                    # debugedit would rewrite native addons using variant-specific source paths.
+                    self.assertTrue({'!debug', '!strip'} <= data['options'])
                     self.assertEqual({n for n in data['depends'] if n.startswith('electron')}, {'electron'})
                     self.assertTrue(set(meta)-{name} <= data['conflicts'])
                     self.assertNotIn(name, data['conflicts'])

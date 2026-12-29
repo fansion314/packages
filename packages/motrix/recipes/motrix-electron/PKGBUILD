@@ -12,7 +12,7 @@ depends=('electron' 'gcc-libs' 'glibc' 'xdg-utils')
 makedepends=('git' 'nodejs' 'pnpm' 'python' 'rust' 'asar')
 optdepends=('libayatana-appindicator: system tray integration' 'ffmpeg: media downloads')
 @RELATIONS@
-options=('!strip')
+options=('!strip' '!debug')
 _packaging_ref='@PACKAGING_REF@'
 source=("Motrix::git+https://github.com/agalwood/Motrix.git#commit=@UPSTREAM_COMMIT@"
         "packaging::git+https://github.com/@REPOSITORY@.git#${_packaging_ref}")

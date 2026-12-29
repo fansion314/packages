@@ -14,7 +14,7 @@ depends=('electron' 'libvips' 'python' 'python-numpy' 'python-pandas' 'python-py
          'python-typing_extensions' 'python-et-xmlfile' 'ripgrep' 'gcc-libs' 'glibc' 'xdg-utils' 'xdg-user-dirs')
 optdepends=('systemd: busctl for checking the desktop tray indicator')
 @RELATIONS@
-options=('!strip')
+options=('!strip' '!debug')
 _package="@PACMAN_PACKAGE@-${pkgver}-${pkgrel}-x86_64.pkg.tar.zst"
 source=("${url}/releases/download/${_tag}/${_package}")
 noextract=("${_package}")
