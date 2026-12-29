@@ -1,5 +1,6 @@
-Longbridge 1.3.1 adds LongbridgeAI chart drawing and layout generation, a new
-chart engine, Quotes Store access, redesigned price alerts, calendar spread
-options, and lower background CPU and memory usage.
+Longbridge 1.4.1 lets you transfer funds and shares and manage bank cards
+directly in Asset Overview. It also preserves the zoom level of community
+images when you resize the window and fixes a crash when you open the
+screener with the right dock collapsed.
 
-[Upstream release notes](https://longbridge.com/changelog/longbridge-pro)
+[Upstream release notes](https://longbridge.com/en/changelog/longbridge-pro/v1.4)
