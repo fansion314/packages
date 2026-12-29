@@ -1,0 +1,13 @@
+diff --git a/config/scripts/native-build/node-addons/rebuild-native-deps.mjs b/config/scripts/native-build/node-addons/rebuild-native-deps.mjs
+--- a/config/scripts/native-build/node-addons/rebuild-native-deps.mjs
++++ b/config/scripts/native-build/node-addons/rebuild-native-deps.mjs
+@@ -364,6 +364,9 @@
+ }
+ 
+ function runElectronPackageBinaryInstall() {
++  if (process.env.ELECTRON_SKIP_BINARY_DOWNLOAD === '1') {
++    throw new Error('Arch system Electron is unavailable or mismatched. Check the installed electron package.')
++  }
+   const env = {
+     ...process.env,
+     ELECTRON_INSTALL_PLATFORM: electronInstallPlatform,

@@ -95,24 +95,23 @@ diff --git a/config/electron-builder.config.cjs b/config/electron-builder.config
      '!docs{,/**/*}',
      '!mobile{,/**/*}',
      '!native{,/**/*}',
++    // Arch build scripts and launchers are staged separately from app.asar.
 +    '!arch-linux{,/**/*}',
-+
      '!skills{,/**/*}',
      '!tests{,/**/*}',
      // Exclude gitignored local screenshot evidence defensively so packaging cannot pick up stray captures.
-@@ -535,112 +512,19 @@
+@@ -535,112 +512,24 @@
    // so a test can point the guard at a scratch bundle instead of needing the repo's out/ built.
    beforePack: (
      context,
--    mobileWebBundleDir = MOBILE_WEB_BUNDLE_DIR,
+     mobileWebBundleDir = MOBILE_WEB_BUNDLE_DIR,
 -    ensureWaylandClipboard = ensureBundledWaylandClipboard,
 -    orcadTemplateDir = join(__dirname, '..', orcadTemplateExtraResource.from),
 -    ensureProviderExec = ensureBundledProviderExec
-+    mobileWebBundleDir = MOBILE_WEB_BUNDLE_DIR
++    orcadTemplateDir = join(__dirname, '..', '.build/arch-ssh-template/orcad-template')
    ) => {
--    // The template is the server every SSH host gets, so a dark test template must never ship.
--    assertNotDarkBuild([join(__dirname, '..', 'out', 'main'), mobileWebBundleDir, orcadTemplateDir])
-+    assertNotDarkBuild([join(__dirname, '..', 'out', 'main'), mobileWebBundleDir])
+     // The template is the server every SSH host gets, so a dark test template must never ship.
+     assertNotDarkBuild([join(__dirname, '..', 'out', 'main'), mobileWebBundleDir, orcadTemplateDir])
      assertPackagedNativeVariantsInstalled(context.electronPlatformName, context.arch)
 -    assertBundledRipgrepInstalled()
      assertBundledBunAotRuntimeReady(
@@ -212,13 +211,16 @@ diff --git a/config/electron-builder.config.cjs b/config/electron-builder.config
 -        }
 -      )
 -    ])
-+    if (context.electronPlatformName !== 'linux' || normalizeElectronArchitecture(context.arch) !== 'x64') {
++    if (
++      context.electronPlatformName !== 'linux' ||
++      normalizeElectronArchitecture(context.arch) !== 'x64'
++    ) {
 +      throw new Error('The Orca Arch package only targets Linux x64')
 +    }
    },
    afterPack: async (context) => {
      if (context.electronPlatformName === 'win32') {
-@@ -658,10 +542,8 @@
+@@ -658,10 +547,8 @@
      if (!existsSync(resourcesDir)) {
        throw new Error(`Missing packaged resources directory: ${resourcesDir}`)
      }
@@ -230,7 +232,14 @@ diff --git a/config/electron-builder.config.cjs b/config/electron-builder.config
      }
      if (context.electronPlatformName === 'darwin') {
        applyMacHelperFolderUsageDescriptions(
-@@ -745,18 +627,8 @@
+@@ -739,24 +626,14 @@
+     }
+     assertNoWindowsExecutablesInRuntimeNodeModules(resourcesDir, context.electronPlatformName)
+     const packagedArch = normalizeElectronArchitecture(context.arch)
+-    // Stage before Linux glibc floor so bundled orca-runtime is held to the same arch and Ubuntu 20.04 floor.
++    // The packaged AOT runtime is verified alongside the system Electron application.
+     const bundledBunAotPath = stageBundledBunAotRuntime({
+       resourcesDir,
        platform: context.electronPlatformName,
        arch: packagedArch
      })
@@ -251,7 +260,7 @@ diff --git a/config/electron-builder.config.cjs b/config/electron-builder.config
      verifyPackagedMainRuntimeDeps(resourcesDir)
      verifyPackagedMainChunks(resourcesDir)
      // Smoke only host-runnable slices: daemon JS loads target-arch node-pty. Arch enum ia32=0, x64=1, armv7l=2, arm64=3, universal=4.
-@@ -802,9 +674,6 @@
+@@ -802,9 +679,6 @@
      }
      if (canExecuteTargetArch) {
        verifyPackagedDaemonEntryBoots(resourcesDir)
@@ -261,7 +270,7 @@ diff --git a/config/electron-builder.config.cjs b/config/electron-builder.config
      } else {
        // Cross-arch smoke cannot run, but missing unpacked entry is always a packaging error.
        assertPackagedDaemonEntryExists(resourcesDir)
-@@ -817,7 +686,6 @@
+@@ -817,7 +691,6 @@
      verifyPackagedPluginTypings(resourcesDir)
      assertPackagedWebClient(resourcesDir)
      assertPackagedServeSelectionEntry(resourcesDir)
@@ -269,7 +278,7 @@ diff --git a/config/electron-builder.config.cjs b/config/electron-builder.config
      const agentBrowserDrivers = readdirSync(resourcesDir).filter((filename) =>
        filename.startsWith('agent-browser-')
      )
-@@ -838,29 +706,6 @@
+@@ -838,29 +711,6 @@
            context.packager,
            resolve(__dirname, '../resources/build/entitlements.mac.plist')
          )
@@ -299,7 +308,7 @@ diff --git a/config/electron-builder.config.cjs b/config/electron-builder.config
        }
      }
      chmodUnixCliLaunchers(resourcesDir, context.electronPlatformName)
-@@ -945,15 +790,7 @@
+@@ -945,15 +795,7 @@
        // Strip group/world write bits so deb/rpm/AppImage never unpack 0777/0666 runtime binaries or chrome-sandbox.
        stripGroupWorldWritePermissions(context.appOutDir)
      }

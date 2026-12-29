@@ -1,3 +1,4 @@
 0001-stage-arch-resources.patch
 0002-system-launch-and-updates.patch
 0003-use-system-bun-for-builds.patch
+0004-respect-system-electron.patch

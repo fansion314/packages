@@ -106,17 +106,21 @@ diff --git a/src/main/updater/linux-package/linux-update-package-type.ts b/src/m
  }
  
  function parseMarkerBuffer(buf: Buffer, bytesRead: number): LinuxPackageType {
-@@ -158,11 +158,11 @@
+@@ -158,11 +158,12 @@
    if (cachedExternallyManaged === undefined) {
      const packageType = getLinuxRootPackageType()
      cachedExternallyManaged =
 -      packageType !== null &&
-+      getLinuxPackageType() === 'pacman' || (packageType !== null &&
-       (!hasTrustedPackageManagerFor(packageType) ||
-         // Why: Arch ships dpkg, and a pacman package built from our .deb keeps the deb marker.
-         // `dpkg -i` there unpacks over pacman's files before its dependency check fails.
+-      (!hasTrustedPackageManagerFor(packageType) ||
+-        // Why: Arch ships dpkg, and a pacman package built from our .deb keeps the deb marker.
+-        // `dpkg -i` there unpacks over pacman's files before its dependency check fails.
 -        (packageType === 'deb' && !existsSync(DPKG_FILE_LIST)))
-+        (packageType === 'deb' && !existsSync(DPKG_FILE_LIST))))
++      getLinuxPackageType() === 'pacman' ||
++      (packageType !== null &&
++        (!hasTrustedPackageManagerFor(packageType) ||
++          // Why: Arch ships dpkg, and a pacman package built from our .deb keeps the deb marker.
++          // `dpkg -i` there unpacks over pacman's files before its dependency check fails.
++          (packageType === 'deb' && !existsSync(DPKG_FILE_LIST))))
    }
    return cachedExternallyManaged
  }
