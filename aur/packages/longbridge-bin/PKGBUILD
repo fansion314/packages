@@ -1,8 +1,8 @@
 # Maintainer: fansion314 <https://github.com/fansion314>
 pkgname=longbridge-bin
-pkgver=1.3.1
+pkgver=1.4.1
 pkgrel=1
-_tag=longbridge-v1.3.1-1
+_tag=longbridge-v1.4.1-1
 pkgdesc='Longbridge trading platform desktop application (prebuilt Arch package)'
 arch=('x86_64')
 url='https://github.com/fansion314/packages'
@@ -15,7 +15,7 @@ options=('!strip' '!debug')
 _package="longbridge-${pkgver}-${pkgrel}-x86_64.pkg.tar.zst"
 source=("${url}/releases/download/${_tag}/${_package}")
 noextract=("${_package}")
-sha256sums=('8873d4db6cadb117b610a475eb1cb437536d101f87f0ca493d708746fbfab1b3')
+sha256sums=('6f2fa335fdf14e346d83451c76b429a5f974b25259c9282b7eab1b05daf19350')
 
 package() {
   bsdtar -xf "$srcdir/$_package" -C "$pkgdir" usr
