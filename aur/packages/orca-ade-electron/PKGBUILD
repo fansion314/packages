@@ -1,7 +1,7 @@
 # Maintainer: fansion314 <https://github.com/fansion314>
 pkgname=orca-ade-electron
 pkgver=1.4.326
-pkgrel=1
+pkgrel=2
 pkgdesc='Orca agentic development environment using system Electron'
 arch=('x86_64')
 url='https://github.com/stablyai/orca'
@@ -20,7 +20,7 @@ optdepends=('wl-clipboard: use the Wayland clipboard from computer use'
 provides=("orca-ade=$pkgver" "orca-ide=$pkgver")
 conflicts=('orca-ade' 'orca-ade-electron-bin' 'orca-ade-bin' 'orca-ide' 'orca-ide-bin' 'onorca-bin' 'stably-orca' 'stably-orca-bin' 'stably-orca-git')
 options=('!strip' '!debug')
-_packaging_ref='tag=orca-ade-v1.4.326-1'
+_packaging_ref='tag=orca-ade-v1.4.326-2'
 _deb='orca-ide_1.4.326_amd64.deb'
 source=('orca::git+https://github.com/stablyai/orca.git#commit=27524a42ce82a97ec55cf1ea27f0c7c4179a1dd2'
         "packaging::git+https://github.com/fansion314/packages.git#${_packaging_ref}"
@@ -54,7 +54,7 @@ package() {
   cp -a .build/arch-ssh-template "$resources/ssh-template"
   install -Dm755 arch-linux/orca-ade "$resources/bin/orca-ade"
   ln -s ../lib/orca-ade/bin/orca-ade "$pkgdir/usr/bin/orca-ade"
-  ln -s ../lib/orca-ade/bin/orca-ide "$pkgdir/usr/bin/orca-ide"
+  ln -s ../lib/orca-ade/bin/orca-cli "$pkgdir/usr/bin/orca-cli"
   install -Dm644 arch-linux/orca-ide.desktop "$pkgdir/usr/share/applications/orca-ide.desktop"
   install -Dm644 resources/icon.png "$pkgdir/usr/share/icons/hicolor/256x256/apps/orca-ide.png"
   install -Dm644 resources/build/icon.png "$pkgdir/usr/share/icons/hicolor/1024x1024/apps/orca-ide.png"
