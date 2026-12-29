@@ -34,6 +34,18 @@
       "maintenance": true
     },
     {
+      "id": "orca-ade",
+      "repository": "fansion314/packages",
+      "release_bundle": {
+        "tag_pattern": "^orca-ade-v([0-9]+)\\.([0-9]+)\\.([0-9]+)-([1-9][0-9]*)$",
+        "asset_suffix": "-aur.tar.gz"
+      },
+      "packages": {
+        "orca-ade-electron": "aur/orca-ade-electron",
+        "orca-ade-electron-bin": "aur/orca-ade-electron-bin"
+      }
+    },
+    {
       "id": "motrix",
       "repository": "fansion314/packages",
       "release_bundle": {

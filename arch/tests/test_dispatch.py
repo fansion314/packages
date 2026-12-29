@@ -53,7 +53,7 @@ class DispatchTests(unittest.TestCase):
             ('clash-momo', 'all', ['aur=true', 'homebrew=false']),
             ('mihomomo', 'macos', ['aur=false', 'homebrew=true']),
             ('microsoft-edge', 'arch', ['aur=false', 'homebrew=false']),
-            ('orca-ade', 'arch', ['aur=false', 'homebrew=false']),
+            ('orca-ade', 'arch', ['aur=true', 'homebrew=false']),
             ('clash-momo', 'macos', None), ('clash-momo', 'windows', None),
             ('dnr', 'all', None), ('unregistered', 'arch', None),
         ]:

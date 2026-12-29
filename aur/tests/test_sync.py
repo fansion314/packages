@@ -156,6 +156,16 @@ class MultiPackageReleaseTests(unittest.TestCase):
         self.assertEqual(sync.release_key(project['release_bundle'], 'mygo-music-v0.1.20-1'),
                          (0, 1, 20, 3, 0, 1))
 
+    def test_orca_release_bundle_is_stable_and_preserves_electron_recipe_names(self):
+        sources = json.loads((Path(__file__).parents[1]/'sources.json').read_text())
+        project = next(p for p in sources['projects'] if p['id'] == 'orca-ade')
+        self.assertEqual(project['packages'], {name: 'aur/'+name for name in
+                                              ('orca-ade-electron', 'orca-ade-electron-bin')})
+        self.assertEqual(sync.release_key(project['release_bundle'], 'orca-ade-v1.4.326-1'),
+                         (1, 4, 326, 3, 0, 1))
+        with self.assertRaises(ValueError):
+            sync.release_key(project['release_bundle'], 'orca-ade-v1.4.327-beta.1-1')
+
     def test_other_packages_are_not_candidates(self):
         with self.assertRaises(ValueError):
             sync.release_key(self.settings, 'obsidian-v2.0.0-1')
