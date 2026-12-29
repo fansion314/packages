@@ -10,5 +10,5 @@ StartupWMClass=orca-ide
 StartupNotify=true
 Terminal=false
 Categories=Development;IDE;
-Keywords=IDE;agent;coding;terminal;git;worktree;
+Keywords=agent;coding;terminal;git;worktree;
 MimeType=x-scheme-handler/orca;

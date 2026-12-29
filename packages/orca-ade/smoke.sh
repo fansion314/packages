@@ -62,7 +62,16 @@ dbus-run-session -- xvfb-run -a -s '-screen 0 1440x900x24' bash -euo pipefail <<
     --user-data-dir="$ORCA_USER_DATA_PATH" >"$ORCA_SMOKE_STAGE/gui.log" 2>&1 &
   gui=$!
   trap 'kill "$gui" "$wm" 2>/dev/null || true; wait "$gui" "$wm" 2>/dev/null || true' EXIT
-  window=$(timeout 75s xdotool search --sync --onlyvisible --limit 1 --pid "$gui")
+  deadline=$((SECONDS+75))
+  until window=$(xdotool search --onlyvisible --limit 1 --pid "$gui"); do
+    kill -0 "$gui" || { echo 'Orca exited before opening its window' >&2; exit 1; }
+    (( SECONDS < deadline )) || { echo 'Orca window timed out' >&2; exit 1; }
+    sleep 0.5
+  done
+  electron=$(readlink -f "/proc/$gui/exe")
+  [[ $electron == "$(readlink -f /usr/lib/electron/electron)" ]]
+  test -x "${electron%/*}/chrome_crashpad_handler"
+  echo "System Electron window $window using $electron"
   xdotool getwindowname "$window"
   xdotool getwindowgeometry "$window"
   timeout 45s /usr/bin/node "$ORCA_SMOKE_DIR/smoke-renderer.mjs" "$ORCA_USER_DATA_PATH"

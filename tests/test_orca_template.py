@@ -13,6 +13,31 @@ HELPER = Path(__file__).resolve().parents[1]/'packages/orca-ade/overlay/arch-lin
 
 @unittest.skipUnless(all(shutil.which(c) for c in ['ar', 'bsdtar', 'node']), 'requires ar, libarchive and Node')
 class TemplateTests(unittest.TestCase):
+    def test_launcher_preserves_system_crashpad_location(self):
+        # Changing Electron's executable path makes Crashpad look in the Orca launcher directory.
+        entry = HELPER.with_name('desktop-entry.cjs')
+        subprocess.run(['node', '-e', """
+            const assert = require('node:assert/strict')
+            const fs = require('node:fs')
+            const vm = require('node:vm')
+            const root = '/usr/lib/orca-ade'
+            const processStub = {env: {}}
+            const app = {isPackaged: true, getAppPath: () => root+'/app.asar',
+                         setDesktopName: name => assert.equal(name, 'orca-ide.desktop')}
+            let launched = false
+            vm.runInNewContext(fs.readFileSync(process.argv[1], 'utf8'), {
+                process: processStub, require(id) {
+                    if (id === 'electron') return {app}
+                    if (id === 'node:path') return require(id)
+                    assert.equal(id, './main/index.js')
+                    assert.equal(processStub.resourcesPath, root)
+                    assert.equal(processStub.env.ORCA_APP_EXECUTABLE, root+'/bin/orca-ade')
+                    launched = true
+                }
+            })
+            assert.ok(launched)
+        """, entry], check=True)
+
     def test_selective_extraction_and_verification(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
