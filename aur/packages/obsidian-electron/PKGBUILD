@@ -3,15 +3,15 @@
 
 pkgname=obsidian-electron
 pkgver=1.15.1
-pkgrel=1
+pkgrel=2
 pkgdesc='A powerful knowledge base on top of local Markdown files (official app, latest system Electron)'
 # Only the verified x86_64 payload is supported by this recipe and CI.
 arch=('x86_64')
 url='https://obsidian.md'
 license=('LicenseRef-Obsidian')
 depends=('bash' 'electron' 'fontconfig' 'zlib' 'hicolor-icon-theme')
-provides=("obsidian=${pkgver}")
-conflicts=('obsidian' 'obsidian-electron-bin')
+provides=("obsidian=$pkgver")
+conflicts=('obsidian' 'obsidian-electron-bin' 'obsidian-appimage' 'obsidian-bin')
 options=('!strip' '!debug')
 
 # The standalone .asar.gz is only the updater payload: it lacks app.asar,

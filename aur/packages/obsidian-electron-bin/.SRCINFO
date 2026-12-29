@@ -1,7 +1,7 @@
 pkgbase = obsidian-electron-bin
 	pkgdesc = Obsidian with the latest system Electron (prebuilt GitHub release)
 	pkgver = 1.15.1
-	pkgrel = 1
+	pkgrel = 2
 	url = https://github.com/fansion314/packages
 	arch = x86_64
 	license = LicenseRef-Obsidian
@@ -14,10 +14,12 @@ pkgbase = obsidian-electron-bin
 	provides = obsidian-electron=1.15.1
 	conflicts = obsidian
 	conflicts = obsidian-electron
-	noextract = obsidian-electron-1.15.1-1-x86_64.pkg.tar.zst
+	conflicts = obsidian-appimage
+	conflicts = obsidian-bin
+	noextract = obsidian-1.15.1-2-x86_64.pkg.tar.zst
 	options = !strip
 	options = !debug
-	source_x86_64 = https://github.com/fansion314/packages/releases/download/obsidian-v1.15.1-1/obsidian-electron-1.15.1-1-x86_64.pkg.tar.zst
-	sha256sums_x86_64 = 7425bda0bbf786c2b9af933fce051777e7881eb1f8aefef8023e04acd7ce3c59
+	source_x86_64 = https://github.com/fansion314/packages/releases/download/obsidian-v1.15.1-2/obsidian-1.15.1-2-x86_64.pkg.tar.zst
+	sha256sums_x86_64 = 30346c25bfb7f6f2f2763dda1e6a8f261bda2de741776baf676f7d66e6efa2db
 
 pkgname = obsidian-electron-bin

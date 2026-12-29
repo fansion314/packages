@@ -1,7 +1,7 @@
 pkgbase = obsidian-electron
 	pkgdesc = A powerful knowledge base on top of local Markdown files (official app, latest system Electron)
 	pkgver = 1.15.1
-	pkgrel = 1
+	pkgrel = 2
 	url = https://obsidian.md
 	arch = x86_64
 	license = LicenseRef-Obsidian
@@ -13,6 +13,8 @@ pkgbase = obsidian-electron
 	provides = obsidian=1.15.1
 	conflicts = obsidian
 	conflicts = obsidian-electron-bin
+	conflicts = obsidian-appimage
+	conflicts = obsidian-bin
 	options = !strip
 	options = !debug
 	source = obsidian.sh
