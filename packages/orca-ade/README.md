@@ -12,6 +12,8 @@ The source recipe runs on native x86-64 Arch with `base-devel`, Node.js 24 LTS, 
 
 The source commit and official DEB digest are recorded in [manifest.json](manifest.json). The DEB supplies the SSH deployment template and only the resources referenced by its manifest, including references shared with the official desktop. The recipe verifies the DEB before extraction, validates the selected archive paths, then uses Orca’s own verifier for the resource inventory, payload hashes, platform markers and remote binary formats. The isolated template lives under `/usr/lib/orca-ade/ssh-template`. Orca discovers it through `ORCA_ORCAD_TEMPLATE_PATH`. The local `orca-ide serve` launcher uses the source-built desktop and its own web client.
 
+The Arch build passes `--no-trim` to the upstream AOT builder because the distribution Bun binary lacks a trim table. This keeps the compiled runtime slightly larger. The full AOT smoke suite remains enabled.
+
 ## Acceptance
 
 Run `bash packages/orca-ade/smoke.sh PACKAGE UPSTREAM_SOURCE_DIR` on native Arch as the build user after makepkg. Provide `desktop-file-utils`, `dbus`, `xorg-server-xvfb`, `xorg-xauth`, `xdotool`, Openbox and a software graphics stack in CI. The script checks the final archive, CLI version and help, the Bun AOT entry, Linux x86-64 helpers and their linkage, PTY and watcher events under Node and Electron, and the packaged SSH template. It opens a window in Xvfb, waits for the application renderer to mount, and makes an actual CLI RPC call to the isolated profile. The recipe’s makepkg checks also use `xclip` to validate the X11 clipboard helper.

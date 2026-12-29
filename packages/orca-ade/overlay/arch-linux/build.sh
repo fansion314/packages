@@ -63,7 +63,8 @@ pnpm run verify:built-skills-cli
 pnpm run build:web-from-renderer:manifest
 pnpm run build:mobile-web
 install -Dm644 arch-linux/desktop-entry.cjs out/arch-desktop-entry.cjs
-pnpm run build:desktop:bun-aot --smoke
+# Arch's Bun lacks a trim table. Keep AOT and its runtime smoke tests enabled.
+pnpm run build:desktop:bun-aot --no-trim --smoke
 ORCA_REQUIRE_BUNDLED_BUN_AOT_RUNTIME=1 \
   ORCA_BUNDLED_BUN_AOT_RUNTIME="$PWD/out/desktop-bun-aot/orca-runtime" \
   pnpm exec electron-builder --config config/electron-builder.config.cjs --linux dir --x64 \
