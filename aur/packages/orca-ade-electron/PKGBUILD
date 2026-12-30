@@ -1,7 +1,7 @@
 # Maintainer: fansion314 <https://github.com/fansion314>
 pkgname=orca-ade-electron
-pkgver=1.4.326
-pkgrel=2
+pkgver=1.4.327
+pkgrel=1
 pkgdesc='Orca agentic development environment using system Electron'
 arch=('x86_64')
 url='https://github.com/stablyai/orca'
@@ -20,18 +20,18 @@ optdepends=('wl-clipboard: use the Wayland clipboard from computer use'
 provides=("orca-ade=$pkgver" "orca-ide=$pkgver")
 conflicts=('orca-ade' 'orca-ade-electron-bin' 'orca-ade-bin' 'orca-ide' 'orca-ide-bin' 'onorca-bin' 'stably-orca' 'stably-orca-bin' 'stably-orca-git')
 options=('!strip' '!debug')
-_packaging_ref='tag=orca-ade-v1.4.326-2'
-_deb='orca-ide_1.4.326_amd64.deb'
-source=('orca::git+https://github.com/stablyai/orca.git#commit=27524a42ce82a97ec55cf1ea27f0c7c4179a1dd2'
+_packaging_ref='tag=orca-ade-v1.4.327-1'
+_deb='orca-ide_1.4.327_amd64.deb'
+source=('orca::git+https://github.com/stablyai/orca.git#commit=34283ef696c52425cdcc9b72a966585890ca8aef'
         "packaging::git+https://github.com/fansion314/packages.git#${_packaging_ref}"
-        "${_deb}::https://github.com/stablyai/orca/releases/download/v1.4.326/orca-ide_1.4.326_amd64.deb")
+        "${_deb}::https://github.com/stablyai/orca/releases/download/v1.4.327/orca-ide_1.4.327_amd64.deb")
 noextract=("${_deb}")
-sha256sums=('SKIP' 'SKIP' 'd6cbbfd9d2450255ed8390331945f597a504662572e049b277b6c03d08b52efa')
+sha256sums=('SKIP' 'SKIP' '9e3226c6688f91e1f41ca586917ae042244069f24495fb076164b45f16085ab9')
 
 prepare() {
   python "$srcdir/packaging/scripts/package.py" apply orca-ade "$srcdir/orca"
   cd "$srcdir/orca"
-  node arch-linux/ssh-template.cjs extract "$srcdir/$_deb" 'd6cbbfd9d2450255ed8390331945f597a504662572e049b277b6c03d08b52efa' .build/arch-ssh-template
+  node arch-linux/ssh-template.cjs extract "$srcdir/$_deb" '9e3226c6688f91e1f41ca586917ae042244069f24495fb076164b45f16085ab9' .build/arch-ssh-template
 }
 
 build() {
