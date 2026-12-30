@@ -1,0 +1,28 @@
+{
+  "repository": "fansion314/packages",
+  "reference": "pura-v2.2.1-1",
+  "packages": {
+    "pura": {
+      "version": "0:2.2.1-1",
+      "files": {
+        ".SRCINFO": "e3a177a98719a5206c3e8e0198150bac0a5a0297311c7c4d3278df69644d4559",
+        "PKGBUILD": "0f7a4817d42b8331a01163cd34752ccec21b67971bb29796f5c931d99b7a1ab3"
+      },
+      "assets": []
+    },
+    "pura-bin": {
+      "version": "0:2.2.1-1",
+      "files": {
+        ".SRCINFO": "85a3a04db064c30623aa91dbff017075119977a1712362bf098d4ee61f559081",
+        "PKGBUILD": "6fa396acc2d4f55be66706ef6f29d52ed5111eec4966cb0ee85580e05e02bc98"
+      },
+      "assets": [
+        {
+          "url": "https://github.com/fansion314/packages/releases/download/pura-v2.2.1-1/pura-2.2.1-1-x86_64.pkg.tar.zst",
+          "sha256": "09a42094453ca65822bfb03686b82dff2254751d66825e5e4b10840d76a5340c",
+          "size": 3922675
+        }
+      ]
+    }
+  }
+}

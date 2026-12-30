@@ -1,0 +1,27 @@
+pkgbase = pura-bin
+	pkgdesc = AUR helper with segmented repository downloads and pipelined AUR upgrades (prebuilt Arch package)
+	pkgver = 2.2.1
+	pkgrel = 1
+	url = https://github.com/fansion314/packages
+	arch = x86_64
+	license = GPL-3.0-only
+	depends = pacman
+	depends = libalpm.so
+	depends = git
+	depends = glibc
+	depends = gcc-libs
+	depends = openssl
+	depends = ca-certificates
+	optdepends = base-devel: build AUR packages
+	optdepends = sudo: default privilege escalation
+	optdepends = bat: syntax-highlighted PKGBUILD review
+	optdepends = devtools: chroot builds and official package sources
+	provides = pura=2.2.1
+	conflicts = pura
+	noextract = pura-2.2.1-1-x86_64.pkg.tar.zst
+	options = !debug
+	options = !strip
+	source = https://github.com/fansion314/packages/releases/download/pura-v2.2.1-1/pura-2.2.1-1-x86_64.pkg.tar.zst
+	sha256sums = 09a42094453ca65822bfb03686b82dff2254751d66825e5e4b10840d76a5340c
+
+pkgname = pura-bin

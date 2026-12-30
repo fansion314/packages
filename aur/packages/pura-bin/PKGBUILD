@@ -1,0 +1,24 @@
+# Maintainer: fansion314 <https://github.com/fansion314>
+pkgname=pura-bin
+pkgver=2.2.1
+pkgrel=1
+_tag=pura-v2.2.1-1
+pkgdesc='AUR helper with segmented repository downloads and pipelined AUR upgrades (prebuilt Arch package)'
+arch=('x86_64')
+url='https://github.com/fansion314/packages'
+license=('GPL-3.0-only')
+depends=('pacman' 'libalpm.so' 'git' 'glibc' 'gcc-libs' 'openssl' 'ca-certificates')
+optdepends=('base-devel: build AUR packages' 'sudo: default privilege escalation'
+            'bat: syntax-highlighted PKGBUILD review' 'devtools: chroot builds and official package sources')
+provides=("pura=$pkgver")
+conflicts=('pura')
+options=('!debug' '!strip')
+_package="pura-${pkgver}-${pkgrel}-x86_64.pkg.tar.zst"
+source=("${url}/releases/download/${_tag}/${_package}")
+noextract=("$_package")
+sha256sums=('09a42094453ca65822bfb03686b82dff2254751d66825e5e4b10840d76a5340c')
+
+package() {
+  bsdtar -xf "$srcdir/$_package" -C "$pkgdir" usr
+  mv "$pkgdir/usr/share/licenses/pura" "$pkgdir/usr/share/licenses/$pkgname"
+}
