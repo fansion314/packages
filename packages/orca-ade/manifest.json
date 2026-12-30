@@ -1,18 +1,18 @@
 {
   "id": "orca-ade",
-  "version": "1.4.326",
-  "pkgrel": 2,
+  "version": "1.4.327",
+  "pkgrel": 1,
   "package": "orca-ade",
   "aur_package": "orca-ade-electron",
   "aliases": ["orca-ide"],
   "conflicts": ["orca-ade-bin", "orca-ide", "orca-ide-bin", "onorca-bin", "stably-orca", "stably-orca-bin", "stably-orca-git"],
   "upstream": {
     "repository": "stablyai/orca",
-    "tag": "v1.4.326",
-    "commit": "27524a42ce82a97ec55cf1ea27f0c7c4179a1dd2"
+    "tag": "v1.4.327",
+    "commit": "34283ef696c52425cdcc9b72a966585890ca8aef"
   },
   "source": {
-    "url": "https://github.com/stablyai/orca/releases/download/v1.4.326/orca-ide_1.4.326_amd64.deb",
-    "sha256": "d6cbbfd9d2450255ed8390331945f597a504662572e049b277b6c03d08b52efa"
+    "url": "https://github.com/stablyai/orca/releases/download/v1.4.327/orca-ide_1.4.327_amd64.deb",
+    "sha256": "9e3226c6688f91e1f41ca586917ae042244069f24495fb076164b45f16085ab9"
   }
 }

@@ -133,6 +133,18 @@ diff --git a/src/main/acp/requests/acp-antigravity-worker-orchestration-approval
  }
  
  function matchOrcaLauncher(
+diff --git a/src/main/cli/launchers/this-app-orca-cli-launcher.ts b/src/main/cli/launchers/this-app-orca-cli-launcher.ts
+--- a/src/main/cli/launchers/this-app-orca-cli-launcher.ts
++++ b/src/main/cli/launchers/this-app-orca-cli-launcher.ts
+@@ -25,7 +25,7 @@ export function thisAppOrcaCliLauncher(userDataPath: string): string | null {
+ }
+ 
+ /** The launcher, or its `alias` beside it, when a POSIX shell takes the path as one plain word. */
+-export function thisAppPlainOrcaCliLauncher(alias?: 'orca-ide'): string | null {
++export function thisAppPlainOrcaCliLauncher(alias?: 'orca-ide' | 'orca-cli'): string | null {
+   if (process.platform === 'win32' || !hasAppEnvironment()) {
+     return null
+   }
 diff --git a/src/main/cli/packaged-assets/bundled-cli-launcher-path.ts b/src/main/cli/packaged-assets/bundled-cli-launcher-path.ts
 --- a/src/main/cli/packaged-assets/bundled-cli-launcher-path.ts
 +++ b/src/main/cli/packaged-assets/bundled-cli-launcher-path.ts
@@ -173,16 +185,16 @@ diff --git a/src/main/mcp-servers/terminal/terminal-mcp-claude-adapters.ts b/src
 diff --git a/src/main/runtime/orchestration/workers/launch/orchestration-cli-command.ts b/src/main/runtime/orchestration/workers/launch/orchestration-cli-command.ts
 --- a/src/main/runtime/orchestration/workers/launch/orchestration-cli-command.ts
 +++ b/src/main/runtime/orchestration/workers/launch/orchestration-cli-command.ts
-@@ -18,7 +18,7 @@
-   structuredWorkerSession
+@@ -20,7 +20,7 @@ import {
  } from '../../terminal-authority/structured-sessions/structured-worker-authority'
+ import type { RuntimeOrchestrationPart } from '../../runtime-orchestration-part'
  
--export type OrchestrationCliCommand = 'orca' | 'orca-dev' | 'orca-ide'
-+export type OrchestrationCliCommand = 'orca' | 'orca-dev' | 'orca-ide' | 'orca-cli'
+-export type OrcaCliName = 'orca' | 'orca-dev' | 'orca-ide'
++export type OrcaCliName = 'orca' | 'orca-dev' | 'orca-ide' | 'orca-cli'
+ /** What an agent is told to run: a name, or this app's launcher by absolute path. */
+ export type OrchestrationCliCommand = string
  
- /** Dev builds run the CLI as `orca-dev`; a packaged app, or a process with no app, must not advertise it. */
- export function runtimeOrchestrationCliCommand(): OrchestrationCliCommand | undefined {
-@@ -28,9 +28,9 @@
+@@ -32,9 +32,9 @@ export function runtimeOrchestrationCliCommand(): OrcaCliName | undefined {
  function nativeHostOrchestrationCliCommand(
    hostPlatform: NodeJS.Platform = process.platform,
    skipLinuxRename: boolean = skipsLinuxOrcaCliRename(false)
@@ -194,6 +206,19 @@ diff --git a/src/main/runtime/orchestration/workers/launch/orchestration-cli-com
  }
  
  /** What a local, non-WSL terminal is told to run; a structured session is always one. */
+@@ -101,9 +101,10 @@ export function agentOrcaCli({
+   return (agent === 'codex' && cliPath) || cliCommand
+ }
+ 
+-/** Keeps the name: a Codex rule saved for `orca-ide` covers a path that ends in it, not `orca`. */
++/** Keep the CLI basename so a Codex rule saved for that command also covers the absolute path. */
+ function localCliPath(cliCommand: OrcaCliName): Pick<OrchestrationCliTarget, 'cliPath'> {
+-  const cliPath = thisAppPlainOrcaCliLauncher(cliCommand === 'orca-ide' ? cliCommand : undefined)
++  const alias = cliCommand === 'orca-cli' || cliCommand === 'orca-ide' ? cliCommand : undefined
++  const cliPath = thisAppPlainOrcaCliLauncher(alias)
+   return cliPath ? { cliPath } : {}
+ }
+ 
 diff --git a/src/main/runtime/orchestration/workers/launch/windows-brief-pointer-sandbox-hint.ts b/src/main/runtime/orchestration/workers/launch/windows-brief-pointer-sandbox-hint.ts
 --- a/src/main/runtime/orchestration/workers/launch/windows-brief-pointer-sandbox-hint.ts
 +++ b/src/main/runtime/orchestration/workers/launch/windows-brief-pointer-sandbox-hint.ts
