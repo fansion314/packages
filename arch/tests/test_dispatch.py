@@ -38,7 +38,8 @@ class DispatchTests(unittest.TestCase):
 
     def test_internal_and_support_packages_are_accepted(self):
         for project in ['motrix', 'deepseek-harness', 'bitwarden', 'obsidian',
-                        'python-pptx', 'fansionia-keyring', 'clash-momo', 'mihomomo', 'mygo-music', 'longbridge', 'microsoft-edge', 'orca-ade']:
+                        'python-pptx', 'fansionia-keyring', 'clash-momo', 'mihomomo',
+                        'mygo-music', 'longbridge', 'pura', 'microsoft-edge', 'orca-ade']:
             with self.subTest(project=project), \
                  patch.object(dispatch.subprocess, 'check_output', return_value=json.dumps({'state':'active'})), \
                  patch.object(dispatch.subprocess, 'run') as run:
@@ -54,6 +55,8 @@ class DispatchTests(unittest.TestCase):
             ('mihomomo', 'macos', ['aur=false', 'homebrew=true']),
             ('microsoft-edge', 'arch', ['aur=false', 'homebrew=false']),
             ('orca-ade', 'arch', ['aur=true', 'homebrew=false']),
+            ('pura', 'arch', ['aur=true', 'homebrew=false']),
+            ('pura', 'macos', None),
             ('clash-momo', 'macos', None), ('clash-momo', 'windows', None),
             ('dnr', 'all', None), ('unregistered', 'arch', None),
         ]:

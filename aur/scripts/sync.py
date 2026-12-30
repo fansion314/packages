@@ -17,6 +17,19 @@ from urllib.parse import unquote, urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 
 
+class NoPublishedRecipeBundle(ValueError):
+    """No public release matches this project's tag pattern."""
+
+
+def awaiting_first_release(project, root):
+    """Require the full inventory when an opted-in project has any generated output."""
+    if not project.get('release_bundle', {}).get('allow_unreleased'):
+        return False
+    state = root/'state'/f'{project["id"]}.json'
+    recipes = [root/'packages'/name for name in project['packages']]
+    return not any(path.exists() or path.is_symlink() for path in [state, *recipes])
+
+
 def metadata(text):
     result = defaultdict(list)
     for line in text.splitlines():
@@ -142,7 +155,7 @@ def recipe_files(project, github):
                         raise ValueError(f'Unexpected recipe bundle entry: {path}')
                     files[path] = archive.extractfile(member).read()
             return release['tag_name'], files
-        raise ValueError(f'No published recipe bundle for {repository}')
+        raise NoPublishedRecipeBundle(f'No published recipe bundle for {repository}')
 
     commit = github.api(f'repos/{repository}/commits/HEAD')['sha']
     tree = github.api(f'repos/{repository}/git/trees/{commit}?recursive=1')
@@ -254,7 +267,13 @@ def sync(project, github, full=False):
             raise ValueError('Missing frozen package state for '+project['id'])
         print(project['id']+': frozen maintenance package')
         return []
-    reference, upstream = recipe_files(project, github)
+    try:
+        reference, upstream = recipe_files(project, github)
+    except NoPublishedRecipeBundle:
+        if not awaiting_first_release(project, ROOT):
+            raise
+        print(project['id'] + ': awaiting first public recipe bundle')
+        return []
     for name, directory in project['packages'].items():
         prefix = directory + '/' if directory else ''
         files = {path[len(prefix):]: data for path, data in upstream.items()
@@ -366,7 +385,8 @@ def main():
     for project in projects:
         if not args.projects or project['id'] in args.projects:
             changed.extend(sync(project, github, full=args.full))
-            selected.append(project)
+            if not awaiting_first_release(project, ROOT):
+                selected.append(project)
     for project in selected:
         retire_projects(project, projects)
     cache = ROOT/'.cache'

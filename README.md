@@ -11,6 +11,7 @@ GitHub 源码与发布地址：**https://github.com/fansion314/packages**。
 | Pi（维护状态） | `pi-dnr` | `pi-dnr-bin` | `pi-dnr` |
 | Etcher（维护状态） | `etcher-dnr` | `etcher-dnr-bin` | cask `etcher-dnr` |
 | Orca ADE | `orca-ade` | `orca-ade-electron-bin` | — |
+| [Pura](packages/pura/) | `pura` | `pura-bin` | — |
 | Motrix | `motrix` | `motrix-electron-bin` | — |
 | DeepSeek Harness | `dsh` | `dsh-electron-bin` | — |
 | Bitwarden | `bitwarden` | `bitwarden-electron-bin` | — |
@@ -26,6 +27,16 @@ GitHub 源码与发布地址：**https://github.com/fansion314/packages**。
 系统 Electron，包内不重复附带 Electron。MyGo Music 使用 Go 原生界面，
 支持本地音乐和用户自行安装的插件；包内不附带 Provider 或插件。通过可重放
 补丁增加设置中的界面缩放（75%–200%，立即生效并保存）。
+
+### Pura
+
+[Pura](packages/pura/) 基于 [Paru](https://github.com/Morganamilo/paru)，支持从同一镜像分段下载大包。
+执行 `pura -Sua` 或 `pura -Syu` 时，可在构建当前 AUR 包的同时按顺序验证后续独立包的源码。
+软件包的签名校验和安装仍由 pacman 负责。
+
+Pura 与 Paru 可以并存，共用 `paru.conf`、构建目录和审阅记录。请勿同时操作同一构建目录。
+可选的下载参数放在 `~/.config/pura/pura.conf`，示例见 `/usr/share/doc/pura/pura.conf`。
+若以前手动安装过 Pura，先用 `type -a pura` 确认是否有用户目录下的旧命令优先于 `/usr/bin/pura`。
 
 ### Orca ADE
 
@@ -119,6 +130,7 @@ Server = https://packages.fansionia.world/mirror/$arch
 sudo pacman -Syu fansionia-keyring
 sudo pacman -S dnr dnc pi-dnr etcher-dnr
 sudo pacman -S fansionia/orca-ade
+sudo pacman -S fansionia/pura
 sudo pacman -S fansionia/motrix fansionia/dsh fansionia/bitwarden fansionia/obsidian
 sudo pacman -S mygo-music
 sudo pacman -S longbridge
@@ -174,6 +186,7 @@ Path = aur/packages
 paru -Syu
 paru -S dnr-bin pi-dnr-bin etcher-dnr-bin
 paru -S fansionia/orca-ade-electron-bin  # 本地构建可选 fansionia/orca-ade-electron
+paru -S fansionia/pura-bin  # 本地编译可用 paru --pkgbuilds -S fansionia/pura
 paru -S motrix-electron-bin dsh-electron-bin
 paru -S bitwarden-electron-bin obsidian-electron-bin
 paru -S mygo-music-bin  # 源码构建可选 mygo-music
@@ -182,7 +195,7 @@ paru -S clash-momo mihomomo
 ```
 
 可用 `paru -S fansionia/dnr-bin` 明确选择本配方仓库。保留 paru 的正常配方审阅。
-应用配方还提供去掉 `-bin` 的变体。Orca ADE、Motrix、DSH、MyGo Music 从源码构建，
+应用配方还提供去掉 `-bin` 的变体。Orca ADE、Motrix、DSH、MyGo Music、Pura 从源码构建，
 Bitwarden/Obsidian 的配方重打包官方成品。源码与 bin 变体是替代关系。
 
 ## macOS：用 Homebrew

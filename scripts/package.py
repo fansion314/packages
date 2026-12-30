@@ -11,7 +11,7 @@ import tarfile
 import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
-IDS = ('bitwarden', 'obsidian', 'motrix', 'deepseek-harness', 'mygo-music', 'longbridge', 'orca-ade')
+IDS = ('bitwarden', 'obsidian', 'motrix', 'deepseek-harness', 'mygo-music', 'longbridge', 'orca-ade', 'pura')
 REPOSITORY = 'fansion314/packages'
 
 
@@ -122,7 +122,16 @@ def recipes(project, destination, checksum=None, packaging_ref=None, metadata=Fa
 
 def application_version(source, info):
     path = Path(source)/info.get('version_file', 'package.json')
-    if path.suffix == '.ts':
+    if info.get('runtime') == 'native-rust':
+        crate = tomllib.loads(path.read_text())['package']
+        if crate['name'] != info['package']:
+            raise ValueError('Unexpected Cargo package name')
+        version = crate['version']
+        locked = tomllib.loads((Path(source)/'Cargo.lock').read_text())['package']
+        if not any(p['name'] == crate['name'] and p['version'] == version and 'source' not in p
+                   for p in locked):
+            raise ValueError('Cargo.lock must match the local Cargo package')
+    elif path.suffix == '.ts':
         # Node 24+ strips the configuration's TypeScript annotations. Evaluate
         # the build configuration just as upstream does, rather than extracting
         # a version-like string from executable source or the website manifest.
@@ -208,8 +217,11 @@ def runtime_metadata(info):
         metadata['official_binary'] = info['source']
     elif runtime == 'native-go':
         metadata['native_go'] = run('go', 'version')
-    elif runtime == 'tauri-webkitgtk':
-        metadata['webkitgtk'] = run('pkg-config', '--modversion', 'webkit2gtk-4.1')
+    elif runtime in ('native-rust', 'tauri-webkitgtk'):
+        if runtime == 'tauri-webkitgtk':
+            metadata['webkitgtk'] = run('pkg-config', '--modversion', 'webkit2gtk-4.1')
+        else:
+            metadata['pacman'] = run('pacman', '-Q', 'pacman')
         metadata['rust'] = run('rustc', '--version')
         metadata['cargo'] = run('cargo', '--version')
     elif runtime == 'system-electron':
@@ -221,6 +233,8 @@ def runtime_metadata(info):
 
 def runtime_note(info):
     runtime = info.get('runtime', 'system-electron')
+    if runtime == 'native-rust':
+        return 'Native Rust CLI built from pinned sources with the system libalpm. '
     if runtime == 'official-binary':
         return ('Repackages the official stable Linux x86_64 binary without rebuilding or modifying it. '
                 'Uses system GTK3 and WebKitGTK 4.1; no Electron runtime. '
@@ -250,12 +264,13 @@ def finalize(project, archive, destination):
     with tarfile.open(bundle, 'w:gz') as output:
         output.add(destination/'aur', arcname='aur')
     tracked = run('git', 'ls-files', 'packages/'+project, 'scripts/package.py', cwd=ROOT).splitlines()
+    tools = {'python': ['python', '--version'], 'makepkg': ['makepkg', '--version']}
+    if info.get('runtime') != 'native-rust':
+        tools.update(node=['node', '--version'], pnpm=['pnpm', '--version'])
     build = {'package': info, 'packaging_commit': run('git', 'rev-parse', 'HEAD', cwd=ROOT),
              'inputs': {name: digest(ROOT/name) for name in tracked},
              **runtime_metadata(info),
-             'toolchain': {name: run(*cmd) for name, cmd in {
-                 'node': ['node', '--version'], 'pnpm': ['pnpm', '--version'],
-                 'python': ['python', '--version'], 'makepkg': ['makepkg', '--version']}.items()}}
+             'toolchain': {name: run(*cmd) for name, cmd in tools.items()}}
     if info.get('aur_package'):
         probe = subprocess.check_output(
             ['env', 'ELECTRON_RUN_AS_NODE=1', '/usr/bin/electron', '-p', 'JSON.stringify(process.versions)'],

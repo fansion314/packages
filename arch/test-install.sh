@@ -78,7 +78,7 @@ fi
 applications=()
 for package in dnr dnc pi-dnr etcher-dnr motrix dsh bitwarden obsidian orca-ade \
     motrix-electron dsh-electron bitwarden-electron obsidian-electron \
-    mygo-music longbridge clash-momo mihomomo microsoft-edge python-pptx; do
+    mygo-music longbridge pura clash-momo mihomomo microsoft-edge python-pptx; do
   if has_package "$package"; then applications+=("$package"); fi
 done
 if ((${#applications[@]})); then
@@ -148,6 +148,12 @@ grep -Fx 'StartupWMClass=com.longbridge.app.desktop' /usr/share/applications/lon
 test -s /usr/share/icons/hicolor/512x512/apps/longbridge.png
 ldd /usr/lib/longbridge/longbridge.app/bin/longbridge > /tmp/longbridge-ldd.txt
 ! grep -F 'not found' /tmp/longbridge-ldd.txt
+fi
+if has_package pura; then
+  [[ $(pacman -Qqo /usr/bin/pura) == pura ]]
+  pura_release=$(pacman -Q pura | cut -d ' ' -f2)
+  useradd -m pura-check
+  runuser -u pura-check -- timeout 30s /usr/bin/pura --version | grep -F -- "pura v${pura_release%-*} "
 fi
 if has_package microsoft-edge; then
   edge_launcher=/usr/bin/microsoft-edge-stable

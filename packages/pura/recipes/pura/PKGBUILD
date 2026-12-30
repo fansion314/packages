@@ -1,0 +1,56 @@
+# Maintainer: fansion314 <https://github.com/fansion314>
+pkgname=pura
+pkgver=@PKGVER@
+pkgrel=@PKGREL@
+pkgdesc='AUR helper with segmented repository downloads and pipelined AUR upgrades'
+arch=('x86_64')
+url='https://github.com/@REPOSITORY@'
+license=('GPL-3.0-only')
+depends=('pacman' 'libalpm.so' 'git' 'glibc' 'gcc-libs' 'openssl' 'ca-certificates')
+optdepends=('base-devel: build AUR packages' 'sudo: default privilege escalation'
+            'bat: syntax-highlighted PKGBUILD review' 'devtools: chroot builds and official package sources')
+makedepends=('rust>=1.88' 'clang' 'pkgconf' 'gettext' 'python')
+conflicts=('pura-bin')
+options=('!lto' '!debug' '!strip')
+_packaging_ref='@PACKAGING_REF@'
+source=("pura::git+https://github.com/Morganamilo/paru.git#commit=@UPSTREAM_COMMIT@"
+        "packaging::git+https://github.com/@REPOSITORY@.git#${_packaging_ref}")
+sha256sums=('SKIP' 'SKIP')
+
+prepare() {
+  python "$srcdir/packaging/scripts/package.py" apply pura "$srcdir/pura"
+}
+
+build() {
+  cd "$srcdir/pura"
+  CARGO_TARGET_DIR="$PWD/target" OPENSSL_STATIC=0 PARU_VERSION="$pkgver" \
+    cargo build --release --locked --features git,generate
+}
+
+check() {
+  cd "$srcdir/pura"
+  export CARGO_TARGET_DIR="$PWD/target" OPENSSL_STATIC=0
+  cargo test --locked --features git,generate --lib --test startup
+  if [[ ${PURA_RUN_MOCK_TESTS:-0} == 1 ]]; then
+    # Mock integration tests share a writable package cache under testdata/.
+    cargo test --locked --features git,generate,mock -- --test-threads=1
+  fi
+}
+
+package() {
+  cd "$srcdir/pura"
+  install -Dm755 target/release/pura "$pkgdir/usr/bin/pura"
+  install -Dm644 man/pura.8 "$pkgdir/usr/share/man/man8/pura.8"
+  install -Dm644 pura.conf "$pkgdir/usr/share/doc/pura/pura.conf"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/pura/LICENSE"
+
+  local bash_completion="$pkgdir/usr/share/bash-completion/completions/pura"
+  local zsh_completion="$pkgdir/usr/share/zsh/site-functions/_pura"
+  install -Dm644 completions/bash "$bash_completion"
+  install -Dm644 completions/zsh "$zsh_completion"
+  install -Dm644 completions/fish "$pkgdir/usr/share/fish/vendor_completions.d/pura.fish"
+  # Keep completion helpers private and use Pura's shared Paru package cache.
+  sed -i 's/_arch_/_pura_arch_/g; s/_pacman_/_pura_pacman_/g' "$bash_completion"
+  sed -i 's/_pacman_/_pura_pacman_/g; s|/pura/packages\.aur|/paru/packages.aur|' "$zsh_completion"
+  bash scripts/mkmo "$pkgdir/usr/share/locale"
+}

@@ -1,0 +1,515 @@
+diff --git a/src/install.rs b/src/install.rs
+index f00a2ae..8b01d21 100644
+--- a/src/install.rs
++++ b/src/install.rs
+@@ -38,6 +38,9 @@ use raur::{Cache, Raur};
+ use srcinfo::{ArchVecs, Srcinfo};
+ use tr::tr;
+ 
++#[path = "aur_pipeline.rs"]
++mod aur_pipeline;
++
+ #[derive(Copy, Clone, Debug)]
+ pub struct Status(pub i32);
+ 
+@@ -58,6 +61,7 @@ impl Status {
+ struct Installer {
+     refresh: usize,
+     sysupgrade: usize,
++    sync: bool,
+     install_targets: bool,
+     done_something: bool,
+     ran_pacman: bool,
+@@ -76,6 +80,113 @@ struct Installer {
+     built: Vec<String>,
+ }
+ 
++#[derive(Default)]
++struct AurPrefetch {
++    index: usize,
++    start: Option<Vec<Command>>,
++    queue: Option<aur_pipeline::Queue>,
++}
++
++impl AurPrefetch {
++    fn verified(&mut self, fail_fast: bool) -> Option<aur_pipeline::Verified> {
++        if let Some(commands) = self.start.take() {
++            match aur_pipeline::Queue::start(commands, self.index, fail_fast) {
++                Ok(queue) => self.queue = Some(queue),
++                Err(err) => debug!("could not start source verification queue: {err}"),
++            }
++        }
++        self.queue.as_ref()?.verified(self.index)
++    }
++}
++
++struct AurPipelineBase<'a> {
++    dir: PathBuf,
++    canonical_dir: PathBuf,
++    sources: HashSet<&'a str>,
++    provides: HashSet<&'a str>,
++    depends: HashSet<&'a str>,
++}
++
++impl<'a> AurPipelineBase<'a> {
++    fn new(info: &'a Srcinfo, dir: PathBuf) -> Option<Self> {
++        let canonical_dir = dir.canonicalize().ok()?;
++        let sources = info
++            .base
++            .source
++            .all()
++            .map(source_cache_name)
++            .collect::<Option<_>>()?;
++        let provides = info
++            .pkgs
++            .iter()
++            .flat_map(|pkg| std::iter::once(pkg.pkgname.as_str()).chain(pkg.provides.all()))
++            .map(dependency_name)
++            .collect();
++        let depends = info
++            .pkgs
++            .iter()
++            .flat_map(|pkg| pkg.depends.all())
++            .chain(info.base.makedepends.all())
++            .chain(info.base.checkdepends.all())
++            .map(dependency_name)
++            .collect();
++        Some(Self {
++            dir,
++            canonical_dir,
++            sources,
++            provides,
++            depends,
++        })
++    }
++
++    fn can_verify_while_building(&self, earlier: &Self) -> bool {
++        self.depends.is_disjoint(&earlier.provides)
++            && self.sources.is_disjoint(&earlier.sources)
++            && !self.canonical_dir.starts_with(&earlier.canonical_dir)
++            && !earlier.canonical_dir.starts_with(&self.canonical_dir)
++    }
++}
++
++fn verify_source_args(keep_src: bool) -> Vec<&'static str> {
++    let mut args = vec!["--verifysource", "-Af"];
++    if !keep_src {
++        args.push("-Cc");
++    }
++    args
++}
++
++fn dependency_name(dependency: &str) -> &str {
++    dependency.split(['<', '=', '>']).next().unwrap()
++}
++
++fn source_cache_name(source: &str) -> Option<&str> {
++    let (name, location) = match source.split_once("::") {
++        Some((name, url)) => (Some(name), url),
++        None => (None, source),
++    };
++    if let Some((scheme, uri)) = location.split_once("://") {
++        // Credential prompts cannot be handled by a background verifier.
++        if scheme.ends_with("ssh") || uri.split('/').next()?.contains('@') {
++            return None;
++        }
++    } else if Path::new(location).is_absolute() || location.split('/').any(|part| part == "..") {
++        return None;
++    }
++
++    let name = match name {
++        Some(name) => name,
++        None => location
++            .split(['?', '#'])
++            .next()?
++            .trim_end_matches('/')
++            .rsplit('/')
++            .next()?,
++    };
++    // Account for VCS mirrors and partial downloads in a shared SRCDEST.
++    let name = name.trim_end_matches(".part").trim_end_matches(".git");
++    (!matches!(name, "" | "." | "..") && !name.contains('/')).then_some(name)
++}
++
+ pub async fn install(config: &mut Config, targets_str: &[String]) -> Result<()> {
+     let mut installer = Installer::new(config);
+     installer.install_targets = !config.no_install;
+@@ -107,6 +218,7 @@ impl Installer {
+         Self {
+             sysupgrade: config.args.count("u", "sysupgrade"),
+             refresh: config.args.count("y", "refresh"),
++            sync: config.op == Op::Sync,
+             install_targets: true,
+             done_something: false,
+             ran_pacman: false,
+@@ -521,10 +633,10 @@ impl Installer {
+         base: &mut Base,
+         repo: Option<(&str, &str)>,
+         dir: &Path,
++        prefetch: &mut AurPrefetch,
+     ) -> Result<(HashMap<String, String>, String)> {
+         let c = config.color;
+         let pkgdest = repo.map(|r| r.1);
+-
+         if config.chroot {
+             let mut extra = Vec::new();
+             if config.repos == LocalRepos::None {
+@@ -544,11 +656,11 @@ impl Installer {
+             }
+         } else {
+             // download sources
+-            let mut args = vec!["--verifysource", "-Af"];
+-            if !config.keep_src {
+-                args.push("-Cc");
+-            }
+-            exec::makepkg(config, dir, &args)?
++            let verified = match prefetch.verified(config.fail_fast) {
++                Some(verified) => verified.replay(),
++                None => exec::makepkg(config, dir, &verify_source_args(config.keep_src)),
++            }?;
++            verified
+                 .success()
+                 .with_context(|| tr!("failed to download sources for '{}'", base))?;
+ 
+@@ -712,6 +824,7 @@ impl Installer {
+         config: &mut Config,
+         base: &mut Base,
+         repo: Option<(&str, &str)>,
++        prefetch: &mut AurPrefetch,
+     ) -> Result<()> {
+         let dir = match base {
+             Base::Aur(_) => config.build_dir.join(base.package_base()),
+@@ -789,7 +902,7 @@ impl Installer {
+         }
+ 
+         let (mut pkgdest, version) = if build {
+-            self.build_pkgbuild(config, base, repo, &dir)?
++            self.build_pkgbuild(config, base, repo, &dir, prefetch)?
+         } else {
+             printtr!("{}: parsing pkg list...", base);
+             let (pkgdests, version) = parse_package_list(config, &dir, pkgdest)?;
+@@ -871,13 +984,24 @@ impl Installer {
+             default_repo.map(|r| (r.name().to_string(), repo::file(r).unwrap().to_string()));
+         drop(repo);
+ 
+-        for base in build {
++        let mut runs = self.pipeline_runs(config, build);
++        let mut prefetch = AurPrefetch::default();
++        for (index, base) in build.iter_mut().enumerate() {
++            prefetch.index = index;
++            prefetch.start = runs.remove(&index);
++            if prefetch
++                .queue
++                .as_ref()
++                .is_some_and(|queue| queue.end == index)
++            {
++                prefetch.queue = None;
++            }
+             self.failed.push(base.clone());
+             let repo_server = repo_server
+                 .as_ref()
+                 .map(|(name, file)| (name.as_str(), file.as_str()));
+ 
+-            let err = self.build_install_pkgbuild(config, base, repo_server);
++            let err = self.build_install_pkgbuild(config, base, repo_server, &mut prefetch);
+ 
+             match err {
+                 Ok(_) => {
+@@ -892,6 +1016,7 @@ impl Installer {
+                 }
+             }
+         }
++        drop(prefetch);
+ 
+         if !config.chroot {
+             self.do_install(config)?;
+@@ -900,6 +1025,90 @@ impl Installer {
+         Ok(())
+     }
+ 
++    fn pipeline_runs(&self, config: &Config, build: &[Base]) -> HashMap<usize, Vec<Command>> {
++        let mut runs = HashMap::new();
++        if !self.sync
++            || self.sysupgrade == 0
++            || !self.install_targets
++            || config.chroot
++            || config.repos != LocalRepos::None
++            || config.mflags.iter().any(|flag| {
++                !matches!(
++                    flag.as_str(),
++                    "-d" | "--nodeps"
++                        | "--nocheck"
++                        | "--ignorearch"
++                        | "--nocolor"
++                        | "--skippgpcheck"
++                        | "--skipchecksums"
++                        | "--skipinteg"
++                )
++            })
++        {
++            return runs;
++        }
++
++        let upgrades = selected_aur_upgrade_bases(build, &self.upgrades.aur_keep);
++        if upgrades.len() < 2 {
++            return runs;
++        }
++        // The plan observes one installed dependency snapshot. The foreground
++        // build still checks the current database after every install boundary.
++        let Ok(alpm) = config.new_alpm() else {
++            return runs;
++        };
++
++        let candidates = build.iter().enumerate().map(|(index, base)| {
++            let candidate = self.pipeline_base(config, &alpm, base, &upgrades);
++            (index, candidate)
++        });
++        let mut first = 0;
++        let mut run = Vec::new();
++        let verify_args = verify_source_args(config.keep_src);
++        for (index, candidate) in candidates.chain(std::iter::once((build.len(), None))) {
++            if candidate.as_ref().is_none_or(|candidate| {
++                run.iter()
++                    .any(|earlier| !candidate.can_verify_while_building(earlier))
++            }) {
++                if run.len() > 1 {
++                    let commands = run
++                        .iter()
++                        .map(|base| exec::new_makepkg(config, &base.dir, &verify_args, None))
++                        .collect();
++                    runs.insert(first, commands);
++                }
++                run.clear();
++            }
++            if let Some(candidate) = candidate {
++                if run.is_empty() {
++                    first = index;
++                }
++                run.push(candidate);
++            }
++        }
++        runs
++    }
++
++    fn pipeline_base<'a>(
++        &'a self,
++        config: &Config,
++        alpm: &Alpm,
++        base: &Base,
++        upgrades: &HashSet<&str>,
++    ) -> Option<AurPipelineBase<'a>> {
++        if !matches!(base, Base::Aur(_))
++            || !base.build()
++            || !upgrades.contains(base.package_base())
++            || base.packages().any(|pkg| self.conflicts.contains(pkg))
++            || !deps_not_satisfied_in(config, base, alpm).is_empty()
++        {
++            return None;
++        }
++        let name = base.package_base();
++        let info = self.srcinfos.get(name)?;
++        AurPipelineBase::new(info, config.build_dir.join(name))
++    }
++
+     pub async fn install(&mut self, config: &mut Config, targets_str: &[String]) -> Result<()> {
+         self.sudo_loop(config)?;
+         self.news(config).await?;
+@@ -1272,6 +1481,25 @@ impl Installer {
+     }
+ }
+ 
++fn selected_aur_upgrade_bases<'a>(build: &'a [Base], aur_keep: &[String]) -> HashSet<&'a str> {
++    let selected = aur_keep.iter().map(String::as_str).collect::<HashSet<_>>();
++    build
++        .iter()
++        .filter_map(|base| match base {
++            Base::Aur(aur)
++                if aur.build
++                    && aur
++                        .pkgs
++                        .iter()
++                        .any(|pkg| pkg.target && selected.contains(pkg.pkg.name.as_str())) =>
++            {
++                Some(base.package_base())
++            }
++            _ => None,
++        })
++        .collect()
++}
++
+ fn is_debug(pkg: &alpm::Package) -> bool {
+     if let Some(base) = pkg.base()
+         && pkg.name().ends_with("-debug")
+@@ -2509,29 +2737,32 @@ fn supported_deps<'a>(config: &'a Config, deps: &'a ArchVecs) -> impl Iterator<I
+ }
+ 
+ fn deps_not_satisfied<'a>(config: &'a Config, base: &'a Base) -> Result<Vec<&'a str>> {
+-    let nover = config.args.count("d", "nodeps") > 0;
+-
+     let alpm = config.new_alpm()?;
++    Ok(deps_not_satisfied_in(config, base, &alpm))
++}
++
++fn deps_not_satisfied_in<'a>(config: &'a Config, base: &'a Base, alpm: &Alpm) -> Vec<&'a str> {
++    let nover = config.args.count("d", "nodeps") > 0;
+     let mut missing = Vec::new();
+ 
+     match base {
+         Base::Aur(base) => {
+             for pkg in &base.pkgs {
+                 check_deps_local(
+-                    &alpm,
++                    alpm,
+                     &mut missing,
+                     pkg.pkg.depends.iter().map(|s| s.as_str()),
+                     nover,
+                 );
+                 check_deps_local(
+-                    &alpm,
++                    alpm,
+                     &mut missing,
+                     pkg.pkg.make_depends.iter().map(|s| s.as_str()),
+                     nover,
+                 );
+                 if !config.no_check {
+                     check_deps_local(
+-                        &alpm,
++                        alpm,
+                         &mut missing,
+                         pkg.pkg.check_depends.iter().map(|s| s.as_str()),
+                         nover,
+@@ -2541,14 +2772,14 @@ fn deps_not_satisfied<'a>(config: &'a Config, base: &'a Base) -> Result<Vec<&'a
+         }
+         Base::Pkgbuild(base) => {
+             check_deps_local(
+-                &alpm,
++                alpm,
+                 &mut missing,
+                 supported_deps(config, &base.srcinfo.base.makedepends),
+                 nover,
+             );
+             if !config.no_check {
+                 check_deps_local(
+-                    &alpm,
++                    alpm,
+                     &mut missing,
+                     supported_deps(config, &base.srcinfo.base.checkdepends),
+                     nover,
+@@ -2557,7 +2788,7 @@ fn deps_not_satisfied<'a>(config: &'a Config, base: &'a Base) -> Result<Vec<&'a
+ 
+             for pkg in &base.pkgs {
+                 check_deps_local(
+-                    &alpm,
++                    alpm,
+                     &mut missing,
+                     supported_deps(config, &pkg.pkg.depends),
+                     nover,
+@@ -2584,7 +2815,7 @@ fn deps_not_satisfied<'a>(config: &'a Config, base: &'a Base) -> Result<Vec<&'a
+         });
+     }
+ 
+-    Ok(missing)
++    missing
+ }
+ 
+ fn deps_not_satisfied_by_repo<'a>(config: &'a Config, base: &'a Base) -> Result<Vec<&'a str>> {
+@@ -3270,6 +3501,99 @@ mod tests {
+     use std::os::unix::fs::PermissionsExt;
+     use tempfile::TempDir;
+ 
++    fn aur_base(name: &str, packages: &[&str]) -> Base {
++        Base::Aur(aur_depends::AurBase {
++            build: true,
++            pkgs: packages
++                .iter()
++                .map(|&package| aur_depends::AurPackage {
++                    pkg: raur::ArcPackage::new(raur::Package {
++                        name: package.into(),
++                        package_base: name.into(),
++                        ..Default::default()
++                    }),
++                    make: false,
++                    target: true,
++                })
++                .collect(),
++        })
++    }
++
++    #[test]
++    fn pipeline_requires_distinct_selected_upgrade_bases() {
++        let build = [
++            aur_base("split", &["split-a", "split-b"]),
++            aur_base("fresh", &["fresh"]),
++        ];
++        let keep = ["split-a".into(), "split-b".into(), "skipped".into()];
++        assert_eq!(
++            selected_aur_upgrade_bases(&build, &keep),
++            HashSet::from(["split"])
++        );
++    }
++
++    #[test]
++    fn pipeline_falls_back_at_dependencies_and_shared_source_paths() {
++        let tmp = tempfile::tempdir().unwrap();
++        let mut config = Config::default();
++        config.build_dir = tmp.path().join("build");
++        config.pacman.root_dir = "/".into();
++        config.pacman.db_path = tmp.path().join("db").to_str().unwrap().into();
++        fs::create_dir_all(Path::new(&config.pacman.db_path).join("local")).unwrap();
++        config.init_alpm().unwrap();
++        config.set_op_args_globals(Op::Sync);
++        config.args.arg("u".into());
++        let mut installer = Installer::new(&config);
++        let build = ["a", "b", "c"].map(|name| {
++            fs::create_dir_all(config.build_dir.join(name)).unwrap();
++            installer.upgrades.aur_keep.push(name.into());
++            aur_base(name, &[name])
++        });
++
++        let srcinfo = |name, extra_base, extra_pkg| -> Srcinfo {
++            format!("pkgbase = {name}\n\tpkgver = 1\n\tpkgrel = 1\n\tarch = any\n{extra_base}pkgname = {name}\n{extra_pkg}")
++                .parse()
++                .unwrap()
++        };
++        installer.srcinfos.insert(
++            "a".into(),
++            srcinfo(
++                "a",
++                "\tsource = shared::https://a.invalid/a.tar\n",
++                "\tprovides = virtual=2\n",
++            ),
++        );
++        installer.srcinfos.insert("b".into(), srcinfo("b", "", ""));
++        installer.srcinfos.insert("c".into(), srcinfo("c", "", ""));
++        assert_eq!(installer.pipeline_runs(&config, &build)[&0].len(), 3);
++
++        installer
++            .srcinfos
++            .insert("b".into(), srcinfo("b", "\tmakedepends = virtual>=2\n", ""));
++        let runs = installer.pipeline_runs(&config, &build);
++        assert_eq!(runs.len(), 1);
++        assert_eq!(runs[&1].len(), 2);
++
++        installer.srcinfos.insert("b".into(), srcinfo("b", "", ""));
++        installer.srcinfos.insert(
++            "c".into(),
++            srcinfo("c", "\tsource = https://c.invalid/shared\n", ""),
++        );
++        let runs = installer.pipeline_runs(&config, &build);
++        assert_eq!(runs.len(), 1);
++        assert_eq!(runs[&0].len(), 2);
++
++        config.chroot = true;
++        assert!(installer.pipeline_runs(&config, &build).is_empty());
++        config.chroot = false;
++        config.mflags.push("--syncdeps".into());
++        assert!(installer.pipeline_runs(&config, &build).is_empty());
++        config.mflags.clear();
++        config.set_op_args_globals(Op::Build);
++        installer.sync = config.op == Op::Sync;
++        assert!(installer.pipeline_runs(&config, &build).is_empty());
++    }
++
+     const OLD_SRCINFO: &str = "pkgbase = devel
+         pkgver = 0
+         pkgrel = 1

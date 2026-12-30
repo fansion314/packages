@@ -1,0 +1,63 @@
+.TH PURA 8 "Pura" "2.2.1"
+.SH NAME
+pura \- Paru with single-mirror segmented transfers and overlapped AUR upgrades
+.SH SYNOPSIS
+.B pura
+.RI [ operation ] " " [ options ] " " [ targets ]
+.SH DESCRIPTION
+Pura accepts Paru options and shares its configuration, build directory,
+review state and development package database.
+Without arguments it runs
+.BR \-Syu .
+Do not run Paru and Pura concurrently in the same build directory.
+.SH REPOSITORY DOWNLOADS
+A temporary loopback CacheServer serves package requests from the first
+configured mirror of each repository. Pacman manages the transaction,
+signatures, cache and mirror fallback.
+Custom XferCommand or CacheServer settings keep the native downloader.
+For explicit small targets with dependencies already installed, no refresh
+or system upgrade and a native parallel limit within MaxDownloads, Pura
+keeps the original pacman transfer settings.
+.PP
+The following optional integer settings belong in the
+.B [options]
+section of
+.BR $XDG_CONFIG_HOME/pura/pura.conf
+(default
+.BR ~/.config/pura/pura.conf ).
+.TP
+.B MaxDownloads = 10
+Total simultaneous upstream transfers across repositories, including ranges.
+.TP
+.B MaxSegmentsPerPackage = 4
+Per-archive limit including the initial transfer. Set to 1 to disable splitting.
+Both concurrency settings accept 1 through 1024.
+.TP
+.B SplitThresholdMiB = 16
+Only transfers strictly larger than this many MiB can be split.
+For a resumed download this is the remaining length, excluding the cached prefix.
+Pura samples the opening transfer for 100 ms and keeps one stream for
+short remaining transfers. Extra requests use available capacity only,
+opening progressively after a valid partial response. All ranges use
+the same final URL after any supported HTTPS redirects.
+.SH AUR UPGRADES
+After review and prerequisite checks, one source verification queue overlaps
+one foreground build queue for independent AUR package bases selected by
+.B \-Sua
+or
+.BR \-Syu .
+Install order follows Paru. New installations, chroots and unsafe groups
+retain the original serial path.
+.SH ENVIRONMENT
+.TP
+.B PARU_CONF
+Override the shared Paru configuration file.
+.TP
+.B PURA_TRACE=1
+Print transfer counts, resume offsets, redirect counts, final hosts,
+range offsets and fallback information.
+.SH SEE ALSO
+.BR paru (8),
+.BR paru.conf (5),
+.BR pacman.conf (5),
+.BR makepkg (8)

@@ -8,7 +8,7 @@ import shutil
 import subprocess
 import sys
 
-from sync import ROOT, metadata, source_name, version
+from sync import ROOT, awaiting_first_release, metadata, source_name, version
 
 
 def command(*args, **kwargs):
@@ -106,6 +106,7 @@ def main():
     args = parser.parse_args()
     if sys.platform != 'linux' or os.geteuid() == 0:
         parser.error('Run as an unprivileged user in Arch Linux x86_64')
+    projects = [p for p in projects if not awaiting_first_release(p, ROOT)]
     configured = {name for p in projects for name in p['packages']}
     actual = {p.name for p in (ROOT/'packages').iterdir() if (p/'PKGBUILD').exists()}
     selected = {name for p in projects if not args.project or p['id'] == args.project for name in p['packages']}

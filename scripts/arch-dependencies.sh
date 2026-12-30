@@ -11,8 +11,12 @@ if [[ $project == longbridge ]]; then
 fi
 node=nodejs
 if [[ $project == orca-ade ]]; then node=nodejs-lts-krypton; fi
-pacman -Syu --noconfirm --needed base-devel git python "$node" npm pnpm electron asar rust sccache \
-  gnome-keyring desktop-file-utils xorg-server-xvfb xorg-xauth dbus xdg-utils
+if [[ $project == pura ]]; then
+  pacman -Syu --noconfirm --needed base-devel git python rust sccache
+else
+  pacman -Syu --noconfirm --needed base-devel git python "$node" npm pnpm electron asar rust sccache \
+    gnome-keyring desktop-file-utils xorg-server-xvfb xorg-xauth dbus xdg-utils
+fi
 if [[ $project == orca-ade ]]; then
   pacman -S --noconfirm --needed bun xdotool openbox mesa vulkan-swrast ttf-dejavu xorg-xwininfo
 fi

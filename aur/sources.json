@@ -127,6 +127,19 @@
       }
     },
     {
+      "id": "pura",
+      "repository": "fansion314/packages",
+      "release_bundle": {
+        "tag_pattern": "^pura-v([0-9]+)\\.([0-9]+)\\.([0-9]+)-([1-9][0-9]*)$",
+        "asset_suffix": "-aur.tar.gz",
+        "allow_unreleased": true
+      },
+      "packages": {
+        "pura": "aur/pura",
+        "pura-bin": "aur/pura-bin"
+      }
+    },
+    {
       "id": "clash-momo",
       "repository": "fansion314/momo",
       "release_bundle": {

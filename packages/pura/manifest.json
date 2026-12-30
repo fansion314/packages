@@ -1,0 +1,21 @@
+{
+  "id": "pura",
+  "version": "2.2.1",
+  "pkgrel": 1,
+  "package": "pura",
+  "runtime": "native-rust",
+  "version_file": "Cargo.toml",
+  "upstream": {
+    "repository": "Morganamilo/paru",
+    "tag": "v2.2.1",
+    "commit": "f3448894939f665befeed319a569eea13f6e21f0"
+  },
+  "import": {
+    "repository": "https://git.fansionia.world/fansion/pura",
+    "commit": "e90780c691010aa4ae89b960a575820fe832d1c0"
+  },
+  "omitted": [
+    ".github/workflows/build.yml",
+    ".github/workflows/paru.yml"
+  ]
+}

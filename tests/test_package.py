@@ -83,7 +83,7 @@ class PackageTests(unittest.TestCase):
 
     def test_source_recipes_pin_upstream_and_packaging_inputs(self):
         with tempfile.TemporaryDirectory() as directory:
-            for name in ['motrix', 'deepseek-harness', 'mygo-music', 'orca-ade']:
+            for name in ['motrix', 'deepseek-harness', 'mygo-music', 'orca-ade', 'pura']:
                 package.recipes(name, directory, 'a'*64)
                 info = package.manifest(name)
                 base = info.get('aur_package', info['package'])
@@ -96,6 +96,33 @@ class PackageTests(unittest.TestCase):
                 self.assertIn('/packages/releases/download/'+package.tag(info), sources)
                 self.assertIn("sha256sums=('"+'a'*64+"')", binary)
                 subprocess.run(['bash', '-n'], input=recipe, text=True, check=True)
+
+    def test_pura_version_requires_a_matching_local_crate(self):
+        info = package.manifest('pura')
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            crate = 'name = "pura"\nversion = "2.2.1"\n'
+            (root/'Cargo.toml').write_text('[package]\n'+crate)
+            lock = root/'Cargo.lock'
+            lock.write_text('[[package]]\n'+crate)
+            self.assertEqual(package.application_version(root, info), '2.2.1')
+            for invalid in [crate.replace('2.2.1', '2.2.0'), crate+'source = "registry+fixture"\n']:
+                lock.write_text('[[package]]\n'+invalid)
+                with self.assertRaisesRegex(ValueError, 'Cargo.lock'):
+                    package.application_version(root, info)
+            (root/'Cargo.toml').write_text('[package]\n'+crate.replace('pura', 'paru'))
+            with self.assertRaisesRegex(ValueError, 'Cargo package name'):
+                package.application_version(root, info)
+
+    def test_pura_runtime_records_rust_and_pacman(self):
+        info = package.manifest('pura')
+        tools = {('pacman', '-Q', 'pacman'): 'pacman fixture',
+                 ('rustc', '--version'): 'rustc fixture', ('cargo', '--version'): 'cargo fixture'}
+        with patch.object(package, 'run', side_effect=lambda *args: tools[args]):
+            self.assertEqual(package.runtime_metadata(info), {
+                'system_electron': None, 'native_go': None, 'pacman': 'pacman fixture',
+                'rust': 'rustc fixture', 'cargo': 'cargo fixture'})
+        self.assertIn('libalpm', package.runtime_note(info))
 
     def test_electron_install_channels(self):
         # Only evaluate variable declarations. No build functions or dependencies run here.

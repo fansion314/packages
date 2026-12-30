@@ -19,6 +19,10 @@
     "repository": "fansion314/bitwarden",
     "commit": "bd5544dd58c0af714ff7f27b16fd0604a7b44f1b"
   },
+  "pura": {
+    "repository": "https://git.fansionia.world/fansion/pura",
+    "commit": "e90780c691010aa4ae89b960a575820fe832d1c0"
+  },
   "obsidian": {
     "repository": "fansion314/obsidian",
     "commit": "52f2e494e33eeb8ab646f874d7d069b3da3846b3"

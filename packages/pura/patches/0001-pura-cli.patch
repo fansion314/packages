@@ -1,0 +1,382 @@
+diff --git a/.gitignore b/.gitignore
+index 16108b0..e52cc97 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -1,5 +1,5 @@
+ /target
+-paru.tar.*
++pura.tar.*
+ po/*.mo
+ locale/
+ testdata/pkg/*
+diff --git a/Cargo.lock b/Cargo.lock
+index d9658bb..f3d88d5 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -1490,7 +1490,7 @@ dependencies = [
+ ]
+ 
+ [[package]]
+-name = "paru"
++name = "pura"
+ version = "2.2.1"
+ dependencies = [
+  "alpm",
+@@ -1509,6 +1509,7 @@ dependencies = [
+  "futures",
+  "globset",
+  "htmlescape",
++ "hyper",
+  "indicatif",
+  "log",
+  "nix",
+diff --git a/Cargo.toml b/Cargo.toml
+index db163af..6e09812 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -1,16 +1,13 @@
+ [package]
+-name = "paru"
++name = "pura"
+ version = "2.2.1"
+ authors = ["morganamilo <morganamilo@archlinux.org>"]
+ edition = "2024"
+ 
+-description = "Feature packed AUR helper"
+-homepage = "https://github.com/Morganamilo/paru"
+-repository = "https://github.com/Morganamilo/paru"
+-documentation = "https://docs.rs/paru"
++description = "Paru fork with single-mirror segmented downloads and pipelined AUR upgrades"
+ license = "GPL-3.0"
+ keywords = ["archlinux", "arch", "alpm", "pacman", "aur"]
+-include = ["src/**/*", "LICENSE", "README.md", "CHANGELOG.md", "help"]
++include = ["src/**/*", "LICENSE", "README.md", "CHANGELOG.md", "help", "pura.conf"]
+ rust-version = "1.88"
+ 
+ 
+@@ -32,6 +29,7 @@ dirs = "6.0.0"
+ futures = "0.3.31"
+ globset = "0.4.18"
+ htmlescape = "0.3.1"
++hyper = { version = "0.14.32", features = ["server", "http1", "tcp", "stream"] }
+ indicatif = "0.18.3"
+ scraper = "0.25.0"
+ nix = { version = "0.30.1", features = ["fs", "user"] }
+@@ -43,6 +41,9 @@ smart-default = "0.7.1"
+ tempfile = "3.24.0"
+ terminal_size = "0.4.3"
+ tokio = { version = "1.49.0", features = [
++    "net",
++    "sync",
++    "time",
+     "process",
+     "macros",
+     "rt-multi-thread",
+diff --git a/completions/bash b/completions/bash
+index bb58d97..a801f89 100644
+--- a/completions/bash
++++ b/completions/bash
+@@ -39,16 +39,16 @@ _pacman_pkg() {
+   )"
+ }
+ 
+-_paru_pkg() {
++_pura_pkg() {
+   [ -z "$cur" ] && _pacman_pkg Slq && return
+-  _arch_compgen "$(paru -Pc)"
++  _arch_compgen "$(pura -Pc)"
+ }
+ 
+ _pacman_repo_list() {
+-  _arch_compgen "$(pacman-conf --repo-list)"$'\n'"$(paru -Sl --pkgbuilds | cut -d ' ' -f1 | uniq)"
++  _arch_compgen "$(pacman-conf --repo-list)"$'\n'"$(pura -Sl --pkgbuilds | cut -d ' ' -f1 | uniq)"
+ }
+ 
+-_paru() {
++_pura() {
+   compopt -o default
+   local common core cur database files prev query remove sync upgrade o
+   local show getpkgbuild
+@@ -114,13 +114,13 @@ _paru() {
+         { _arch_incomp 'g groups' && _pacman_pkg Sg; } ||
+           { _arch_incomp 'l list' && _pacman_repo_list; } ||
+           { _arch_incomp 's search' && compopt +o default; } ||
+-          _paru_pkg
++          _pura_pkg
+         ;;
+       U)
+         _pacman_file
+         ;;
+       G)
+-        _paru_pkg
++        _pura_pkg
+         ;;
+       esac
+   fi
+@@ -132,6 +132,6 @@ _pacman_file() {
+   _filedir 'pkg.tar*'
+ }
+ 
+-complete -F _paru paru
++complete -F _pura pura
+ 
+ # ex:et ts=2 sw=2 ft=sh
+diff --git a/completions/fish b/completions/fish
+index 550d0a0..ade9c2a 100644
+--- a/completions/fish
++++ b/completions/fish
+@@ -1,18 +1,18 @@
+ # vim:fdm=marker foldlevel=0 tabstop=2 shiftwidth=2 filetype=fish
+ # Original Author for pacman: Giorgio Lando <patroclo7@gmail.com>
+-# Updated for paru by jguer
++# Updated for pura by jguer
+ 
+-set -l progname paru
++set -l progname pura
+ 
+-function __fish_print_paru_repos --description "Print the repositories configured for paru"
++function __fish_print_pura_repos --description "Print the repositories configured for pura"
+     string match -er "\[.*\]" </etc/pacman.conf | string match -r -v "^#|options" | string replace -ra "\[|\]" ""
+-    paru -Sl --pkgbuilds | cut -d ' ' -f1 | uniq
++    pura -Sl --pkgbuilds | cut -d ' ' -f1 | uniq
+ end
+ 
+ 
+-# paru constants
++# pura constants
+ set -l noopt 'not __fish_contains_opt -s G -s V -s P -s S -s D -s Q -s R -s U -s T -s F -s L -s C database query sync remove upgrade deptest files version repoctl chrootctl gendb'
+-set -l listall "(paru -Pc | string replace ' ' \t)"
++set -l listall "(pura -Pc | string replace ' ' \t)"
+ set -l listpacman "(__fish_print_pacman_packages)"
+ set -l show '__fish_contains_opt -s P show'
+ set -l getpkgbuild '__fish_contains_opt -s G getpkgbuild'
+@@ -21,7 +21,7 @@ set -l chrootctl '__fish_contains_opt -s C chrootctl'
+ 
+ # Pacman constants
+ set -l listinstalled "(pacman -Q | string replace ' ' \t)"
+-set -l listrepos "(__fish_print_paru_repos)"
++set -l listrepos "(__fish_print_pura_repos)"
+ set -l listgroups "(pacman -Sg)\t'Package Group'"
+ set -l database '__fish_contains_opt -s D database'
+ set -l query '__fish_contains_opt -s Q query'
+@@ -158,14 +158,14 @@ complete -c $progname -n "$upgrade" -xa '(__fish_complete_suffix pkg.tar.zst; __
+ 
+ complete -c $progname -n "$upgrade" -s i -l install -d 'Install package as well as building' -f
+ 
+-# paru operations
++# pura operations
+ complete -c $progname -s P -f -l show -n "$noopt" -d 'Print information'
+ complete -c $progname -s G -f -l getpkgbuild -n "$noopt" -d 'Get PKGBUILD from ABS or AUR'
+ complete -c $progname -s L -f -l repoctl -n "$noopt" -d 'List local repos'
+ complete -c $progname -s C -f -l chrootctl -n "$noopt" -d 'Interactive shell to the chroot'
+ 
+ 
+-# paru options
++# pura options
+ complete -c $progname -s c -l clean -n "$noopt" -d 'Remove unneeded dependencies' -f
+ complete -c $progname -l gendb -n "$noopt" -d 'Generate development package DB' -f
+ 
+@@ -182,7 +182,7 @@ complete -c $progname -n "$getpkgbuild" -xa "$listall"
+ # Repoctl options
+ complete -c $progname -n "$repoctl" -s l -l list -d 'List packages in local repos' -f
+ complete -c $progname -n "$repoctl" -s d -l delete -d 'Remove a package from the local repo' -f
+-complete -c $progname -n "$repoctl; and __fish_contains_opt -s d delete" -d 'Package in local repo' -xa '(paru --repoctl --list --quiet)'
++complete -c $progname -n "$repoctl; and __fish_contains_opt -s d delete" -d 'Package in local repo' -xa '(pura --repoctl --list --quiet)'
+ complete -c $progname -n "$repoctl" -s q -l quiet -d 'Show less information' -f
+ complete -c $progname -n "$repoctl" -s y -l refresh -d 'Refresh local repos' -f
+ complete -c $progname -n "$repoctl" -s c -l clean -d 'Remove uninstalled packages from repos' -f
+diff --git a/completions/zsh b/completions/zsh
+index cdcdeb6..328b5fe 100644
+--- a/completions/zsh
++++ b/completions/zsh
+@@ -1,4 +1,4 @@
+-#compdef paru
++#compdef pura
+ # vim:fdm=marker foldlevel=0 tabstop=2 shiftwidth=2 filetype=zsh
+ 
+ typeset -A opt_args
+@@ -13,7 +13,7 @@ _pacman_opts_commands=(
+ 	{-C,--chrootctl}'[Interactive shell to the chroot]'
+ 	{-Q,--query}'[Query the package database]'
+ 	{-R,--remove}'[Remove a package from the system]'
+-	{-P,--show}'[Print paru information]'
++	{-P,--show}'[Print pura information]'
+ 	{-S,--sync}'[Synchronize packages]'
+ 	{-T,--deptest}'[Check if dependencies are installed]'
+ 	{-U,--upgrade}'[Upgrade a package]'
+@@ -445,16 +445,16 @@ _pacman_completions_all_packages() {
+ 	fi
+ 
+ 	if compset -P1 '*/*'; then
+-		packages=( $(_call_program packages paru -Pc ${words[CURRENT]%/*}) )
++		packages=( $(_call_program packages pura -Pc ${words[CURRENT]%/*}) )
+ 		typeset -U packages
+ 		${seq} _wanted repo_packages expl "repository/package" compadd ${sep[@]} ${(@)packages}
+ 	else
+-		packages=( $(_call_program packages paru -Pc ) )
++		packages=( $(_call_program packages pura -Pc ) )
+ 		typeset -U packages
+ 		${seq} _wanted packages expl "packages" compadd ${sep[@]} - "${(@)packages}"
+ 
+ 		repositories=($(pacman-conf --repo-list) \
+-			$(_call_program packages paru -Sl --pkgbuilds | cut -d ' ' -f1 | uniq))
++			$(_call_program packages pura -Sl --pkgbuilds | cut -d ' ' -f1 | uniq))
+ 		typeset -U repositories
+ 		_wanted repo_packages expl "repository/package" compadd -S "/" $repositories
+ 	fi
+@@ -462,9 +462,9 @@ _pacman_completions_all_packages() {
+ 
+ _pacman_completions_aur_packages() {
+   # make sure cache is full
+-  paru -Pc >/dev/null
++  pura -Pc >/dev/null
+ 
+-  local cache_file=${XDG_CACHE_HOME:-$HOME/.cache}/paru/packages.aur
++  local cache_file=${XDG_CACHE_HOME:-$HOME/.cache}/pura/packages.aur
+   if [ ! -f $cache_file ]; then
+     return
+   fi
+@@ -499,7 +499,7 @@ _pacman_all_packages() {
+ _pacman_completions_repositories() {
+ 	local -a cmd repositories
+ 	repositories=($(pacman-conf --repo-list) \
+-		$(_call_program packages paru -Sl --pkgbuilds | cut -d ' ' -f1 | uniq))
++		$(_call_program packages pura -Sl --pkgbuilds | cut -d ' ' -f1 | uniq))
+ 	# Uniq the array
+ 	typeset -U repositories
+ 	compadd "$@" -a repositories
+@@ -615,7 +615,7 @@ _pacman_zsh_comp() {
+ 			;;
+ 		Y*)
+ 			_arguments -s : \
+-				"$_pacman_opts_paru_modifiers[@]"
++				"$_pacman_opts_pura_modifiers[@]"
+ 			;;
+ 		G*)
+ 			_pacman_action_getpkgbuild
+@@ -675,7 +675,7 @@ _pacman_zsh_comp() {
+ }
+ _pacman_comp() {
+ 	case "$service" in
+-		paru)
++		pura)
+ 			_pacman_zsh_comp "$@"
+ 			;;
+ 		*)
+diff --git a/scripts/mkmo b/scripts/mkmo
+index 48729be..8ba2daa 100755
+--- a/scripts/mkmo
++++ b/scripts/mkmo
+@@ -9,5 +9,5 @@ fi
+ for po in po/*.po; do
+ 	lang=$(basename ${po%.po})
+ 	install -dm755 "$1/$lang/LC_MESSAGES/"
+-	msgfmt -o "$1/$lang/LC_MESSAGES/paru.mo" "$po"
++	msgfmt -o "$1/$lang/LC_MESSAGES/pura.mo" "$po"
+ done
+diff --git a/src/config.rs b/src/config.rs
+index c86fbcb..626fc5a 100644
+--- a/src/config.rs
++++ b/src/config.rs
+@@ -1212,7 +1212,7 @@ then initialise it with:
+ 
+ pub fn version() {
+     let ver = option_env!("PARU_VERSION").unwrap_or(env!("CARGO_PKG_VERSION"));
+-    print!("paru v{}", ver);
++    print!("pura v{}", ver);
+     #[cfg(feature = "git")]
+     print!(" +git");
+     println!(" - libalpm v{}", alpm::version());
+diff --git a/src/help.rs b/src/help.rs
+index 04a6a64..e1ffa0b 100644
+--- a/src/help.rs
++++ b/src/help.rs
+@@ -2,27 +2,27 @@ use crate::printtr;
+ 
+ pub fn help() {
+     printtr!("Usage:");
+-    printtr!("    paru");
+-    printtr!("    paru <operation> [...]");
+-    printtr!("    paru <package(s)>");
++    printtr!("    pura");
++    printtr!("    pura <operation> [...]");
++    printtr!("    pura <package(s)>");
+     println!();
+     printtr!("Pacman operations:");
+-    printtr!("    paru {-h --help}");
+-    printtr!("    paru {-V --version}");
+-    printtr!("    paru {-D --database}    <options> <package(s)>");
+-    printtr!("    paru {-F --files}       [options] [package(s)]");
+-    printtr!("    paru {-Q --query}       [options] [package(s)]");
+-    printtr!("    paru {-R --remove}      [options] <package(s)>");
+-    printtr!("    paru {-S --sync}        [options] [package(s)]");
+-    printtr!("    paru {-T --deptest}     [options] [package(s)]");
+-    printtr!("    paru {-U --upgrade}     [options] [file(s)]");
++    printtr!("    pura {-h --help}");
++    printtr!("    pura {-V --version}");
++    printtr!("    pura {-D --database}    <options> <package(s)>");
++    printtr!("    pura {-F --files}       [options] [package(s)]");
++    printtr!("    pura {-Q --query}       [options] [package(s)]");
++    printtr!("    pura {-R --remove}      [options] <package(s)>");
++    printtr!("    pura {-S --sync}        [options] [package(s)]");
++    printtr!("    pura {-T --deptest}     [options] [package(s)]");
++    printtr!("    pura {-U --upgrade}     [options] [file(s)]");
+     println!();
+     printtr!("New operations:");
+-    printtr!("    paru {-P --show}        [options]");
+-    printtr!("    paru {-G --getpkgbuild} [package(s)]");
+-    printtr!("    paru {-B --build}       [dir(s)]");
++    printtr!("    pura {-P --show}        [options]");
++    printtr!("    pura {-G --getpkgbuild} [package(s)]");
++    printtr!("    pura {-B --build}       [dir(s)]");
+     println!();
+-    printtr!("If no arguments are provided 'paru -Syu' will be performed");
++    printtr!("If no arguments are provided 'pura -Syu' will be performed");
+     println!();
+     printtr!("Options without operation:");
+     printtr!("    -c --clean            Remove unneeded dependencies");
+@@ -32,7 +32,7 @@ pub fn help() {
+     printtr!("       --repo              Assume targets are from the repositories");
+     printtr!("       --pkgbuilds         Assume targets are from pkgbuild repositories");
+     printtr!("    -a --aur               Assume targets are from the AUR");
+-    printtr!("    --mode      <mode>     Sets where paru looks for targets");
++    printtr!("    --mode      <mode>     Sets where pura looks for targets");
+     printtr!(
+         "    --interactive          Enable interactive package selection for -S, -R, -Ss and -Qs"
+     );
+diff --git a/src/main.rs b/src/main.rs
+index 26abdbc..dc9fed8 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -1,4 +1,4 @@
+-use paru::run;
++use pura::run;
+ use std::process::exit;
+ 
+ fn main() {
+diff --git a/tests/common/mod.rs b/tests/common/mod.rs
+index 633d106..55f0f09 100644
+--- a/tests/common/mod.rs
++++ b/tests/common/mod.rs
+@@ -138,7 +138,7 @@ async fn run(run_args: &[&str], repo: bool) -> Result<(TempDir, i32)> {
+     path.push_str(testdata.join("bin").to_str().unwrap());
+ 
+     let execute = |args: &[&str]| -> Result<i32> {
+-        let status = Command::new(env!("CARGO_BIN_EXE_paru"))
++        let status = Command::new(env!("CARGO_BIN_EXE_pura"))
+             .current_dir(env!("CARGO_MANIFEST_DIR"))
+             .env("CARGO_MANIFEST_DIR", env!("CARGO_MANIFEST_DIR"))
+             .env("TOKIO_WORKER_THREADS", "1")
+diff --git a/tests/startup.rs b/tests/startup.rs
+index 6842d0b..0746be4 100644
+--- a/tests/startup.rs
++++ b/tests/startup.rs
+@@ -17,7 +17,7 @@ fn script(dir: &Path, name: &str, body: &str) -> PathBuf {
+ }
+ 
+ fn command(dir: &Path) -> Command {
+-    let mut cmd = Command::new(env!("CARGO_BIN_EXE_paru"));
++    let mut cmd = Command::new(env!("CARGO_BIN_EXE_pura"));
+     cmd.current_dir(dir)
+         .env("HOME", dir)
+         .env("XDG_CONFIG_HOME", dir.join("config"))

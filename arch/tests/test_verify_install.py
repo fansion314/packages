@@ -71,6 +71,11 @@ class InstallSelectionTests(unittest.TestCase):
         candidate = dict(self.previous, packages=dict(self.packages, fixture=['new']))
         self.assertEqual(verify_install.selected_packages(candidate, self.previous), ['fansionia-keyring', 'fixture'])
 
+    def test_pura_is_selected_only_once_present_in_a_snapshot(self):
+        self.assertNotIn('pura', verify_install.selected_packages(self.previous, None, full=True))
+        candidate = dict(self.previous, packages=dict(self.packages, pura=['signed package and mirror routes']))
+        self.assertEqual(verify_install.selected_packages(candidate, self.previous), ['fansionia-keyring', 'pura'])
+
     def test_a_changed_droidloom_route_selects_the_entire_group(self):
         candidate = dict(self.previous, packages={**self.packages, 'droidloom-base': ['old', 'new route']})
         self.assertEqual(verify_install.selected_packages(candidate, self.previous),

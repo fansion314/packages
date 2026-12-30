@@ -1,0 +1,166 @@
+diff --git a/Dockerfile b/Dockerfile
+index 81ea3c4..36cb483 100644
+--- a/Dockerfile
++++ b/Dockerfile
+@@ -8,13 +8,13 @@ RUN pacman-key --init && pacman-key --populate && \
+ 
+ ENV CARGO_HOME=/usr/local/cargo
+ 
+-WORKDIR /paru
++WORKDIR /pura
+ 
+ COPY . .
+ 
+ RUN --mount=type=tmpfs,target=/usr/local/cargo/git \
+     OPENSSL_STATIC=0 ./scripts/dist && \
+-    python3 scripts/check-release.py target/release/paru paru.tar.zst
++    python3 scripts/check-release.py target/release/pura pura.tar.zst
+ 
+ FROM scratch AS export-stage
+-COPY --from=build-stage /paru/paru.tar.zst /
++COPY --from=build-stage /pura/pura.tar.zst /
+diff --git a/README.md b/README.md
+index a6ff78f..4b4171d 100644
+--- a/README.md
++++ b/README.md
+@@ -1,72 +1,56 @@
+-# Paru
++# Pura
+ 
+-Feature packed AUR helper
++Pura 基于 [Paru v2.2.1](https://github.com/Morganamilo/paru/tree/v2.2.1)（`f3448894`）。它保留 Paru 的命令行、`paru.conf`、`PARU_CONF`、AUR 构建目录、审阅记录和开发包状态。可以交替使用 `paru` 和 `pura`，避免同时操作同一个构建目录。
+ 
+-[![paru](https://img.shields.io/aur/version/paru?color=1793d1&label=paru&logo=arch-linux&style=for-the-badge)](https://aur.archlinux.org/packages/paru/)
+-[![paru-bin](https://img.shields.io/aur/version/paru-bin?color=1793d1&label=paru-bin&logo=arch-linux&style=for-the-badge)](https://aur.archlinux.org/packages/paru-bin/)
+-[![paru-git](https://img.shields.io/aur/version/paru-git?color=1793d1&label=paru-git&logo=arch-linux&style=for-the-badge)](https://aur.archlinux.org/packages/paru-git/)
+-
+-## Description
+-
+-Paru is your standard pacman wrapping AUR helper with lots of features and minimal interaction.
+-
+-[![asciicast](https://asciinema.org/a/sEh1ZpZZUgXUsgqKxuDdhpdEE.svg)](https://asciinema.org/a/sEh1ZpZZUgXUsgqKxuDdhpdEE)
+-
+-## Installation
++在 Arch Linux 上构建并运行
+ 
++```sh
++cargo build --release --locked --features git,generate
++target/release/pura --version
++target/release/pura -Sua
+ ```
+-sudo pacman -S --needed base-devel
+-git clone https://aur.archlinux.org/paru.git
+-cd paru
+-makepkg -si
+-```
+-
+-## Contributing
+-
+-See [CONTRIBUTING.md](./CONTRIBUTING.md).
+-
+-## General Tips
+ 
+-- **Man pages**: For documentation on paru's options and config file see `paru(8)` and `paru.conf(5)` respectively.
++## 同一镜像内的分段下载
+ 
+-- **Color**: Paru only enables color if color is enabled in pacman. Enable `color` in your `pacman.conf`.
++可选的 `$XDG_CONFIG_HOME/pura/pura.conf` 默认位于 `~/.config/pura/pura.conf`。省略时采用以下值。
+ 
+-- **File based review**: To get a more advanced review process enable `FileManager` with your file manager of choice in `paru.conf`.
+-
+-- **Flip search order**: To get search results to start at the bottom and go upwards, enable `BottomUp` in `paru.conf`.
+-
+-- **Editing PKGBUILDs**: When editing PKGBUILDs, you can commit your changes to make them permanent. When the package is upgraded, `git` will try to merge your changes with upstream's.
+-
+-- **PKGBUILD syntax highlighting**: You can install [`bat`](https://github.com/sharkdp/bat) to enable syntax highlighting during PKGBUILD review.
+-
+-- **Tracking -git packages**: Paru tracks -git package by monitoring the upstream repository. Paru can only do this for packages that paru itself installed. `paru --gendb` will make paru aware of packages it did not install.
+-
+-## Examples
+-
+-`paru <target>` -- Interactively search and install `<target>`.
++```ini
++[options]
++MaxDownloads = 10
++MaxSegmentsPerPackage = 4
++SplitThresholdMiB = 16
++```
+ 
+-`paru` -- Alias for `paru -Syu`.
++- `MaxDownloads` 是一次仓库事务共享的上游下载上限。小包、签名、主连接和额外分段共用这份额度。
++- `MaxSegmentsPerPackage` 包含主连接。设成 1 可关闭分段。两个并发值均接受 1 到 1024 的整数，实际单包上限不超过总上限。
++- `SplitThresholdMiB` 按本次待下载的压缩数据计算。全新下载看包大小，续传看剩余大小。严格大于阈值、支持字节范围且长度已知时才有资格分段。已有的 `.part` 前缀由 pacman 保留。
++- Pura 先传输主连接的数据，约 100 毫秒后按同仓库的吞吐量估算剩余时间。预计不足 2 秒时继续单流下载。其余情况根据剩余时间、32 MiB 分块数和空位决定分段数。首个额外请求发出后，待镜像返回正确的 `206` 响应头再逐步增加并发。当已有多路传输时，每秒至多新增一路。镜像限流或链路已满时，分段未必能缩短耗时。
+ 
+-`paru -S <target>` -- Install a specific package.
++Pura 为这次 pacman 命令生成临时配置，启动仅在回环地址可用的 `CacheServer`。每个仓库只使用自己的首选镜像。主请求可跟随同源跳转或 HTTPS 镜像到 HTTPS 分发域名的跳转，最多 5 次。各分段使用独立的 HTTP/1.1 连接，固定到主请求最终取得的同一个 URL。pacman 仍然负责选包、确认、缓存、签名和安装。镜像拒绝分段时优先恢复单流。交回 pacman 重试的请求各占一个预留名额，其他包可继续使用剩余名额。
+ 
+-`paru -Sua` -- Upgrade AUR packages.
++不刷新数据库、不做系统升级、目标都是小包且依赖已满足时，如果原生并发未超过上限，直接使用 pacman 原有下载设置。自定义 `XferCommand`、既有 `CacheServer`、本地文件仓库等不兼容配置也使用原生下载。直接执行 `paru` 或 `pacman` 不会读取 Pura 的并发设置。在原有命令前加 `PURA_TRACE=1` 可查看续传起点、跳转次数、最终主机、分段和回退原因。`peak_slots` 是占用名额的峰值，包括等待按顺序交给 pacman 的已完成分段。pacman 进度条统计已收到的连续数据，可能晚于实际网络接收。
+ 
+-`paru -Qua` -- Print available AUR updates.
++## 多包 AUR 更新
+ 
+-`paru -G <target>` -- Download the PKGBUILD and related files of `<target>`.
++`pura -Sua` 和 `pura -Syu` 在 PKGBUILD 审阅、密钥检查和仓库依赖安装完成后，按解析顺序逐个运行 `makepkg --verifysource`。每个包验证完成即进入有序构建队列。下载下一个包时可以同时准备、构建和安装上一个包。每条队列同一时间只处理一个包，包内编译仍使用原来的 makepkg 配置。
+ 
+-`paru -Gp <target>` -- Print the PKGBUILD of `<target>`.
++只对连续且可安全重叠的多个升级包启用。分包按 pkgbase 计数。新装、单包、chroot、本地仓库、相互依赖、同名源文件等情形保留相应的串行路径。
+ 
+-`paru -Gc <target>` -- Print the AUR comments  of `<target>`.
++## 验证
+ 
+-`paru --gendb` -- Generate the devel database for tracking `*-git` packages. This is only needed when you initially start using paru.
++```sh
++cargo test --locked --features git,generate --lib --test startup
++cargo test --locked --features git,generate,mock
++python3 -B scripts/bench_repo.py --pura "$PWD/target/release/pura" --pairs 4 --output "$PWD/target/repo-results"
++python3 -B scripts/bench_aur.py --pura "$PWD/target/release/pura" --pairs 4 --output "$PWD/target/aur-results"
++```
+ 
+-`paru -Bi .` -- Build and install a PKGBUILD in the current directory.
++实测脚本用普通用户运行，需要支持非特权用户命名空间的 Bubblewrap、已安装的 Paru、pacman、makepkg 和 fakeroot。两组测试分别运行，会产生真实下载流量。请为每次仓库测试指定新输出目录。
+ 
+-## IRC
++仓库测试使用同一份同步数据库，比较 Paru 10 路、Paru 32 路和 Pura 默认配置。传入 `--previous-pura /path/to/old/pura` 可将第二组换成原先总并发 32、单包 16 路的 Pura 二进制。CachyOS 主机可加 `--scenarios single mixed multi small cachyos`，额外测量 `cachyos-extra-v3/firefox`。
+ 
+-Paru now has an IRC. #paru on [Libera Chat](https://libera.chat/). Feel free to join for discussion and help with paru.
++AUR 脚本使用本地的三个历史 Git 仓库，固定配方和旧版本数据库记录，使用本地 RPC 与 Git 回放、真实源文件和 makepkg，在临时根目录下安装并检查文件。宿主系统服务钩子和安装脚本不参与测试。
+ 
+-## Debugging
++给 AUR 测试加 `--syu` 可覆盖完整升级入口。此时仓库数据库从本地副本刷新，只让指定的 AUR 包产生升级。CachyOS 版 `repo-add` 若在上游测试的旧版仓库样本上崩溃，可用 Arch 官方版 `repo-add` 和 `repo-remove` 复测，无需替换系统工具。
+ 
+-Paru is not an official tool. If paru can't build a package, you should first check if makepkg can successfully build the package. If it can't, then you should report the issue to the maintainer. Otherwise, it is likely an issue with paru and should be reported here.
++上游选项见 [paru(8)](man/paru.8) 和 [paru.conf(5)](man/paru.conf.5)。项目沿用 [GPL-3.0](LICENSE) 许可证。
+diff --git a/scripts/check-release.py b/scripts/check-release.py
+index adfc0ea..52ba169 100644
+--- a/scripts/check-release.py
++++ b/scripts/check-release.py
+@@ -33,11 +33,11 @@ for member in members.splitlines():
+     if (
+         path.is_absolute()
+         or ".." in path.parts
+-        or path.parts[0] not in {"paru", "paru.conf", "man", "completions", "locale"}
++        or path.parts[0] not in {"pura", "pura.conf", "man", "completions", "locale"}
+         or path.name.startswith(("libssl.", "libcrypto."))
+     ):
+         sys.exit(f"Unexpected release archive member: {member}")
+ 
+-archived_binary = subprocess.check_output(["tar", "--zstd", "-xOf", archive, "paru"])
++archived_binary = subprocess.check_output(["tar", "--zstd", "-xOf", archive, "pura"])
+ if archived_binary != Path(binary).read_bytes():
+     sys.exit("Release archive contains a different binary")
+diff --git a/scripts/dist b/scripts/dist
+index edddf86..67f5474 100755
+--- a/scripts/dist
++++ b/scripts/dist
+@@ -3,7 +3,7 @@ set -e
+ 
+ cargo build --release --features generate --locked --target-dir target
+ scripts/mkmo locale/
+-strip target/release/paru
++strip target/release/pura
+ 
+-tar --zstd -cf paru.tar.zst man completions paru.conf locale -C target/release paru
++tar --zstd -cf pura.tar.zst man/pura.8 completions pura.conf locale -C target/release pura
+ 

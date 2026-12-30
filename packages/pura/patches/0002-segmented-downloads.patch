@@ -1,0 +1,73 @@
+diff --git a/src/exec.rs b/src/exec.rs
+index 509d9d0..6153ced 100644
+--- a/src/exec.rs
++++ b/src/exec.rs
+@@ -75,6 +75,10 @@ fn command_err(cmd: &Command) -> String {
+ }
+ 
+ pub fn command_status(cmd: &mut Command) -> Result<Status> {
++    command_status_with_cleanup(cmd, ())
++}
++
++fn command_status_with_cleanup(cmd: &mut Command, guard: impl Sized) -> Result<Status> {
+     debug!("running command: {:?}", cmd);
+     let term = &*CAUGHT_SIGNAL;
+ 
+@@ -85,6 +89,7 @@ pub fn command_status(cmd: &mut Command) -> Result<Status> {
+         .map(|s| Status(s.code().unwrap_or(1)))
+         .with_context(|| command_err(cmd));
+ 
++    drop(guard);
+     DEFAULT_SIGNALS.store(true, Ordering::Relaxed);
+ 
+     match term.swap(0, Ordering::Relaxed) {
+@@ -186,7 +191,9 @@ fn new_pacman<S: AsRef<str> + Display + Debug>(config: &Config, args: &Args<S>)
+         Command::new(args.bin.as_ref())
+     };
+ 
+-    if let Some(config) = &config.pacman_conf {
++    if let Some(config) = &config.pacman_conf
++        && !args.has_arg("config", "config")
++    {
+         cmd.args(["--config", config]);
+     }
+     cmd.args(args.args());
+@@ -194,8 +201,15 @@ fn new_pacman<S: AsRef<str> + Display + Debug>(config: &Config, args: &Args<S>)
+ }
+ 
+ pub fn pacman<S: AsRef<str> + Display + Debug>(config: &Config, args: &Args<S>) -> Result<Status> {
+-    let mut cmd = new_pacman(config, args);
+-    command_status(&mut cmd)
++    let relay = crate::repo_download::Relay::for_transaction(config, &args.as_str())?;
++    if let Some(relay) = relay {
++        let mut args = args.as_str();
++        args.remove("config");
++        args.push_value("config", relay.config_path()?);
++        let mut cmd = new_pacman(config, &args);
++        return command_status_with_cleanup(&mut cmd, relay);
++    }
++    command_status(&mut new_pacman(config, args))
+ }
+ 
+ pub fn pacman_output<S: AsRef<str> + Display + std::fmt::Debug>(
+@@ -207,7 +221,7 @@ pub fn pacman_output<S: AsRef<str> + Display + std::fmt::Debug>(
+     command_output(&mut cmd)
+ }
+ 
+-fn new_makepkg<S: AsRef<OsStr>>(
++pub(super) fn new_makepkg<S: AsRef<OsStr>>(
+     config: &Config,
+     dir: &Path,
+     args: &[S],
+diff --git a/src/lib.rs b/src/lib.rs
+index 550648a..893f124 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -18,6 +18,7 @@ mod pkgbuild;
+ mod query;
+ mod remove;
+ mod repo;
++mod repo_download;
+ mod search;
+ mod stats;
+ mod sync;

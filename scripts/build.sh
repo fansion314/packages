@@ -23,6 +23,11 @@ python scripts/package.py recipes "$project" "$work/recipes" --packaging-ref "$p
 read -r name pacman_name < <(python -c 'import sys; sys.path.insert(0,"scripts"); import package; info=package.manifest(sys.argv[1]); print(info.get("aur_package", info["package"]), info["package"])' "$project")
 recipe_dir="$work/recipes/$name"
 case "$project" in
+  pura)
+    (cd "$recipe_dir" && PURA_RUN_MOCK_TESTS=1 makepkg --noconfirm)
+    archive=$(cd "$recipe_dir" && makepkg --packagelist)
+    bash packages/pura/smoke.sh "$archive" "$recipe_dir/src/pura"
+    ;;
   orca-ade)
     (cd "$recipe_dir" && makepkg --noconfirm)
     archive=$(find "$recipe_dir" -maxdepth 1 -name 'orca-ade-*.pkg.tar.zst' -print -quit)
@@ -94,6 +99,11 @@ python scripts/package.py finalize "$project" "$archive" "$root/dist/$project"
 # Exercise the exact published recipe with the already-built input as source cache.
 cp "$archive" "$root/dist/$project/aur/$name-bin/"
 (cd "$root/dist/$project/aur/$name-bin" && makepkg --nodeps --noconfirm)
+if [[ $project == pura ]]; then
+  bin_dir="$root/dist/$project/aur/$name-bin"
+  bin_archive=$(cd "$bin_dir" && makepkg --packagelist)
+  bash packages/pura/smoke.sh "$bin_archive" "$recipe_dir/src/pura"
+fi
 if [[ $pacman_name != "$name" ]]; then
   # Exercise the source recipe's package() against that same compiled tree.
   cp "$root/dist/$project/aur/$name/PKGBUILD" "$recipe_dir/PKGBUILD.aur"
