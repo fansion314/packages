@@ -1,7 +1,7 @@
 pkgbase = dsh-electron-bin
 	pkgdesc = DeepSeek Harness desktop using system Electron (prebuilt)
-	pkgver = 0.4.0rc.1
-	pkgrel = 2
+	pkgver = 0.4.0rc.2
+	pkgrel = 1
 	url = https://github.com/fansion314/packages
 	arch = x86_64
 	license = MIT
@@ -29,9 +29,9 @@ pkgbase = dsh-electron-bin
 	depends = xdg-utils
 	depends = xdg-user-dirs
 	optdepends = systemd: busctl for checking the desktop tray indicator
-	provides = dsh=0.4.0rc.1
-	provides = dsh-electron=0.4.0rc.1
-	provides = deepseek-harness=0.4.0rc.1
+	provides = dsh=0.4.0rc.2
+	provides = dsh-electron=0.4.0rc.2
+	provides = deepseek-harness=0.4.0rc.2
 	conflicts = dsh
 	conflicts = dsh-electron
 	conflicts = deepseek-harness
@@ -53,10 +53,10 @@ pkgbase = dsh-electron-bin
 	conflicts = dsh-tauri-desktop
 	conflicts = dsh-tauri-desktop-appimage
 	conflicts = dsh-tauri-desktop-bin
-	noextract = dsh-0.4.0rc.1-2-x86_64.pkg.tar.zst
+	noextract = dsh-0.4.0rc.2-1-x86_64.pkg.tar.zst
 	options = !strip
 	options = !debug
-	source = https://github.com/fansion314/packages/releases/download/deepseek-harness-v0.4.0-rc.1-2/dsh-0.4.0rc.1-2-x86_64.pkg.tar.zst
-	sha256sums = 550d82e69ddb3aa942e50ceb6132b2f1ea3970a19a946efbdf48b7d7381ab6ce
+	source = https://github.com/fansion314/packages/releases/download/deepseek-harness-v0.4.0-rc.2-1/dsh-0.4.0rc.2-1-x86_64.pkg.tar.zst
+	sha256sums = b1aebd907a86bb2869e1d2025986b348da6b52128392d66ddc014b422f97b3fc
 
 pkgname = dsh-electron-bin
