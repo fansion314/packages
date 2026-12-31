@@ -59,15 +59,11 @@ class RepositoryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'completely signed'):
             repository.select_release(self.project, [self.release(), self.release('2.0.0', False)])
 
-    def test_pura_joins_signed_discovery_after_its_first_stable_release(self):
+    def test_first_stable_release_joins_signed_discovery(self):
         sources = json.loads((ROOT/'sources.json').read_text())
-        projects = [p for p in sources['projects'] if p['id'] in ('longbridge', 'pura')]
-        pura = next(p for p in projects if p['id'] == 'pura')
-        self.assertEqual(pura['packages'], ['pura'])
-        self.assertIsNone(repository.previous_package_name(pura))
 
-        def signed(name, version, *, draft=False):
-            tag = f'{name}-v{version}'
+        def signed(name, version, *, draft=False, tag=None):
+            tag = tag or f'{name}-v{version}'
             filename = f'{name}-{version}-x86_64.pkg.tar.zst'
             url = f'https://github.com/fansion314/packages/releases/download/{tag}/{filename}'
             return {'tag_name': tag, 'draft': draft, 'assets': [
@@ -75,18 +71,31 @@ class RepositoryTests(unittest.TestCase):
                 {'name': filename+'.sig', 'digest': 'sha256:'+'b'*64, 'browser_download_url': url+'.sig'},
             ]}
 
-        before = [signed('longbridge', '1.4.1-1'), signed('pura', '2.2.1-1', draft=True),
-                  signed('pura', '3.0.0-beta.1-1')]
-        with patch.object(repository, 'github', return_value=[before]):
-            self.assertEqual([p['name'] for p in repository.discover({'projects': projects})], ['longbridge'])
+        for name, first, latest in [('pura', '2.2.1-1', '2.2.2-1'), ('shotori', '0.23.0-2', '0.23.0-10')]:
+            with self.subTest(project=name):
+                projects = [p for p in sources['projects'] if p['id'] in ('longbridge', name)]
+                project = next(p for p in projects if p['id'] == name)
+                self.assertEqual(project['packages'], [name])
+                self.assertIsNone(repository.previous_package_name(project))
 
-        releases = before + [signed('pura', '2.2.1-1'), signed('pura', '2.2.2-1')]
-        with patch.object(repository, 'github', return_value=[releases]):
-            selected = repository.discover({'projects': projects})
-        self.assertEqual([(p['name'], p['tag']) for p in selected],
-                         [('longbridge', 'longbridge-v1.4.1-1'), ('pura', 'pura-v2.2.2-1')])
-        self.assertEqual(selected[-1]['filename'], 'pura-2.2.2-1-x86_64.pkg.tar.zst')
-        self.assertEqual(selected[-1]['signature_sha256'], 'b'*64)
+                releases = [signed('longbridge', '1.4.1-1'), signed(name, first, draft=True),
+                            signed(name, '9.0.0-beta.1-1'), signed(name, '9.0.0-0'), signed(name, '9.0-1')]
+                with patch.object(repository, 'github', return_value=[releases]):
+                    self.assertEqual([p['name'] for p in repository.discover({'projects': projects})], ['longbridge'])
+
+                    first_release = signed(name, first)
+                    if name == 'shotori':
+                        extra = signed('shotori-kwin-bin', first, tag=first_release['tag_name'])
+                        first_release['assets'].extend(extra['assets'])
+                    releases.append(first_release)
+                    selected = repository.discover({'projects': projects})
+                    self.assertEqual([(p['name'], p['tag']) for p in selected],
+                                     [('longbridge', 'longbridge-v1.4.1-1'), (name, f'{name}-v{first}')])
+                    self.assertEqual(selected[-1]['signature_sha256'], 'b'*64)
+
+                    releases.insert(0, signed(name, latest))
+                    selected = repository.discover({'projects': projects})
+                    self.assertEqual(selected[-1]['filename'], f'{name}-{latest}-x86_64.pkg.tar.zst')
 
     def test_droidloom_release_selects_the_base_required_by_the_image(self):
         settings = json.loads((ROOT/'sources.json').read_text())

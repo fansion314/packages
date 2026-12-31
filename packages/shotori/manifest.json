@@ -1,0 +1,23 @@
+{
+  "id": "shotori",
+  "version": "0.23.0",
+  "pkgrel": 2,
+  "package": "shotori",
+  "aur_package": "shotori-kwin",
+  "conflicts": [
+    "shotori-bin",
+    "shotori-git"
+  ],
+  "runtime": "native-rust",
+  "version_file": "crates/shotori/Cargo.toml",
+  "upstream": {
+    "repository": "shotori-screenshot/shotori",
+    "tag": "v0.23.0",
+    "commit": "0f3d5c69e28ad3aa22f5591732f3c8d936c7ef5b"
+  },
+  "import": {
+    "branch": "feat/kwin-screenshot",
+    "base": "62ea8bad9e082ad7649d5772e844c02b6948ea47",
+    "commit": "3ea913b45798c2d851247514d98ce03a6c713ab4"
+  }
+}

@@ -11,7 +11,7 @@ import tarfile
 import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
-IDS = ('bitwarden', 'obsidian', 'motrix', 'deepseek-harness', 'mygo-music', 'longbridge', 'orca-ade', 'pura')
+IDS = ('bitwarden', 'obsidian', 'motrix', 'deepseek-harness', 'mygo-music', 'longbridge', 'orca-ade', 'pura', 'shotori')
 REPOSITORY = 'fansion314/packages'
 
 
@@ -39,11 +39,16 @@ def manifest(project):
         if (info['upstream']['tag'] != 'v'+version or
                 info['source']['url'] != f'https://github.com/stablyai/orca/releases/download/v{version}/orca-ide_{version}_amd64.deb'):
             raise ValueError('Orca deployment template must match the source release')
+    if project == 'shotori' and (
+            info['upstream']['tag'] != 'v'+info['version'] or info['runtime'] != 'native-rust' or
+            info['package'] != project or info.get('aur_package') != 'shotori-kwin' or info.get('legacy_versions')):
+        raise ValueError('Invalid Shotori release or package identity')
     if 'aur_package' in info:
         names = [info['package'], info['aur_package'], *info.get('aliases', []), *info['conflicts']]
-        if (info['aur_package'] != info['package']+'-electron' or
+        suffix = '-kwin' if project == 'shotori' else '-electron'
+        if (info['aur_package'] != info['package']+suffix or
                 any(not re.fullmatch(r'[a-z0-9][a-z0-9+._-]*', s) for s in names)):
-            raise ValueError('Invalid package name in Electron recipe')
+            raise ValueError('Invalid package name in variant recipe')
         versions = info.get('legacy_versions', [])
         if len(set(versions)) != len(versions) or any(
                 not re.fullmatch(r'[0-9][a-zA-Z0-9._+]*-[1-9][0-9]*', s) for s in versions):
@@ -104,7 +109,7 @@ def recipes(project, destination, checksum=None, packaging_ref=None, metadata=Fa
         text = (source/'PKGBUILD').read_text()
         if 'aur_package' in info:
             if source.name not in (info['aur_package'], info['aur_package']+'-bin'):
-                raise ValueError('Unknown Electron recipe directory: '+source.name)
+                raise ValueError('Unknown recipe directory: '+source.name)
             name = info['package'] if pacman and source.name == info['aur_package'] else source.name
             values.update(PKGNAME=name, PACMAN_PACKAGE=info['package'],
                           RELATIONS=package_relations(info, name))
@@ -127,6 +132,11 @@ def application_version(source, info):
         if crate['name'] != info['package']:
             raise ValueError('Unexpected Cargo package name')
         version = crate['version']
+        if info['id'] == 'shotori':
+            workspace = tomllib.loads((Path(source)/'Cargo.toml').read_text())['workspace']
+            if version != {'workspace': True} or 'crates/shotori' not in workspace['members']:
+                raise ValueError('Expected Shotori to inherit its workspace version')
+            version = workspace['package']['version']
         locked = tomllib.loads((Path(source)/'Cargo.lock').read_text())['package']
         if not any(p['name'] == crate['name'] and p['version'] == version and 'source' not in p
                    for p in locked):
@@ -220,6 +230,9 @@ def runtime_metadata(info):
     elif runtime in ('native-rust', 'tauri-webkitgtk'):
         if runtime == 'tauri-webkitgtk':
             metadata['webkitgtk'] = run('pkg-config', '--modversion', 'webkit2gtk-4.1')
+        elif info['id'] == 'shotori':
+            for dependency in ('gtk4', 'gtk4-layer-shell-0', 'gstreamer-1.0', 'gstreamer-app-1.0', 'gstreamer-video-1.0'):
+                metadata[dependency] = run('pkg-config', '--modversion', dependency)
         else:
             metadata['pacman'] = run('pacman', '-Q', 'pacman')
         metadata['rust'] = run('rustc', '--version')
@@ -233,6 +246,8 @@ def runtime_metadata(info):
 
 def runtime_note(info):
     runtime = info.get('runtime', 'system-electron')
+    if info.get('id') == 'shotori':
+        return 'Native Rust Wayland application with KDE Plasma capture and recording support. '
     if runtime == 'native-rust':
         return 'Native Rust CLI built from pinned sources with the system libalpm. '
     if runtime == 'official-binary':
@@ -271,7 +286,7 @@ def finalize(project, archive, destination):
              'inputs': {name: digest(ROOT/name) for name in tracked},
              **runtime_metadata(info),
              'toolchain': {name: run(*cmd) for name, cmd in tools.items()}}
-    if info.get('aur_package'):
+    if info.get('aur_package') and info.get('runtime', 'system-electron') == 'system-electron':
         probe = subprocess.check_output(
             ['env', 'ELECTRON_RUN_AS_NODE=1', '/usr/bin/electron', '-p', 'JSON.stringify(process.versions)'],
             text=True)

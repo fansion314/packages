@@ -78,7 +78,7 @@ fi
 applications=()
 for package in dnr dnc pi-dnr etcher-dnr motrix dsh bitwarden obsidian orca-ade \
     motrix-electron dsh-electron bitwarden-electron obsidian-electron \
-    mygo-music longbridge pura clash-momo mihomomo microsoft-edge python-pptx; do
+    mygo-music longbridge pura shotori clash-momo mihomomo microsoft-edge python-pptx; do
   if has_package "$package"; then applications+=("$package"); fi
 done
 if ((${#applications[@]})); then
@@ -154,6 +154,16 @@ if has_package pura; then
   pura_release=$(pacman -Q pura | cut -d ' ' -f2)
   useradd -m pura-check
   runuser -u pura-check -- timeout 30s /usr/bin/pura --version | grep -F -- "pura v${pura_release%-*} "
+fi
+if has_package shotori; then
+  shotori_bin=/usr/bin/shotori
+  shotori_desktop=/usr/share/applications/shotori.desktop
+  [[ $(pacman -Qqo "$shotori_bin") == shotori ]]
+  [[ $(pacman -Qqo "$shotori_desktop") == shotori ]]
+  grep -Fx 'X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2' "$shotori_desktop"
+  shotori_release=$(pacman -Q shotori | cut -d ' ' -f2)
+  useradd -m shotori-check
+  runuser -u shotori-check -- timeout 30s "$shotori_bin" --version | grep -F -- "${shotori_release%-*}"
 fi
 if has_package microsoft-edge; then
   edge_launcher=/usr/bin/microsoft-edge-stable

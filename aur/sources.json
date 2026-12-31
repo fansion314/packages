@@ -140,6 +140,19 @@
       }
     },
     {
+      "id": "shotori",
+      "repository": "fansion314/packages",
+      "release_bundle": {
+        "tag_pattern": "^shotori-v([0-9]+)\\.([0-9]+)\\.([0-9]+)-([1-9][0-9]*)$",
+        "asset_suffix": "-aur.tar.gz",
+        "allow_unreleased": true
+      },
+      "packages": {
+        "shotori-kwin": "aur/shotori-kwin",
+        "shotori-kwin-bin": "aur/shotori-kwin-bin"
+      }
+    },
+    {
       "id": "clash-momo",
       "repository": "fansion314/momo",
       "release_bundle": {

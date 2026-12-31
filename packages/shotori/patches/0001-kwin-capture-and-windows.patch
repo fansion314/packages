@@ -1,0 +1,414 @@
+diff --git a/assets/shotori.desktop b/assets/shotori.desktop
+index 200869a..894057d 100644
+--- a/assets/shotori.desktop
++++ b/assets/shotori.desktop
+@@ -5,17 +5,18 @@ GenericName=Screenshot Tool
+ GenericName[zh_CN]=截图工具
+ Comment=Capture, annotate, and pin screenshots
+ Comment[zh_CN]=截图、标注和贴图
+-Exec=shotori tray
+-TryExec=shotori
++Exec=/usr/bin/shotori tray
++TryExec=/usr/bin/shotori
+ Icon=shotori
+ Terminal=false
+ Categories=Graphics;
+ Keywords=screenshot;capture;OCR;annotation;
+ StartupNotify=false
+ StartupWMClass=shotori
++X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2
+ Actions=Screenshot;
+ 
+ [Desktop Action Screenshot]
+ Name=Take a screenshot
+ Name[zh_CN]=立即截图
+-Exec=shotori capture
++Exec=/usr/bin/shotori capture
+diff --git a/crates/desktop/src/windowsnap.rs b/crates/desktop/src/windowsnap.rs
+index 37c7108..fd651eb 100644
+--- a/crates/desktop/src/windowsnap.rs
++++ b/crates/desktop/src/windowsnap.rs
+@@ -20,14 +20,17 @@
+ //!   score as strongly as real window boundaries (silently degrading beats
+ //!   mis-snapping).
+ //!
+-//! Backends (detected via environment variables, first successful reply wins):
++//! Linux backends (first successful snapshot wins):
++//! - KDE Plasma — confirm the Wayland Plasma shell before running a one-shot
++//!   KWin script. Active screen, keyboard focus and stacking are independent.
++//!   A confirmed KWin session ignores inherited host IPC sockets.
+ //! - niri — `NIRI_SOCKET`, typed via the `niri-ipc` crate
+ //! - sway — `SWAYSOCK`, i3 IPC `GET_TREE` (rect field, decade-stable)
+ //! - Hyprland — `HYPRLAND_INSTANCE_SIGNATURE`, request socket `j/clients`
+ //! - Umbriel — `UMBRIEL_SOCKET` or its per-display default, `outputs`,
+ //!   `windows` and `focused-window`
+ //!
+-//! Anything else (GNOME, KDE, river, labwc) → `query()` returns None and
++//! Anything else (GNOME, river, labwc) → `query()` returns None and
+ //! the feature is silently off; behavior is identical to pre-snap builds.
+ //!
+ //! Interaction (see `editor::overlay`): hovering outlines the window
+diff --git a/crates/shotori/src/main.rs b/crates/shotori/src/main.rs
+index 70c31eb..e8fc49d 100644
+--- a/crates/shotori/src/main.rs
++++ b/crates/shotori/src/main.rs
+@@ -180,7 +180,7 @@ fn main() {
+     shotori::commands::sleep_delay(gui_args.delay);
+ 
+     // Window snapping + focused-output hint: ask the compositor (niri / sway /
+-    // Hyprland / Umbriel IPC) for visible windows and the focused monitor.
++    // Hyprland / Umbriel IPC or KWin scripting) for visible windows and the focused monitor.
+     // AT-SPI needs all windows for anchoring and occlusion even when
+     // the user has disabled selecting whole windows.
+     let window_snap_enabled = model::settings::current().capture().window_snap;
+diff --git a/crates/wayland/src/capture/driver.rs b/crates/wayland/src/capture/driver.rs
+index e794204..f43ece7 100644
+--- a/crates/wayland/src/capture/driver.rs
++++ b/crates/wayland/src/capture/driver.rs
+@@ -8,7 +8,7 @@ pub struct Wayland;
+ 
+ impl DesktopBackend for Wayland {
+     fn outputs(&self) -> anyhow::Result<Vec<OutputInfo>> {
+-        probe_outputs()
++        Ok(output_infos(discover()?.2))
+     }
+ 
+     fn freeze(&self) -> anyhow::Result<Vec<Capture>> {
+@@ -18,8 +18,12 @@ impl DesktopBackend for Wayland {
+ 
+ /// Convert each successful output independently after closing the connection.
+ fn capture_all_outputs() -> anyhow::Result<Vec<Capture>> {
++    let (conn, queue, app) = discover()?;
++    if app.manager.is_none() && app.plasma_shell {
++        return super::kwin::freeze(app.outputs);
++    }
+     let mut caps = Vec::new();
+-    for (idx, o) in capture_frames()?.into_iter().enumerate() {
++    for (idx, o) in capture_frames(conn, queue, app)?.into_iter().enumerate() {
+         let Some(frame) = o.frame else { continue };
+         let (w, h, rgba) = match frame.into_rgba() {
+             Ok(pixels) => pixels,
+@@ -79,10 +83,13 @@ fn discover() -> anyhow::Result<(
+ 
+ /// Keep all copy requests concurrent, then close the dedicated connection
+ /// before converting pixels. Only our mappings need to survive the capture.
+-fn capture_frames() -> anyhow::Result<Vec<wayland::OutputState>> {
++fn capture_frames(
++    conn: wayland_client::Connection,
++    mut queue: wayland_client::EventQueue<wayland::App>,
++    mut app: wayland::App,
++) -> anyhow::Result<Vec<wayland::OutputState>> {
+     use wayland::*;
+ 
+-    let (conn, mut queue, mut app) = discover()?;
+     let qh = queue.handle();
+     let manager = app
+         .manager
+@@ -116,10 +123,13 @@ fn capture_frames() -> anyhow::Result<Vec<wayland::OutputState>> {
+ /// Probe connected Wayland outputs (`wl_output` + `zxdg_output_v1`) without
+ /// copying pixels. Two Wayland roundtrips (~1–2 ms) and works even on
+ /// compositors that do not expose `zwlr-screencopy`.
+-fn probe_outputs() -> anyhow::Result<Vec<OutputInfo>> {
++pub fn plasma_outputs() -> anyhow::Result<Option<Vec<OutputInfo>>> {
+     let (_, _, app) = discover()?;
+-    Ok(app
+-        .outputs
++    Ok(app.plasma_shell.then(|| output_infos(app)))
++}
++
++fn output_infos(app: wayland::App) -> Vec<OutputInfo> {
++    app.outputs
+         .into_iter()
+         .enumerate()
+         .map(|(idx, o)| {
+@@ -149,7 +159,7 @@ fn probe_outputs() -> anyhow::Result<Vec<OutputInfo>> {
+                 refresh_mhz: o.refresh_mhz,
+             }
+         })
+-        .collect())
++        .collect()
+ }
+ 
+ // Legacy compositors may omit connector names. Use the same temporary
+diff --git a/crates/wayland/src/capture/mod.rs b/crates/wayland/src/capture/mod.rs
+index 06f552d..0dbe72d 100644
+--- a/crates/wayland/src/capture/mod.rs
++++ b/crates/wayland/src/capture/mod.rs
+@@ -1,5 +1,6 @@
+ //! Linux desktop acquisition and SHM normalization.
+ mod driver;
++pub(crate) mod kwin;
+ /// Prefer wl_output v4, retaining the xdg name on older compositors.
+ pub(crate) fn record_name(current: &mut String, name: String, primary: bool) {
+     if !name.is_empty() && (primary || current.is_empty()) {
+@@ -10,7 +11,7 @@ pub(crate) fn record_name(current: &mut String, name: String, primary: bool) {
+ mod shm;
+ mod wayland;
+ 
+-pub use driver::Wayland;
++pub use driver::{Wayland, plasma_outputs};
+ use platform::capture::{BackendError, Capture, DesktopBackend, OutputInfo, Transform};
+ 
+ pub use shm::convert_xrgb;
+diff --git a/crates/wayland/src/capture/wayland.rs b/crates/wayland/src/capture/wayland.rs
+index 00dd407..5aa3d44 100644
+--- a/crates/wayland/src/capture/wayland.rs
++++ b/crates/wayland/src/capture/wayland.rs
+@@ -21,7 +21,7 @@ use wayland_protocols_wlr::screencopy::v1::client::{
+     zwlr_screencopy_manager_v1::{self, ZwlrScreencopyManagerV1},
+ };
+ 
+-use super::Transform;
++use super::{Transform, kwin};
+ 
+ /// Map the protocol's transform onto the platform-neutral enum (the
+ /// word around `_90` semantics is preserved by pixels::rotate_rgba)
+@@ -44,6 +44,7 @@ fn transform_from_wayland(t: wl_output::Transform) -> Transform {
+ pub(super) struct App {
+     pub shm: Option<wl_shm::WlShm>,
+     pub manager: Option<ZwlrScreencopyManagerV1>,
++    pub plasma_shell: bool,
+     /// Negotiated zwlr_screencopy_manager_v1 version: v3+ completes its
+     /// announcement batch with a buffer_done event, and copying earlier
+     /// races the batch (same handling as scroll_capture.rs).
+@@ -261,6 +262,7 @@ impl Dispatch<wl_registry::WlRegistry, ()> for App {
+         {
+             match interface.as_str() {
+                 "wl_shm" => state.shm = Some(registry.bind(name, 1, qh, ())),
++                kwin::PLASMA_SHELL => state.plasma_shell = true,
+                 "zwlr_screencopy_manager_v1" => {
+                     state.screencopy_version = version.min(3);
+                     state.manager = Some(registry.bind(name, version.min(3), qh, ()))
+diff --git a/crates/wayland/src/scroll.rs b/crates/wayland/src/scroll.rs
+index ea08a91..a40db00 100644
+--- a/crates/wayland/src/scroll.rs
++++ b/crates/wayland/src/scroll.rs
+@@ -1,4 +1,4 @@
+-//! Wayland `zwlr-screencopy` plumbing for long-screenshot region capture.
++//! Wayland and KWin long-screenshot region capture.
+ //!
+ //! Connects a dedicated Wayland queue for the scroll thread, validates
+ //! output orientation and bounds, and samples the supplied rectangle.
+@@ -15,7 +15,7 @@ use wayland_protocols_wlr::screencopy::v1::client::{
+ };
+ use wl_shm::Format;
+ 
+-use crate::capture::{convert_to_rgba, shm_bytes_per_pixel};
++use crate::capture::{convert_to_rgba, kwin, shm_bytes_per_pixel};
+ 
+ use platform::BackendError;
+ 
+@@ -45,12 +45,6 @@ pub fn open(
+     crate::wayland_wait::roundtrip(&conn, &mut queue, &mut state)
+         .context("output geometry roundtrip")?;
+ 
+-    let screencopy = state
+-        .screencopy
+-        .clone()
+-        .ok_or(BackendError::Unsupported("zwlr_screencopy_manager_v1"))
+-        .context("starting region capture")?;
+-
+     let mut matches = state
+         .outputs
+         .iter()
+@@ -88,14 +82,52 @@ pub fn open(
+         return Err(StartupError::OutsideOutput);
+     }
+ 
+-    Ok(WaylandCapturer {
++    let size = (logical_w, logical_h);
++    if state.screencopy.is_none() && state.plasma_shell {
++        return Ok(RegionSource::Kwin {
++            connection: kwin::connect(FRAME_DEADLINE)?,
++            origin: target.logical_pos,
++            size,
++        });
++    }
++    let screencopy = state
++        .screencopy
++        .take()
++        .ok_or(BackendError::Unsupported("zwlr_screencopy_manager_v1"))
++        .context("starting region capture")?;
++    Ok(RegionSource::Wlr(Box::new(WaylandCapturer {
+         conn,
+         queue,
+         state,
+         screencopy,
+         output: target.output,
+-        size: (logical_w, logical_h),
+-    })
++        size,
++    })))
++}
++
++enum RegionSource {
++    Wlr(Box<WaylandCapturer>),
++    Kwin {
++        connection: zbus::Connection,
++        origin: (i32, i32),
++        size: (i32, i32),
++    },
++}
++
++impl FrameSource for RegionSource {
++    fn capture_region(&mut self, rect: ScrollRect) -> anyhow::Result<RegionFrame> {
++        match self {
++            Self::Wlr(source) => source.capture_region(rect),
++            Self::Kwin {
++                connection,
++                origin,
++                size,
++            } => {
++                anyhow::ensure!(rect.fits(size.0, size.1), "region outside output");
++                kwin::capture_region(connection, *origin, rect, FRAME_DEADLINE)
++            }
++        }
++    }
+ }
+ 
+ /// The connection and reusable shared memory belong to the same worker.
+@@ -167,6 +199,7 @@ fn wait_frame(
+ 
+ #[derive(Default)]
+ struct EngineState {
++    plasma_shell: bool,
+     shm: Option<wl_shm::WlShm>,
+     screencopy: Option<zwlr_screencopy_manager_v1::ZwlrScreencopyManagerV1>,
+     /// The bound screencopy manager version (gates the `buffer_done`
+@@ -374,6 +407,7 @@ impl Dispatch<wl_registry::WlRegistry, ()> for EngineState {
+         };
+         match interface.as_str() {
+             "wl_shm" => state.shm = Some(registry.bind(name, 1, qh, ())),
++            kwin::PLASMA_SHELL => state.plasma_shell = true,
+             "zwlr_screencopy_manager_v1" => {
+                 state.screencopy_version = version.min(3);
+                 state.screencopy = Some(registry.bind(name, state.screencopy_version, qh, ()));
+diff --git a/crates/wayland/src/wayland_wait.rs b/crates/wayland/src/wayland_wait.rs
+index 5c0d54e..99d3200 100644
+--- a/crates/wayland/src/wayland_wait.rs
++++ b/crates/wayland/src/wayland_wait.rs
+@@ -93,6 +93,40 @@ pub(crate) fn dispatch_until<S: 'static>(
+     }
+ }
+ 
++/// Hangup is also readiness: the next I/O sees EOF or EPIPE.
++pub fn wait_pipe(
++    fd: std::os::fd::BorrowedFd<'_>,
++    interest: rustix::event::PollFlags,
++    stall_timeout: Duration,
++) -> std::io::Result<()> {
++    let deadline = Instant::now() + stall_timeout;
++    loop {
++        let remaining = deadline.saturating_duration_since(Instant::now());
++        if remaining.is_zero() {
++            return Err(std::io::Error::new(
++                std::io::ErrorKind::TimedOut,
++                "pipe stalled",
++            ));
++        }
++        let ts = rustix::event::Timespec {
++            tv_sec: remaining.as_secs() as _,
++            tv_nsec: remaining.subsec_nanos() as _,
++        };
++        let mut fds = [rustix::event::PollFd::new(&fd, interest)];
++        match rustix::event::poll(&mut fds, Some(&ts)) {
++            Ok(0) => {
++                return Err(std::io::Error::new(
++                    std::io::ErrorKind::TimedOut,
++                    "pipe stalled",
++                ));
++            }
++            Ok(_) => return Ok(()),
++            Err(rustix::io::Errno::INTR) => continue,
++            Err(err) => return Err(std::io::Error::from(err)),
++        }
++    }
++}
++
+ #[cfg(test)]
+ mod tests {
+     use super::*;
+diff --git a/crates/wayland/src/windowsnap/linux.rs b/crates/wayland/src/windowsnap/linux.rs
+index dae54df..44f5fc9 100644
+--- a/crates/wayland/src/windowsnap/linux.rs
++++ b/crates/wayland/src/windowsnap/linux.rs
+@@ -1,7 +1,7 @@
+ //! Linux has no shared window tree. Try the advertised IPC endpoints in
+ //! priority order, stopping even on a successful empty snapshot.
+ 
+-use super::{CompositorSnapshot, hyprland, niri, sway, umbriel};
++use super::{CompositorSnapshot, hyprland, kwin, niri, sway, umbriel};
+ use platform::BackendError;
+ use std::time::Instant;
+ 
+@@ -41,11 +41,41 @@ fn available() -> impl Iterator<Item = (&'static str, Query)> {
+     )
+ }
+ 
++fn kde_session(current: &str, session: &str, full: bool) -> bool {
++    let desktop = if current.is_empty() { session } else { current };
++    desktop.split(':').any(|value| {
++        matches!(
++            value.to_ascii_lowercase().as_str(),
++            "kde" | "plasma" | "plasmawayland" | "kwin"
++        )
++    }) || (desktop.is_empty() && full)
++}
++
++fn kwin_advertised() -> bool {
++    !crate::umbriel::current_desktop()
++        && kde_session(
++            &std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default(),
++            &std::env::var("XDG_SESSION_DESKTOP").unwrap_or_default(),
++            std::env::var_os("KDE_FULL_SESSION").is_some(),
++        )
++}
++
+ pub fn advertised_backend() -> Option<&'static str> {
++    if kwin_advertised() {
++        return Some("KDE KWin (D-Bus scripting)");
++    }
+     available().next().map(|(label, _)| label)
+ }
+ 
+ pub fn snapshot(deadline: Instant) -> anyhow::Result<CompositorSnapshot> {
++    if Instant::now() >= deadline {
++        return Err(std::sync::mpsc::RecvTimeoutError::Timeout.into());
++    }
++    // Once the display confirms Plasma, inherited sockets describe another
++    // session. A denial or an empty KWin desktop is authoritative.
++    if kwin_advertised() && kwin::plasma_display(deadline)? {
++        return kwin::query(deadline);
++    }
+     first_available(deadline, available().map(|(_, query)| query))
+ }
+ 
+@@ -101,6 +131,17 @@ mod tests {
+         assert!(advertised(|k| k == "SWAYSOCK", true).next().is_none());
+     }
+ 
++    #[test]
++    fn kde_hints_respect_explicit_nested_desktops() {
++        assert!(kde_session("KDE", "", false));
++        assert!(kde_session("vendor:Plasma", "", false));
++        assert!(kde_session("", "plasmawayland", false));
++        assert!(kde_session("", "", true));
++        assert!(!kde_session("Umbriel", "plasma", true));
++        assert!(!kde_session("sway", "KDE", true));
++        assert!(!kde_session("not-kde", "", false));
++    }
++
+     #[test]
+     fn empty_desktop_is_a_success_and_stops_fallback() {
+         let deadline = Instant::now() + std::time::Duration::from_secs(1);
+diff --git a/crates/wayland/src/windowsnap/mod.rs b/crates/wayland/src/windowsnap/mod.rs
+index 51df38d..a6e6927 100644
+--- a/crates/wayland/src/windowsnap/mod.rs
++++ b/crates/wayland/src/windowsnap/mod.rs
+@@ -1,5 +1,6 @@
+ //! Compositor-specific window metadata.
+ pub(crate) mod hyprland;
++mod kwin;
+ mod linux;
+ mod niri;
+ mod sway;

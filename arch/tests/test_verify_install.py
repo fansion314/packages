@@ -76,6 +76,19 @@ class InstallSelectionTests(unittest.TestCase):
         candidate = dict(self.previous, packages=dict(self.packages, pura=['signed package and mirror routes']))
         self.assertEqual(verify_install.selected_packages(candidate, self.previous), ['fansionia-keyring', 'pura'])
 
+    def test_shotori_is_selected_on_first_publish_and_if_either_origin_changes(self):
+        self.assertNotIn('shotori', verify_install.selected_packages(self.previous, None, full=True))
+        record = ['archive', 'primary package', 'primary signature', 'mirror package', 'mirror signature']
+        candidate = dict(self.previous, packages=dict(self.packages, shotori=record))
+        self.assertEqual(verify_install.selected_packages(candidate, self.previous), ['fansionia-keyring', 'shotori'])
+        self.assertEqual(verify_install.selected_packages(candidate, candidate), ['fansionia-keyring'])
+        for index in (1, 2, 3, 4):
+            with self.subTest(index=index):
+                altered = record.copy()
+                altered[index] += ' updated'
+                updated = dict(candidate, packages=dict(candidate['packages'], shotori=altered))
+                self.assertEqual(verify_install.selected_packages(updated, candidate), ['fansionia-keyring', 'shotori'])
+
     def test_a_changed_droidloom_route_selects_the_entire_group(self):
         candidate = dict(self.previous, packages={**self.packages, 'droidloom-base': ['old', 'new route']})
         self.assertEqual(verify_install.selected_packages(candidate, self.previous),

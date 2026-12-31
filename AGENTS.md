@@ -23,6 +23,7 @@
 | Etcher | `../etcher`，`fansion314/etcher` | `v<V>-dnr.<R>`（已冻结） | 三种渠道保留最后版本 |
 | MyGo Music | `packages/mygo-music/` | `mygo-music-v<V>-<R>`；`release.yml` | paru + pacman |
 | Pura | `packages/pura/` | `pura-v<V>-<R>`；`release.yml` | paru + pacman |
+| Shotori | `packages/shotori/` | `shotori-v<V>-<R>`；`release.yml` | paru + pacman |
 | Microsoft Edge | AUR `microsoft-edge-stable-bin` | `release-microsoft-edge.yml`，每周六 UTC 00:00，同日 02:17、08:17 补查 | pacman |
 | Droidloom | 上游 x86_64 包 | `sync-droidloom.yml`，runtime、image、gui 和 base 配套发布 | pacman |
 | Motrix | `packages/motrix/` | `motrix-v<V>-<R>`；`release.yml` | paru + pacman |
@@ -39,7 +40,8 @@
 - 版本、打包号和准确上游提交以 `packages/<id>/manifest.json`、支持包 PKGBUILD 或外部源码仓库为准，不能依赖本文件中的历史版本。
 - 内部项目的源码与 bin 配方共用一个 Release。Bitwarden/Obsidian 使用官方 Linux 成品和系统 Electron，不合并官方源码、不重复携带 Electron；必须验证原生模块、bootstrap、应用布局及 ABI。
 - Longbridge 只重打包官方 stable Linux x86_64 tarball，manifest 固定版本化 URL 和官方 SHA-256；保留可执行文件字节、`.app` 布局与 `com.longbridge.app.desktop` 身份。pacman 包名 `longbridge`，paru 提供 `longbridge` / `longbridge-bin`，命令 `longbridge-desktop` 不占用独立 CLI 的 `longbridge`。使用系统 GTK3/WebKitGTK 4.1，更新交 pacman/paru；CI 检查动态库、原始字节和隔离配置下的真实窗口。
-- Motrix/DSH/MyGo Music/Orca ADE/Pura 从 manifest 固定的准确上游提交构建。fork 修改存为有序 `patches/series`；`overlay/` 仅放新增文件，不能覆盖现有上游文件。补丁冲突必须审阅并修复，禁止失败后静默跳过。
+- Motrix/DSH/MyGo Music/Orca ADE/Pura/Shotori 从 manifest 固定的准确上游提交构建。fork 修改存为有序 `patches/series`；`overlay/` 仅放新增文件，不能覆盖现有上游文件。补丁冲突必须审阅并修复，禁止失败后静默跳过。
+- Shotori 仅基于正式标签移植 KDE 支持，保留原生 Rust workspace 和 Cargo.lock。pacman 为 `shotori`，paru 为 `shotori-kwin` 和 `shotori-kwin-bin`。保留 ScreenShot2 桌面声明。截图测试只用隔离桌面，Sway 与合成测试不能代替真实 Plasma 验收。
 - Pura 以 Paru 的固定提交为基线，Gitea 记录仅作导入追溯。保留分段下载与有序 AUR 验证队列，Rust 构建使用 Cargo.lock。pacman 和源码配方名为 `pura`，预编译配方为 `pura-bin`，不替换 `paru` 或覆盖其配置。
 - Orca ADE、Motrix、DSH、Bitwarden、Obsidian 的 `package` 为 pacman 短名，`aur_package` 为 paru 的 `-electron` 基名。旧名自动替换仅覆盖固定的 `legacy_versions`，不要把后续 paru 版本加入其中。Orca 从同版本官方 DEB 提取并验证远程模板，GUI 为 `orca-ade`，CLI 为 `orca-cli`，保留 GNOME `orca` 及上游 `orca-ide.desktop` 身份。
 - DNR、Pi-DNR 和 Etcher-DNR 保留已验收版本，源仓库的发布和签名回填 Actions 已停用。

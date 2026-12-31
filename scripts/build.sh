@@ -23,6 +23,11 @@ python scripts/package.py recipes "$project" "$work/recipes" --packaging-ref "$p
 read -r name pacman_name < <(python -c 'import sys; sys.path.insert(0,"scripts"); import package; info=package.manifest(sys.argv[1]); print(info.get("aur_package", info["package"]), info["package"])' "$project")
 recipe_dir="$work/recipes/$name"
 case "$project" in
+  shotori)
+    (cd "$recipe_dir" && makepkg --noconfirm)
+    archive=$(cd "$recipe_dir" && makepkg --packagelist)
+    bash packages/shotori/smoke.sh "$archive" "$recipe_dir/src/shotori"
+    ;;
   pura)
     (cd "$recipe_dir" && PURA_RUN_MOCK_TESTS=1 makepkg --noconfirm)
     archive=$(cd "$recipe_dir" && makepkg --packagelist)

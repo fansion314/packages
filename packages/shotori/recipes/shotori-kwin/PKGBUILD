@@ -1,0 +1,47 @@
+# Maintainer: fansion314 <https://github.com/fansion314>
+pkgname=@PKGNAME@
+pkgver=@PKGVER@
+pkgrel=@PKGREL@
+pkgdesc='Wayland screenshot, annotation and recording tool with KDE Plasma support'
+arch=('x86_64')
+url='https://github.com/@REPOSITORY@'
+license=('MIT')
+depends=('gtk4>=4.14' 'gtk4-layer-shell' 'gstreamer' 'gst-plugins-base-libs'
+         'gcc-libs' 'glibc' 'hicolor-icon-theme' 'libxcb' 'libxkbcommon'
+         'libxkbcommon-x11' 'vulkan-icd-loader' 'wayland')
+optdepends=('vulkan-driver: GPU rendering'
+            'xdg-desktop-portal: native file dialogs and screen sharing'
+            'xdg-desktop-portal-kde: screen sharing on Plasma'
+            'gst-plugin-pipewire: capture portal video streams'
+            'gst-plugins-base: video format conversion'
+            'gst-plugins-good: MP4 muxing and PulseAudio input'
+            'gst-plugins-bad: H.264 parsing and AAC encoding'
+            'gst-plugins-ugly: software x264 encoding'
+            'gst-plugin-va: VA hardware encoding'
+            'gst-plugins-bad-libs: NVIDIA NVENC support'
+            'ffmpeg: export recordings as GIF')
+@RELATIONS@
+options=('!lto' '!debug' '!strip')
+makedepends=('git' 'python' 'rust>=1.97' 'pkgconf' 'fontconfig' 'freetype2')
+_packaging_ref='@PACKAGING_REF@'
+source=("shotori::git+https://github.com/shotori-screenshot/shotori.git#commit=@UPSTREAM_COMMIT@"
+        "packaging::git+https://github.com/@REPOSITORY@.git#${_packaging_ref}")
+sha256sums=('SKIP' 'SKIP')
+
+prepare() {
+  python "$srcdir/packaging/scripts/package.py" apply shotori "$srcdir/shotori"
+  cd "$srcdir/shotori"
+  cargo fetch --locked --target x86_64-unknown-linux-gnu
+}
+
+build() {
+  cd "$srcdir/shotori"
+  CARGO_TARGET_DIR="$PWD/target" cargo build --release --frozen -p shotori
+}
+
+package() {
+  cd "$srcdir/shotori"
+  install -Dm755 target/release/shotori "$pkgdir/usr/bin/shotori"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  DESTDIR="$pkgdir" sh scripts/install-desktop.sh /usr
+}

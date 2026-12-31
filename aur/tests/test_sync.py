@@ -172,7 +172,7 @@ class MultiPackageReleaseTests(unittest.TestCase):
             sync.release_key(self.settings, 'obsidian-v2.0.0-1')
 
 
-class PuraFirstReleaseTests(unittest.TestCase):
+class FirstReleaseCases:
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
@@ -181,69 +181,99 @@ class PuraFirstReleaseTests(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
         sources = json.loads((Path(__file__).parents[1]/'sources.json').read_text())
-        self.pura = next(project for project in sources['projects'] if project['id'] == 'pura')
+        self.project = next(project for project in sources['projects'] if project['id'] == self.project_id)
+        self.tag = f'{self.project_id}-v{self.pkgver}-{self.pkgrel}'
         self.releases = [
-            {'tag_name': 'pura-v2.2.1-1', 'draft': True, 'assets': []},
-            {'tag_name': 'pura-v3.0.0-beta.1-1', 'draft': False, 'assets': []},
+            {'tag_name': self.tag, 'draft': True, 'assets': []},
+            {'tag_name': f'{self.project_id}-v9.0.0-beta.1-1', 'draft': False, 'assets': []},
+            {'tag_name': f'{self.project_id}-v9.0.0-0', 'draft': False, 'assets': []},
+            {'tag_name': f'{self.project_id}-v9.0-1', 'draft': False, 'assets': []},
         ]
         self.github = sync.GitHub()
 
     def test_full_sync_continues_before_publication_then_adds_both_recipes(self):
-        self.assertEqual(self.pura['packages'], {'pura': 'aur/pura', 'pura-bin': 'aur/pura-bin'})
+        self.assertEqual(self.project['packages'], {name: f'aur/{name}' for name in self.package_names})
         frozen = {'id': 'dnr', 'repository': 'fansion314/dnr', 'maintenance': True,
                   'packages': {'dnr-bin': 'packaging/aur/dnr-bin'}}
         state = self.root/'state'
         state.mkdir()
         (state/'dnr.json').write_text(json.dumps({'repository': frozen['repository'], 'packages': frozen['packages']}))
-        (self.root/'sources.json').write_text(json.dumps({'projects': [self.pura, frozen]}))
-        bundle = self.root/'pura-v2.2.1-1-aur.tar.gz'
+        (self.root/'sources.json').write_text(json.dumps({'projects': [self.project, frozen]}))
+        bundle = self.root/f'{self.project_id}-{self.pkgver}-{self.pkgrel}-aur.tar.gz'
         with tarfile.open(bundle, 'w:gz') as archive:
-            for name, directory in self.pura['packages'].items():
-                entries = {'PKGBUILD': f'pkgname={name}\n', '.SRCINFO':
-                           f'pkgbase = {name}\npkgname = {name}\npkgver = 2.2.1\npkgrel = 1\narch = x86_64\n'}
+            for name, directory in self.project['packages'].items():
+                entries = {
+                    'PKGBUILD': f'pkgname={name}\n',
+                    '.SRCINFO': (f'pkgbase = {name}\npkgname = {name}\npkgver = {self.pkgver}\n'
+                                 f'pkgrel = {self.pkgrel}\narch = x86_64\n'),
+                }
                 for filename, contents in entries.items():
                     data = contents.encode()
                     info = tarfile.TarInfo(f'{directory}/{filename}')
                     info.size = len(data)
                     archive.addfile(info, io.BytesIO(data))
-        url = f'https://github.com/fansion314/packages/releases/download/pura-v2.2.1-1/{bundle.name}'
+        url = f'https://github.com/fansion314/packages/releases/download/{self.tag}/{bundle.name}'
         digest = hashlib.sha256(bundle.read_bytes()).hexdigest()
         changed_file = self.root/'.cache/changed.json'
+        receipt = state/f'{self.project_id}.json'
         with patch.object(sync, 'GitHub', return_value=self.github), \
                 patch.object(self.github, 'releases', return_value=self.releases), \
                 patch.object(self.github, 'download', return_value=bundle) as download, \
                 patch.object(sys, 'argv', ['sync.py', '--full']):
             sync.main()
             self.assertEqual(json.loads(changed_file.read_text()), ['dnr-bin'])
-            self.assertFalse((state/'pura.json').exists())
+            self.assertFalse(receipt.exists())
+            for name in self.package_names:
+                self.assertFalse((self.root/'packages'/name).exists())
             download.assert_not_called()
 
-            self.releases.append({'tag_name': 'pura-v2.2.1-1', 'draft': False, 'assets': [
+            self.releases.append({'tag_name': self.tag, 'draft': False, 'assets': [
                 {'name': bundle.name, 'browser_download_url': url, 'digest': 'sha256:'+digest},
             ]})
             sync.main()
 
-        self.assertEqual(json.loads(changed_file.read_text()), ['pura', 'pura-bin', 'dnr-bin'])
-        generated = json.loads((state/'pura.json').read_text())
-        self.assertEqual(generated['reference'], 'pura-v2.2.1-1')
-        self.assertEqual(set(generated['packages']), {'pura', 'pura-bin'})
+        self.assertEqual(json.loads(changed_file.read_text()), [*self.package_names, 'dnr-bin'])
+        generated = json.loads(receipt.read_text())
+        self.assertEqual(generated['reference'], self.tag)
+        self.assertEqual(set(generated['packages']), set(self.package_names))
+        for name in self.package_names:
+            self.assertEqual(generated['packages'][name]['version'], f'0:{self.pkgver}-{self.pkgrel}')
+            self.assertTrue((self.root/'packages'/name/'PKGBUILD').is_file())
         download.assert_called_once_with(url, digest)
 
     def test_matching_release_with_missing_bundle_still_fails(self):
-        self.releases.append({'tag_name': 'pura-v2.2.1-1', 'draft': False, 'assets': []})
+        self.releases.append({'tag_name': self.tag, 'draft': False, 'assets': []})
         with patch.object(self.github, 'releases', return_value=self.releases), \
                 self.assertRaisesRegex(ValueError, 'Latest matching release has no recipe bundle'):
-            sync.sync(self.pura, self.github)
+            sync.sync(self.project, self.github)
 
     def test_absence_after_publication_and_unconfigured_absence_still_fail(self):
-        bundle = {key: value for key, value in self.pura['release_bundle'].items() if key != 'allow_unreleased'}
+        bundle = {key: value for key, value in self.project['release_bundle'].items() if key != 'allow_unreleased'}
         with patch.object(self.github, 'releases', return_value=self.releases):
             with self.assertRaises(sync.NoPublishedRecipeBundle):
-                sync.sync(dict(self.pura, release_bundle=bundle), self.github)
-            (self.root/'state').mkdir()
-            (self.root/'state/pura.json').write_text('{}')
+                sync.sync(dict(self.project, release_bundle=bundle), self.github)
+            (self.root/'packages'/self.package_names[0]).mkdir(parents=True)
             with self.assertRaises(sync.NoPublishedRecipeBundle):
-                sync.sync(self.pura, self.github)
+                sync.sync(self.project, self.github)
+            (self.root/'packages'/self.package_names[0]).rmdir()
+            (self.root/'state').mkdir()
+            (self.root/'state'/f'{self.project_id}.json').write_text('{}')
+            with self.assertRaises(sync.NoPublishedRecipeBundle):
+                sync.sync(self.project, self.github)
+
+
+class PuraFirstReleaseTests(FirstReleaseCases, unittest.TestCase):
+    project_id = 'pura'
+    package_names = ('pura', 'pura-bin')
+    pkgver = '2.2.1'
+    pkgrel = '1'
+
+
+class ShotoriFirstReleaseTests(FirstReleaseCases, unittest.TestCase):
+    project_id = 'shotori'
+    package_names = ('shotori-kwin', 'shotori-kwin-bin')
+    pkgver = '0.23.0'
+    pkgrel = '2'
 
 
 class SharedMomoReleaseTests(unittest.TestCase):

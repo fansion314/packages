@@ -3,6 +3,7 @@ import json
 import os
 import subprocess
 import tempfile
+from fnmatch import fnmatchcase
 from pathlib import Path
 import unittest
 from unittest.mock import patch
@@ -27,19 +28,25 @@ class DispatchTests(unittest.TestCase):
         run.assert_not_called()
 
     def test_tag_caller_dispatches_main(self):
-        with patch.dict(os.environ, {'GITHUB_REF': 'refs/tags/motrix-v2.0.1-1',
-                                     'GITHUB_REF_TYPE': 'tag'}), \
-             patch.object(dispatch.subprocess, 'check_output', return_value=json.dumps({'state':'active'})), \
-             patch.object(dispatch.subprocess, 'run') as run:
-            dispatch.main(['motrix', 'arch'])
-        run.assert_called_once_with(
-            ['gh', 'workflow', 'run', 'downstream.yml', '-R', 'fansion314/packages',
-             '--ref', 'main', '-f', 'project=motrix', '-f', 'platform=arch'], check=True)
+        for project, tag in [('motrix', 'motrix-v2.0.1-1'), ('shotori', 'shotori-v0.23.0-2')]:
+            with self.subTest(project=project), \
+                 patch.dict(os.environ, {'GITHUB_REF': 'refs/tags/'+tag, 'GITHUB_REF_TYPE': 'tag'}), \
+                 patch.object(dispatch.subprocess, 'check_output', return_value=json.dumps({'state':'active'})), \
+                 patch.object(dispatch.subprocess, 'run') as run:
+                dispatch.main([project, 'arch'])
+                run.assert_called_once_with(
+                    ['gh', 'workflow', 'run', 'downstream.yml', '-R', 'fansion314/packages',
+                     '--ref', 'main', '-f', 'project='+project, '-f', 'platform=arch'], check=True)
+
+    def test_shotori_push_tag_triggers_release(self):
+        workflow = (Path(__file__).resolve().parents[2]/'.github/workflows/release.yml').read_text()
+        tags = json.loads(workflow.split('    tags: ', 1)[1].splitlines()[0].replace("'", '"'))
+        self.assertTrue(any(fnmatchcase('shotori-v0.23.0-2', pattern) for pattern in tags))
 
     def test_internal_and_support_packages_are_accepted(self):
         for project in ['motrix', 'deepseek-harness', 'bitwarden', 'obsidian',
                         'python-pptx', 'fansionia-keyring', 'clash-momo', 'mihomomo',
-                        'mygo-music', 'longbridge', 'pura', 'microsoft-edge', 'orca-ade']:
+                        'mygo-music', 'longbridge', 'pura', 'shotori', 'microsoft-edge', 'orca-ade']:
             with self.subTest(project=project), \
                  patch.object(dispatch.subprocess, 'check_output', return_value=json.dumps({'state':'active'})), \
                  patch.object(dispatch.subprocess, 'run') as run:
@@ -57,6 +64,9 @@ class DispatchTests(unittest.TestCase):
             ('orca-ade', 'arch', ['aur=true', 'homebrew=false']),
             ('pura', 'arch', ['aur=true', 'homebrew=false']),
             ('pura', 'macos', None),
+            ('shotori', 'arch', ['aur=true', 'homebrew=false']),
+            ('shotori', 'all', ['aur=true', 'homebrew=false']),
+            ('shotori', 'macos', None),
             ('clash-momo', 'macos', None), ('clash-momo', 'windows', None),
             ('dnr', 'all', None), ('unregistered', 'arch', None),
         ]:
@@ -83,7 +93,8 @@ class DispatchTests(unittest.TestCase):
         self.assertIn('platform=macos', run.call_args.args[0])
 
     def test_retired_platforms_do_not_dispatch(self):
-        for platform in ('windows', 'macos'):
-            with patch.object(dispatch, 'dispatch') as notify, self.assertRaises(SystemExit):
-                dispatch.main(['clash-momo', platform])
-            notify.assert_not_called()
+        for project, platform in [('clash-momo', 'windows'), ('clash-momo', 'macos'), ('shotori', 'macos')]:
+            with self.subTest(project=project, platform=platform), patch.object(dispatch, 'dispatch') as notify:
+                with self.assertRaises(SystemExit):
+                    dispatch.main([project, platform])
+                notify.assert_not_called()

@@ -31,3 +31,6 @@ PY
 if grep -Eq '^fansionia pura[[:space:]]' "$temporary/packages.txt"; then
   "$paru" --pkgbuilds -Si fansionia/pura fansionia/pura-bin
 fi
+if grep -Eq '^fansionia shotori-kwin[[:space:]]' "$temporary/packages.txt"; then
+  "$paru" --pkgbuilds -Si fansionia/shotori-kwin fansionia/shotori-kwin-bin
+fi

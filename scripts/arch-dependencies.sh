@@ -11,7 +11,11 @@ if [[ $project == longbridge ]]; then
 fi
 node=nodejs
 if [[ $project == orca-ade ]]; then node=nodejs-lts-krypton; fi
-if [[ $project == pura ]]; then
+if [[ $project == shotori ]]; then
+  pacman -Syu --noconfirm --needed base-devel git python rust sccache nodejs dbus desktop-file-utils \
+    gst-plugins-base gst-plugins-good gst-plugins-bad gst-plugins-ugly gst-plugin-pipewire \
+    sway swaybg ttf-dejavu python-pillow
+elif [[ $project == pura ]]; then
   pacman -Syu --noconfirm --needed base-devel git python rust sccache
 else
   pacman -Syu --noconfirm --needed base-devel git python "$node" npm pnpm electron asar rust sccache \

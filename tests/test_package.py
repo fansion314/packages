@@ -83,7 +83,7 @@ class PackageTests(unittest.TestCase):
 
     def test_source_recipes_pin_upstream_and_packaging_inputs(self):
         with tempfile.TemporaryDirectory() as directory:
-            for name in ['motrix', 'deepseek-harness', 'mygo-music', 'orca-ade', 'pura']:
+            for name in ['motrix', 'deepseek-harness', 'mygo-music', 'orca-ade', 'pura', 'shotori']:
                 package.recipes(name, directory, 'a'*64)
                 info = package.manifest(name)
                 base = info.get('aur_package', info['package'])
@@ -124,13 +124,38 @@ class PackageTests(unittest.TestCase):
                 'rust': 'rustc fixture', 'cargo': 'cargo fixture'})
         self.assertIn('libalpm', package.runtime_note(info))
 
-    def test_electron_install_channels(self):
+    def test_shotori_workspace_and_locked_local_version(self):
+        info = package.manifest('shotori')
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            crate = root/info['version_file']
+            crate.parent.mkdir(parents=True)
+            crate.write_text('[package]\nname = "shotori"\nversion.workspace = true\n')
+            (root/'Cargo.toml').write_text('[workspace]\nmembers = ["crates/shotori"]\n'
+                                           '[workspace.package]\nversion = "0.23.0"\n')
+            lock = root/'Cargo.lock'
+            lock.write_text('[[package]]\nname = "shotori"\nversion = "0.23.0"\n')
+            self.assertEqual(package.application_version(root, info), '0.23.0')
+            lock.write_text(lock.read_text()+'source = "registry+fixture"\n')
+            with self.assertRaisesRegex(ValueError, 'Cargo.lock'):
+                package.application_version(root, info)
+            crate.write_text('[package]\nname = "shotori"\nversion = "0.23.0"\n')
+            with self.assertRaisesRegex(ValueError, 'inherit'):
+                package.application_version(root, info)
+        with patch.object(package, 'run', return_value='fixture'):
+            metadata = package.runtime_metadata(info)
+        self.assertIn('gtk4-layer-shell-0', metadata)
+        self.assertIn('gstreamer-1.0', metadata)
+        self.assertNotIn('pacman', metadata)
+        self.assertNotIn('libalpm', package.runtime_note(info))
+
+    def test_three_install_channels(self):
         # Only evaluate variable declarations. No build functions or dependencies run here.
         def fields(path):
             subprocess.run(['bash', '-n', str(path)], check=True)
             raw = subprocess.check_output(['bash', '-ec', """
                 source "$1"
-                for key in pkgname provides conflicts replaces depends options source source_x86_64; do
+                for key in pkgname provides conflicts replaces depends optdepends options source source_x86_64; do
                   field="$key[@]"
                   for value in "${!field}"; do printf '%s %s\\n' "$key" "$value"; done
                 done""", 'test', str(path)], text=True)
@@ -142,11 +167,12 @@ class PackageTests(unittest.TestCase):
 
         previous = {'motrix': ('motrix', '2.7.1-1', 16), 'deepseek-harness': ('dsh', '0.4.0rc.1-1', 13),
                     'bitwarden': ('bitwarden', '2026.11.2-1', 8), 'obsidian': ('obsidian', '1.15.1-1', 4),
-                    'orca-ade': ('orca-ade', None, 0)}
+                    'orca-ade': ('orca-ade', None, 0), 'shotori': ('shotori', None, 0)}
         for project, (short, last, count) in previous.items():
             with self.subTest(project=project), tempfile.TemporaryDirectory() as tmp:
                 info = package.manifest(project)
-                source, binary = short+'-electron', short+'-electron-bin'
+                source = short+('-kwin' if project == 'shotori' else '-electron')
+                binary = source+'-bin'
                 self.assertEqual((info['package'], info['aur_package']), (short, source))
                 aur = package.recipes(project, Path(tmp)/'aur', 'b'*64)
                 repo = package.recipes(project, Path(tmp)/'pacman', pacman=True)
@@ -165,7 +191,14 @@ class PackageTests(unittest.TestCase):
                     self.assertEqual(data['depends'], meta[short]['depends'])
                     # debugedit would rewrite native addons using variant-specific source paths.
                     self.assertTrue({'!debug', '!strip'} <= data['options'])
-                    self.assertEqual({n for n in data['depends'] if n.startswith('electron')}, {'electron'})
+                    if project == 'shotori':
+                        self.assertFalse(any(n.startswith('electron') for n in data['depends']))
+                        self.assertTrue({'gtk4>=4.14', 'gtk4-layer-shell', 'gstreamer',
+                                         'gst-plugins-base-libs', 'wayland'} <= data['depends'])
+                        self.assertEqual(data['optdepends'], meta[short]['optdepends'])
+                        self.assertTrue({'shotori-bin', 'shotori-git'} <= data['conflicts'])
+                    else:
+                        self.assertEqual({n for n in data['depends'] if n.startswith('electron')}, {'electron'})
                     self.assertTrue(set(meta)-{name} <= data['conflicts'])
                     self.assertNotIn(name, data['conflicts'])
                     self.assertEqual(data.get('replaces', set()),

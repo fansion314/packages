@@ -12,6 +12,7 @@ GitHub 源码与发布地址：**https://github.com/fansion314/packages**。
 | Etcher（维护状态） | `etcher-dnr` | `etcher-dnr-bin` | cask `etcher-dnr` |
 | Orca ADE | `orca-ade` | `orca-ade-electron-bin` | — |
 | [Pura](packages/pura/) | `pura` | `pura-bin` | — |
+| [Shotori](packages/shotori/) | `shotori` | `shotori-kwin-bin` | — |
 | Motrix | `motrix` | `motrix-electron-bin` | — |
 | DeepSeek Harness | `dsh` | `dsh-electron-bin` | — |
 | Bitwarden | `bitwarden` | `bitwarden-electron-bin` | — |
@@ -27,6 +28,21 @@ GitHub 源码与发布地址：**https://github.com/fansion314/packages**。
 系统 Electron，包内不重复附带 Electron。MyGo Music 使用 Go 原生界面，
 支持本地音乐和用户自行安装的插件；包内不附带 Provider 或插件。通过可重放
 补丁增加设置中的界面缩放（75%–200%，立即生效并保存）。
+
+### Shotori
+
+[Shotori](https://github.com/shotori-screenshot/shotori) 是 Wayland 截图、标注和录屏工具。
+本仓库在正式版上维护 KDE Plasma 补丁，保留原有 wlr-screencopy 支持。
+使用 `shotori tray` 启动托盘，或用 `shotori capture` 截图。安装的桌面文件声明了
+KWin ScreenShot2 权限。旧的用户级同名桌面文件可能遮盖系统版本。
+
+在 Plasma 下录制选区时按 `Ctrl+R`，在共享对话框选择选区所在的显示器。
+录制需要可用的 PipeWire、`xdg-desktop-portal-kde`、`gst-plugin-pipewire` 和
+`gst-plugins-base`、`gst-plugins-good`、`gst-plugins-bad`。可安装 `gst-plugins-ugly`
+提供 x264 软件编码，导出 GIF 另需 `ffmpeg`。X11 和 GNOME Mutter 暂不支持。
+
+三个安装入口共用 `/usr/bin/shotori`，任选其一。公共 AUR 的同名 `shotori` 是上游版本。
+启用本仓库后，pacman 升级可能将已装的同名包更新为这里的版本。
 
 ### Pura
 
@@ -131,6 +147,7 @@ sudo pacman -Syu fansionia-keyring
 sudo pacman -S dnr dnc pi-dnr etcher-dnr
 sudo pacman -S fansionia/orca-ade
 sudo pacman -S fansionia/pura
+sudo pacman -S fansionia/shotori
 sudo pacman -S fansionia/motrix fansionia/dsh fansionia/bitwarden fansionia/obsidian
 sudo pacman -S mygo-music
 sudo pacman -S longbridge
@@ -187,6 +204,7 @@ paru -Syu
 paru -S dnr-bin pi-dnr-bin etcher-dnr-bin
 paru -S fansionia/orca-ade-electron-bin  # 本地构建可选 fansionia/orca-ade-electron
 paru -S fansionia/pura-bin  # 本地编译可用 paru --pkgbuilds -S fansionia/pura
+paru --pkgbuilds -S fansionia/shotori-kwin-bin  # 本地编译可选 fansionia/shotori-kwin
 paru -S motrix-electron-bin dsh-electron-bin
 paru -S bitwarden-electron-bin obsidian-electron-bin
 paru -S mygo-music-bin  # 源码构建可选 mygo-music
@@ -195,7 +213,7 @@ paru -S clash-momo mihomomo
 ```
 
 可用 `paru -S fansionia/dnr-bin` 明确选择本配方仓库。保留 paru 的正常配方审阅。
-应用配方还提供去掉 `-bin` 的变体。Orca ADE、Motrix、DSH、MyGo Music、Pura 从源码构建，
+应用配方还提供去掉 `-bin` 的变体。Orca ADE、Motrix、DSH、MyGo Music、Pura、Shotori 从源码构建，
 Bitwarden/Obsidian 的配方重打包官方成品。源码与 bin 变体是替代关系。
 
 ## macOS：用 Homebrew

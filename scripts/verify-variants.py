@@ -10,7 +10,7 @@ import tarfile
 from package import manifest
 
 
-def inspect_package(path, name, version):
+def inspect_package(path, name, version, runtime='system-electron'):
     fields = defaultdict(list)
     payload = {}
     with subprocess.Popen(['zstd', '-dc', str(path)], stdout=subprocess.PIPE) as process:
@@ -41,8 +41,12 @@ def inspect_package(path, name, version):
             pass
         if process.wait():
             raise ValueError('Could not decompress '+str(path))
+    dependencies = {d.split('>')[0].split('=')[0] for d in fields['depend']}
+    valid_runtime = (runtime == 'system-electron' and 'electron' in fields['depend']) or (
+        runtime == 'native-rust' and 'electron' not in dependencies and
+        {'gtk4', 'gtk4-layer-shell', 'gstreamer', 'gst-plugins-base-libs', 'wayland'} <= dependencies)
     if (fields['pkgname'] != [name] or fields['pkgver'] != [version] or
-            fields['arch'] != ['x86_64'] or 'electron' not in fields['depend'] or not payload):
+            fields['arch'] != ['x86_64'] or not valid_runtime or not payload):
         raise ValueError('Wrong package identity, runtime or empty payload: '+str(path))
     return fields, payload
 
@@ -56,7 +60,7 @@ def verify(project, archive, directory, aur):
              binary: Path(aur)/binary/f'{binary}-{version}-x86_64.pkg.tar.zst'}
     baseline = None
     for name, path in paths.items():
-        fields, payload = inspect_package(path, name, version)
+        fields, payload = inspect_package(path, name, version, info.get('runtime', 'system-electron'))
         expected = {source+'='+v for v in info.get('legacy_versions', [])} if name == short else set()
         conflicts = set(paths).difference([name]) | set(info['conflicts'])
         if set(fields['replaces']) != expected or set(fields['conflict']) != conflicts:

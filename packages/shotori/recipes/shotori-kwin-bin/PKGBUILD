@@ -1,0 +1,34 @@
+# Maintainer: fansion314 <https://github.com/fansion314>
+pkgname=@PKGNAME@
+pkgver=@PKGVER@
+pkgrel=@PKGREL@
+pkgdesc='Wayland screenshot, annotation and recording tool with KDE Plasma support'
+arch=('x86_64')
+url='https://github.com/@REPOSITORY@'
+license=('MIT')
+depends=('gtk4>=4.14' 'gtk4-layer-shell' 'gstreamer' 'gst-plugins-base-libs'
+         'gcc-libs' 'glibc' 'hicolor-icon-theme' 'libxcb' 'libxkbcommon'
+         'libxkbcommon-x11' 'vulkan-icd-loader' 'wayland')
+optdepends=('vulkan-driver: GPU rendering'
+            'xdg-desktop-portal: native file dialogs and screen sharing'
+            'xdg-desktop-portal-kde: screen sharing on Plasma'
+            'gst-plugin-pipewire: capture portal video streams'
+            'gst-plugins-base: video format conversion'
+            'gst-plugins-good: MP4 muxing and PulseAudio input'
+            'gst-plugins-bad: H.264 parsing and AAC encoding'
+            'gst-plugins-ugly: software x264 encoding'
+            'gst-plugin-va: VA hardware encoding'
+            'gst-plugins-bad-libs: NVIDIA NVENC support'
+            'ffmpeg: export recordings as GIF')
+@RELATIONS@
+options=('!lto' '!debug' '!strip')
+_tag=@TAG@
+_package="@PACMAN_PACKAGE@-${pkgver}-${pkgrel}-x86_64.pkg.tar.zst"
+source=("${url}/releases/download/${_tag}/${_package}")
+noextract=("$_package")
+sha256sums=('@SHA256@')
+
+package() {
+  bsdtar -xf "$srcdir/$_package" -C "$pkgdir" usr
+  mv "$pkgdir/usr/share/licenses/@PACMAN_PACKAGE@" "$pkgdir/usr/share/licenses/$pkgname"
+}
