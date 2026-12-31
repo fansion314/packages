@@ -60,6 +60,26 @@ class ReceiptTests(unittest.TestCase):
         (path/'PKGBUILD').write_text(f'pkgver={version}\n')
         (path/'.SRCINFO').write_text(f'pkgname = {name}-bin\npkgver = {version}\n')
 
+    def add_pi_smoke_inputs(self):
+        repository = 'fansion314/dnr'
+        dnr = self.project('dnr', repository=repository, maintenance=True)
+        dnr['packages'].update({'dnc-bin': '', 'dnr-cef-bin': ''})
+        pi = {'id': 'pi', 'packages': {'pi-dnr-bin': ''}, 'maintenance': True}
+        self.manifest['projects'].extend([dnr, pi])
+        self.write_manifest()
+        for name in ('dnr', 'dnc', 'dnr-cef', 'pi-dnr'):
+            self.write_recipe(name)
+        state = {'repository': repository,
+                 'packages': {name: {'version': '0:1-1'} for name in dnr['packages']}}
+        state_path = self.root/'state/dnr.json'
+        state_path.parent.mkdir()
+        state_path.write_text(json.dumps(state))
+        self.committed.return_value = {
+            **verify.candidate_receipt(self.root, self.manifest, verify.validator_identity(self.root)),
+            'arch': dict(self.arch),
+        }
+        return state_path
+
     def test_exact_trusted_inputs_skip_container_after_upstream_sync(self):
         verify.verify(self.root)
         self.synchronize.assert_called_once_with(self.manifest['projects'], set(), False)
@@ -178,6 +198,40 @@ class ReceiptTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'inputs changed'):
             verify.verify(self.root)
         self.assertFalse(self.receipt_file.exists())
+
+    def test_pi_receipt_requires_successful_targeted_native_validation(self):
+        self.add_pi_smoke_inputs()
+        self.write_recipe('pi-dnr', 2)
+        self.native.side_effect = subprocess.CalledProcessError(1, 'Pi smoke')
+        with self.assertRaises(subprocess.CalledProcessError):
+            verify.verify(self.root, 'pi')
+        self.native.assert_called_once_with(self.root, self.image, 'pi', {'pi-dnr-bin'}, self.arch['installed'])
+        self.assertFalse(self.receipt_file.exists())
+
+    def test_dependency_recipe_or_record_change_invalidates_pi_receipt(self):
+        state_path = self.add_pi_smoke_inputs()
+        prior_pi = self.committed.return_value['projects']['pi']
+        self.write_recipe('dnc', 2)
+        verify.verify(self.root, 'pi')
+        self.native.assert_called_once_with(self.root, self.image, 'pi', {'pi-dnr-bin'}, self.arch['installed'])
+        updated = json.loads(self.receipt_file.read_text())
+        self.assertNotEqual(prior_pi, updated['projects']['pi'])
+        self.committed.return_value = updated
+        self.native.reset_mock()
+        state = json.loads(state_path.read_text())
+        state['packages']['dnr-bin']['version'] = '0:2-1'
+        state_path.write_text(json.dumps(state))
+        verify.verify(self.root, 'dnr')
+        self.assertNotIn('pi', json.loads(self.receipt_file.read_text())['projects'])
+        self.assertNotIn('pi-dnr-bin', self.native.call_args.args[3])
+
+    def test_unrelated_dnr_variant_does_not_invalidate_pi_receipt(self):
+        self.add_pi_smoke_inputs()
+        self.write_recipe('dnr-cef', 2)
+        verify.verify(self.root, 'pi')
+        self.native.assert_called_once_with(self.root, self.image, 'pi', set(), self.arch['installed'])
+        self.assertEqual(json.loads(self.receipt_file.read_text())['projects']['pi'],
+                         self.committed.return_value['projects']['pi'])
 
 
 class ToolchainTests(unittest.TestCase):

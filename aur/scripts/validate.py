@@ -11,6 +11,9 @@ import sys
 
 from sync import ROOT, awaiting_first_release, download_path, metadata, sha256_file, source_name, version
 
+PI_BINARY = 'pi-dnr-bin'
+PI_SMOKE_DEPS = frozenset({'dnr-bin', 'dnc-bin'})
+
 
 def command(*args, **kwargs):
     return subprocess.check_output(args, text=True, **kwargs)
@@ -99,14 +102,89 @@ def package_binary(path):
     return package
 
 
+def pi_smoke_controls(projects, root):
+    owners = [{
+        'id': project['id'],
+        'repository': project.get('repository'),
+        'maintenance': project.get('maintenance'),
+        'packages': {name: project['packages'][name] for name in PI_SMOKE_DEPS & project['packages'].keys()},
+    } for project in projects if PI_SMOKE_DEPS & project['packages'].keys()]
+    state_path = root/'state/dnr.json'
+    try:
+        state = json.loads(state_path.read_text()) if not state_path.is_symlink() else {}
+    except (FileNotFoundError, ValueError):
+        state = {}
+    if not isinstance(state, dict) or not isinstance(state.get('packages'), dict):
+        state = {}
+    return {'owners': owners, 'repository': state.get('repository'),
+            'records': {name: state.get('packages', {}).get(name) for name in PI_SMOKE_DEPS}}
+
+
+def validate_pi_smoke_dependencies(projects, root):
+    controls = pi_smoke_controls(projects, root)
+    repository = controls['repository']
+    owners = controls['owners']
+    if (len(owners) != 1 or owners[0]['id'] != 'dnr' or owners[0]['maintenance'] is not True
+            or not repository or owners[0]['repository'] != repository or owners[0]['packages'].keys() != PI_SMOKE_DEPS):
+        raise ValueError('Pi smoke requires DNR and DNC from the declared frozen DNR project')
+
+    for name in sorted(PI_SMOKE_DEPS):
+        path = root/'packages'/name
+        record = controls['records'][name]
+        if not isinstance(record, dict) or path.is_symlink() or not path.is_dir():
+            raise ValueError(f'{name}: missing frozen Pi smoke dependency')
+        files = {}
+        for file in path.rglob('*'):
+            if file.is_symlink() or not (file.is_dir() or file.is_file()):
+                raise ValueError(f'{name}: unsafe frozen recipe entry: {file}')
+            if file.is_file():
+                files[file.relative_to(path).as_posix()] = sha256_file(file)
+        if not {'PKGBUILD', '.SRCINFO'} <= files.keys() or files != record.get('files'):
+            raise ValueError(f'{name}: Pi smoke recipe differs from frozen state')
+        meta = metadata((path/'.SRCINFO').read_text())
+        if (meta['pkgbase'] != [name] or meta['pkgname'] != [name] or meta['arch'] != ['x86_64']
+                or version(meta) != record.get('version')):
+            raise ValueError(f'{name}: Pi smoke recipe identity differs from frozen state')
+        validate_frozen_sources(name, meta, repository, record.get('assets', []))
+
+
+def validate_frozen_sources(name, meta, repository, assets):
+    pinned = {}
+    for key, checksums in [('source', 'sha256sums'), ('source_x86_64', 'sha256sums_x86_64')]:
+        sums = meta.get(checksums, [])
+        sources = meta.get(key, [])
+        if len(sources) != len(sums):
+            raise ValueError(f'{name}: Pi smoke requires a SHA-256 for each frozen source')
+        for entry, digest in zip(sources, sums):
+            _, url = source_name(entry)
+            if '://' not in url:
+                continue
+            if (not url.startswith(f'https://github.com/{repository}/releases/download/')
+                    or not re.fullmatch(r'[a-f0-9]{64}', digest)):
+                raise ValueError(f'{name}: unpinned or foreign Pi smoke source: {url}')
+            if url in pinned:
+                raise ValueError(f'{name}: duplicate Pi smoke source: {url}')
+            pinned[url] = digest
+    frozen = {asset['url']: asset['sha256'] for asset in assets}
+    # The historical DNC record omits its checksum companion, whose digest is
+    # nevertheless pinned by the frozen .SRCINFO and verified by makepkg.
+    if (not any(url.endswith('.pkg.tar.zst') for url in frozen) or len(frozen) != len(assets)
+            or not frozen.items() <= pinned.items()
+            or any(not url.endswith('.sha256') or url.removesuffix('.sha256') not in frozen
+                   for url in pinned.keys() - frozen.keys())):
+        raise ValueError(f'{name}: Pi smoke binaries differ from frozen release assets')
+
+
 def smoke(packages):
-    if not {'dnr-bin', 'dnc-bin'} <= packages.keys():
+    if not PI_SMOKE_DEPS <= packages.keys():
+        if PI_BINARY in packages:
+            raise ValueError('Pi smoke requires prepared dnr-bin and dnc-bin')
         return
     stage = ROOT/'.cache/tool-smoke'
     if stage.exists():
         shutil.rmtree(stage)
     stage.mkdir()
-    for name in ['dnr-bin', 'dnc-bin']:
+    for name in ('dnr-bin', 'dnc-bin'):
         subprocess.run(['bsdtar', '-xf', str(packages[name]), '-C', str(stage)], check=True)
     dnr, dnc = stage/'usr/bin/dnr', stage/'usr/bin/dnc'
     subprocess.run([str(dnr), '--version'], check=True)
@@ -115,9 +193,10 @@ def smoke(packages):
     app.mkdir()
     (app/'main.ts').write_text('const value: string = "AUR_RUNTIME_OK"; console.log(value);\n')
     subprocess.run([str(dnc), str(app), '--entry', 'main.ts', '-o', str(stage/'test.dnp')], check=True)
-    assert command(str(dnr), str(stage/'test.dnp')).strip() == 'AUR_RUNTIME_OK'
-    if 'pi-dnr-bin' in packages:
-        subprocess.run(['bsdtar', '-xf', str(packages['pi-dnr-bin']), '-C', str(stage)], check=True)
+    if command(str(dnr), str(stage/'test.dnp')).strip() != 'AUR_RUNTIME_OK':
+        raise ValueError('DNR/DNC smoke returned unexpected output')
+    if PI_BINARY in packages:
+        subprocess.run(['bsdtar', '-xf', str(packages[PI_BINARY]), '-C', str(stage)], check=True)
         subprocess.run([str(dnr), str(stage/'usr/lib/pi/pi.dnp'), '--version'],
                        env={**os.environ, 'PI_OFFLINE': '1', 'PI_TELEMETRY': '0', 'PI_CODING_AGENT_DIR': str(stage/'pi-config')}, check=True)
     print('DNR_DNC_PI_SMOKE_OK', flush=True)
@@ -153,8 +232,11 @@ def main():
         changed_file = ROOT/'.cache/changed.json'
         changed = set(json.loads(changed_file.read_text())) if args.changed_only else configured
         binaries = selected_bins & changed
+    if PI_BINARY in binaries:
+        validate_pi_smoke_dependencies(projects, ROOT)
+        binaries |= PI_SMOKE_DEPS
     packages = {}
-    for name in sorted(selected):
+    for name in sorted(selected | binaries):
         path = ROOT/'packages'/name
         validate_recipe(path)
         if name in binaries:

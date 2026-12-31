@@ -10,7 +10,7 @@ import tempfile
 
 from sync import ROOT, sha256_file, synchronize_projects
 from toolchain import DIGEST, ROLLING_IMAGE, fingerprint, resolve_image, rolling_databases
-from validate import inventory
+from validate import PI_BINARY, PI_SMOKE_DEPS, inventory, pi_smoke_controls
 
 RECEIPT = 'aur/verification.json'
 POLICY_FILES = ('.github/workflows/sync-aur.yml', 'scripts/sync.sh', 'scripts/commit-generated.sh')
@@ -48,11 +48,17 @@ def candidate_receipt(root, manifest, validator):
         for retired in project.get('retires', []):
             state_ids.append(retired['id'])
             names.extend(retired['packages'])
-        identities[project_id] = fingerprint({
+        inputs = {
             'source': project,
             'recipes': {name: recipes.get(name) for name in names},
             'state': {name: states.get(f'{name}.json') for name in state_ids},
-        })
+        }
+        if PI_BINARY in project['packages']:
+            inputs['smoke_dependencies'] = {
+                'controls': pi_smoke_controls(manifest['projects'], root),
+                'recipes': {name: recipes.get(name) for name in PI_SMOKE_DEPS},
+            }
+        identities[project_id] = fingerprint(inputs)
     return {
         'schema': 1,
         'validator': validator,
