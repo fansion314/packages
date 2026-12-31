@@ -5,7 +5,8 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
+from urllib.error import HTTPError
 
 import mirror
 import preflight
@@ -41,6 +42,15 @@ class PreflightTests(unittest.TestCase):
                     'tag': tag, 'filename': name, 'sha256': record['sha256'], 'size': 100,
                     'verified': True, 'asset_id': len(objects) + 1,
                 }
+        self.assets = {}
+        for item in objects.values():
+            self.assets.setdefault(item['tag'], []).append({
+                'id': str(item['asset_id']), 'name': item['filename'], 'size': item['size'],
+                'hash_algo': 'sha256', 'hash_value': item['sha256'],
+            })
+        metadata = patch.object(mirror, 'public_release_assets', side_effect=self.assets.__getitem__)
+        self.metadata = metadata.start()
+        self.addCleanup(metadata.stop)
         self.provenance = {
             'schema': 1, 'owner': mirror.OWNER, 'repository': mirror.REPOSITORY, 'source_sha': 'a'*40,
             'identity': self.identity, 'objects': objects,
@@ -77,6 +87,7 @@ class PreflightTests(unittest.TestCase):
             self.assertTrue(preflight.current_distribution(self.primary))
         latest.assert_called_once_with('mihomomo', self.records['mihomomo'], require_asset_digest=True)
         self.assertEqual(len(calls), 1)
+        self.assertEqual(self.metadata.call_count, 4)
         self.assertEqual(self.public.call_count, 8)
 
     def test_full_uses_macos_without_reading_either_origin(self):
@@ -116,6 +127,15 @@ class PreflightTests(unittest.TestCase):
     def test_missing_public_attachment_defers_to_macos(self):
         self.public.side_effect = OSError('CNB attachment unavailable')
         self.assertFalse(preflight.mirror_current(self.cnb, self.records))
+
+    def test_same_size_replacement_or_missing_identity_defers_to_macos(self):
+        tag = mirror.sync.cnb_tag('mihomomo', self.records['mihomomo'])
+        original = self.assets[tag][0]
+        for changed in ({'id': '9999'}, {'hash_value': 'f'*64}, {'hash_value': None}, {'name': 'other.tar.gz'}):
+            with self.subTest(changed=changed):
+                self.assets[tag][0] = {**original, **changed}
+                self.assertFalse(preflight.mirror_current(self.cnb, self.records))
+        self.public.assert_not_called()
 
     def test_complete_snapshot_requires_every_file_receipt_and_current_policy(self):
         self.assertTrue(preflight.mirror_current(self.cnb, self.records))
@@ -163,3 +183,44 @@ class PreflightTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'Missing GitHub asset digest'):
                 mirror.sync.release_record('mihomomo', record, require_asset_digest=True)
         digest.assert_not_called()
+
+
+class AnonymousMetadataTests(unittest.TestCase):
+    def setUp(self):
+        self.tag = 'homebrew-mihomomo-v1.2.3-1'
+        self.asset = {'id': '2137093886527283200', 'name': 'archive.tgz', 'size': 300,
+                      'hash_algo': 'sha256', 'hash_value': 'a'*64}
+
+    def test_anonymous_api_metadata_uses_no_token_and_no_redirect(self):
+        response = MagicMock()
+        response.__enter__.return_value.read.return_value = json.dumps({
+            'tag_name': self.tag, 'body': mirror.OWNER, 'draft': False, 'prerelease': False,
+            'assets': [self.asset],
+        }).encode()
+        with patch.dict(os.environ, {'CNB_MIRROR_TOKEN': 'never'}), \
+                patch.object(mirror.urllib.request, 'build_opener') as opener:
+            opener.return_value.open.return_value = response
+            self.assertEqual(mirror.public_release_assets(self.tag), [self.asset])
+        self.assertIsInstance(opener.call_args.args[0], mirror.NoRedirect)
+        request = opener.return_value.open.call_args.args[0]
+        self.assertEqual(request.get_method(), 'GET')
+        self.assertEqual(request.full_url, f'{mirror.API}/{mirror.REPOSITORY}/-/releases/tags/{self.tag}')
+        self.assertIsNone(request.get_header('Authorization'))
+
+    def test_api_401_falls_back_to_exact_public_release_detail(self):
+        detail = {'tagRef': 'refs/tags/' + self.tag, 'body': mirror.OWNER, 'isDraft': False,
+                  'isPrerelease': False, 'assets': [
+                      {'id': self.asset['id'], 'name': self.asset['name'], 'sizeInByte': self.asset['size'],
+                       'hashAlgo': self.asset['hash_algo'], 'hashValue': self.asset['hash_value']},
+                  ]}
+        data = {'props': {'pageProps': {'releasesDetailData': {'release': detail}}}}
+        page = '<script id="__NEXT_DATA__" type="application/json">' + json.dumps(data) + '</script>'
+        anonymous_denied = HTTPError(mirror.API, 401, 'Unauthorized', None, None)
+        with patch.object(mirror, 'anonymous_metadata', side_effect=[anonymous_denied, page.encode()]) as get:
+            self.assertEqual(mirror.public_release_assets(self.tag), [self.asset])
+        self.assertEqual(get.call_args.args,
+                         (f'https://cnb.cool/{mirror.REPOSITORY}/-/releases/tag/{self.tag}', 'text/html'))
+
+        with patch.object(mirror, 'anonymous_metadata', side_effect=[anonymous_denied, b'<html>no metadata</html>']):
+            with self.assertRaisesRegex(ValueError, 'Missing CNB public Release metadata'):
+                mirror.public_release_assets(self.tag)

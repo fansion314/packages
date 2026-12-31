@@ -12,11 +12,12 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.error
 import urllib.request
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT/'scripts'))
-from cnb_release import Client, location
+from cnb_release import API, Client, NoRedirect, location, quote
 
 spec = importlib.util.spec_from_file_location('homebrew_sync', Path(__file__).with_name('sync.py'))
 sync = importlib.util.module_from_spec(spec)
@@ -257,22 +258,92 @@ def object_receipt(objects, project, info, name):
     return item
 
 
+def anonymous_metadata(url, accept):
+    request = urllib.request.Request(url, headers={
+        'Accept': accept, 'User-Agent': 'fansionia-homebrew-mirror', 'Cache-Control': 'no-cache',
+    })
+    # The server-rendered page and API contain metadata only. Never follow
+    # redirects or include response bodies or URLs in diagnostics.
+    limit = 2 * 1024 * 1024
+    with urllib.request.build_opener(NoRedirect()).open(request, timeout=15) as response:
+        data = response.read(limit + 1)
+    if len(data) > limit:
+        raise ValueError('CNB Release metadata exceeds the size limit')
+    return data
+
+
+def public_release_assets(tag):
+    try:
+        data = anonymous_metadata(f'{API}/{REPOSITORY}/-/releases/tags/{quote(tag)}',
+                                  'application/vnd.cnb.api+json')
+    except urllib.error.HTTPError as error:
+        if error.code not in (401, 403):
+            raise
+    else:
+        release = json.loads(data)
+        if (release['tag_name'] != tag or release['body'] != OWNER
+                or release['draft'] is not False or release['prerelease'] is not False):
+            raise ValueError('Unexpected CNB Release identity')
+        return release['assets']
+
+    # OpenAPI currently requires a token even for this public repository.
+    # The public release detail page exposes the same attachment identifiers
+    # and digests in its server-rendered data.
+    page = anonymous_metadata(f'https://cnb.cool/{REPOSITORY}/-/releases/tag/{quote(tag)}', 'text/html')
+    matches = re.findall(rb'<script\b[^>]*\sid=["\']__NEXT_DATA__["\'][^>]*>(.*?)</script>',
+                         page, re.DOTALL)
+    if len(matches) != 1:
+        raise ValueError('Missing CNB public Release metadata')
+    release = json.loads(matches[0])['props']['pageProps']['releasesDetailData']['release']
+    if (release['tagRef'] != 'refs/tags/' + tag or release['body'] != OWNER
+            or release['isDraft'] is not False or release['isPrerelease'] is not False):
+        raise ValueError('Unexpected CNB public Release identity')
+    return [{'id': asset['id'], 'name': asset['name'], 'size': asset['sizeInByte'],
+             'hash_algo': asset.get('hashAlgo'), 'hash_value': asset.get('hashValue')}
+            for asset in release['assets']]
+
+
+def attachment_matches(item, asset):
+    if not isinstance(asset, dict):
+        return False
+    identifier, algorithm, checksum = asset.get('id'), asset.get('hash_algo'), asset.get('hash_value')
+    return (re.fullmatch('[1-9][0-9]*', str(identifier)) is not None
+            and str(identifier) == str(item['asset_id'])
+            and asset.get('name') == item['filename']
+            and type(asset.get('size')) is int and asset['size'] == item['size']
+            and isinstance(algorithm, str) and algorithm.lower().replace('-', '') == 'sha256'
+            and isinstance(checksum, str) and checksum.lower() == item['sha256'])
+
+
+def public_release_matches(tag, receipts):
+    assets = public_release_assets(tag)
+    if not isinstance(assets, list) or any(not isinstance(asset, dict) for asset in assets):
+        return False
+    for item in receipts:
+        matches = [asset for asset in assets if asset.get('name') == item['filename']]
+        if len(matches) != 1 or not attachment_matches(item, matches[0]):
+            return False
+    return True
+
+
 def current_objects(objects, records):
     if not isinstance(objects, dict):
         return False
+    receipts = {}
     public = {}
     for project, info in records.items():
         for name in (info['asset'], info['asset']+'.sha256'):
             item = object_receipt(objects, project, info, name)
             if item is None:
                 return False
+            receipts.setdefault(item['tag'], []).append(item)
             public[location(REPOSITORY, item['tag'], name)] = item['size']
-    # The publication receipts attest to the digest. Check that all of the
-    # same attachments are still available anonymously without fetching bodies.
     try:
         with ThreadPoolExecutor(max_workers=8) as executor:
+            if not all(executor.map(public_release_matches, receipts, receipts.values())):
+                return False
             list(executor.map(public_object, public, public.values()))
-    except (OSError, ValueError):
+    except (OSError, ValueError, TypeError, KeyError):
         return False
     return True
 
@@ -357,7 +428,7 @@ def prepare(output, source=ROOT, remote=REMOTE, client=None, full=False):
             valid = receipt is not None
             if valid and not full:
                 asset = client.asset(receipt)
-                valid = bool(asset and str(asset['id']) == str(receipt['asset_id']))
+                valid = attachment_matches(receipt, asset)
                 if valid:
                     public_object(url, receipt['size'])
             reusable.append(valid and not full)

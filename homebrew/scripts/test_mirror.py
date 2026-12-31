@@ -21,11 +21,17 @@ class FakeClient:
 
     def upload(self, item, source):
         self.uploads.append((item.copy(), Path(source).read_bytes()))
-        self.assets[(item['tag'], item['filename'])] = {'id': len(self.uploads), **item}
+        self.assets[(item['tag'], item['filename'])] = {
+            'id': len(self.uploads), 'name': item['filename'], 'size': item['size'],
+            'hash_algo': 'sha256', 'hash_value': item['sha256'],
+        }
         return True
 
     def asset(self, item, refresh=False):
         return self.assets.get((item['tag'], item['filename']))
+
+    def public_assets(self, tag):
+        return [asset for (asset_tag, _), asset in self.assets.items() if asset_tag == tag]
 
 
 class HomebrewMirrorTests(unittest.TestCase):
@@ -58,6 +64,9 @@ class HomebrewMirrorTests(unittest.TestCase):
         self.run_git(initial, 'push', 'origin', 'main')
         self.base = self.run_git(initial, 'rev-parse', 'HEAD')
         self.client = FakeClient()
+        public = patch.object(mirror, 'public_release_assets', side_effect=self.client.public_assets)
+        self.public_assets = public.start()
+        self.addCleanup(public.stop)
 
     def run_git(self, path, *args):
         return subprocess.check_output(['git', '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid',
@@ -245,12 +254,29 @@ class HomebrewMirrorTests(unittest.TestCase):
     def test_replaced_attachment_is_fully_verified_before_receipt_changes(self):
         self.prepare()
         self.publish()
+        identity = json.loads((self.candidate/mirror.PROVENANCE).read_text())['identity']
+        with patch.object(mirror, 'REMOTE', str(self.remote)), patch.dict(os.environ, CNB_MIRROR_TOKEN='test-only'):
+            mirror.accept(self.candidate, identity)
         item = self.client.assets[next(iter(self.client.assets))]
         item['id'] = 999
         with patch.object(mirror, 'source_files', side_effect=self.files), patch.object(mirror, 'public_object'), \
                 patch.object(mirror, 'verify_remote') as verify:
-            mirror.prepare(self.root/'retry', self.source, str(self.remote), self.client)
+            result = mirror.prepare(self.root/'retry', self.source, str(self.remote), self.client)
+        self.assertTrue(result['needed'])
         self.assertEqual(verify.call_count, 1)
+
+    def test_accepted_attachment_with_same_id_and_size_but_new_digest_is_not_reused(self):
+        self.prepare()
+        self.publish()
+        identity = json.loads((self.candidate/mirror.PROVENANCE).read_text())['identity']
+        with patch.object(mirror, 'REMOTE', str(self.remote)), patch.dict(os.environ, CNB_MIRROR_TOKEN='test-only'):
+            mirror.accept(self.candidate, identity)
+        self.client.public_assets(mirror.sync.cnb_tag('mihomomo', self.records['mihomomo']))[0]['hash_value'] = 'f'*64
+        with patch.object(mirror, 'source_files', side_effect=self.files), patch.object(mirror, 'public_object'), \
+                patch.object(mirror, 'verify_remote', side_effect=ValueError('CNB anonymous download SHA-256 mismatch')):
+            with self.assertRaisesRegex(ValueError, 'SHA-256 mismatch'):
+                mirror.prepare(self.root/'retry', self.source, str(self.remote), self.client)
+        self.assertFalse((self.root/'retry'/'.git'/mirror.RECEIPT).exists())
 
     def test_full_verification_rechecks_accepted_archives(self):
         self.prepare()
