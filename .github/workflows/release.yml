@@ -135,4 +135,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PROJECT: ${{ needs.resolve.outputs.package }}
+          BATCH_COMMIT: ${{ needs.resolve.outputs.commit }}
         run: python3 arch/dispatch.py "$PROJECT" arch

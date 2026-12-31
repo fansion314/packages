@@ -33,9 +33,10 @@ jobs:
     # Ubuntu's default Python 3.12 tarfile cannot read.
     container: archlinux:base
     outputs:
-      changed: ${{ steps.probe.outputs.changed }}
+      changed: ${{ steps.install-policy.outputs.changed || steps.probe.outputs.changed }}
       commit: ${{ steps.code.outputs.commit }}
-      resume: ${{ steps.probe.outputs.resume }}
+      discovery: ${{ steps.probe.outputs.discovery }}
+      resume: ${{ steps.probe.outputs.resume || (steps.install-policy.outputs.changed == 'true' && steps.probe.outputs.active) || '' }}
       active: ${{ steps.probe.outputs.active }}
     steps:
       - run: pacman -Syu --noconfirm --needed git python gnupg github-cli
@@ -44,12 +45,21 @@ jobs:
           ref: main
           persist-credentials: false
       - id: code
-        run: echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+        run: |
+          commit=$(git -c safe.directory="$GITHUB_WORKSPACE" rev-parse HEAD)
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
       - id: probe
         env:
           GH_TOKEN: ${{ github.token }}
+          MAINTENANCE_COMMIT: ${{ steps.code.outputs.commit }}
           REPAIR_PUBLISH: ${{ inputs.repair == true }}
         run: python3 arch/repository.py probe
+      - id: install-policy
+        name: Check for install acceptance changes on the active snapshot
+        if: steps.probe.outputs.changed == 'false'
+        env:
+          ACTIVE: ${{ steps.probe.outputs.active }}
+        run: python3 arch/verify-install.py check-policy --snapshot "$ACTIVE"
   snapshot:
     needs: probe
     if: needs.probe.outputs.changed == 'true'
@@ -77,7 +87,10 @@ jobs:
           ARCH_SIGNING_KEY_ID: ${{ secrets.ARCH_SIGNING_KEY_ID }}
           ACTIVE: ${{ steps.state.outputs.active }}
           RESUME: ${{ needs.probe.outputs.resume }}
+          MAINTENANCE_COMMIT: ${{ needs.probe.outputs.commit }}
+          SIGNED_DISCOVERY: ${{ needs.probe.outputs.discovery }}
         run: |
+          test "$(git -c safe.directory="$GITHUB_WORKSPACE" rev-parse HEAD)" = "$MAINTENANCE_COMMIT"
           python arch/repository.py build --active "$ACTIVE" --candidate "$RESUME"
       - name: Journal the protected mirror snapshots before external writes
         env:
@@ -95,7 +108,7 @@ jobs:
         run: |
           args=()
           if [[ $FULL_VERIFY == true ]]; then args+=(--full); fi
-          python arch/mirror.py sync "${args[@]}"
+          python -u arch/mirror.py sync "${args[@]}"
       - name: Persist mirror receipts even after an interrupted upload
         if: always() && steps.snapshot.outcome == 'success'
         env:
@@ -156,13 +169,17 @@ jobs:
         with:
           name: pacman-state
           path: .work/pacman-site
-      - name: Verify Pages bytes and the candidate Worker with real pacman
+      - name: Verify the exact Pages database bytes and signatures
+        if: matrix.origin == 'primary'
+        env:
+          CANDIDATE: ${{ needs.snapshot.outputs.candidate }}
+        run: python arch/repository.py verify-pages --candidate "$CANDIDATE"
+      - name: Verify candidate routes and install with real pacman
         env:
           CANDIDATE: ${{ needs.snapshot.outputs.candidate }}
           ORIGIN: ${{ matrix.origin }}
           CI: 'true'
         run: |
-          python arch/repository.py verify-pages --candidate "$CANDIDATE"
           install -D .work/pacman-site/verification/worker.mjs arch/generated/index.mjs
           node arch/serve.mjs > /tmp/candidate-worker.log 2>&1 &
           server_pid=$!

@@ -98,3 +98,23 @@ class DispatchTests(unittest.TestCase):
                 with self.assertRaises(SystemExit):
                     dispatch.main([project, platform])
                 notify.assert_not_called()
+
+    def test_only_overlapping_uploads_wait_and_never_block_each_other(self):
+        commit = 'a'*40
+        runs = {'workflow_runs': [dict(id=i, head_sha=commit, event='push') for i in [1, 2, 3]]}
+        upload = {'jobs': [dict(name='publish', status='in_progress')]}
+        notifying = {'jobs': [dict(name='sync', status='in_progress')]}
+        responses = [json.dumps(item) for item in [runs, upload, notifying, notifying]]
+        with patch.object(dispatch.subprocess, 'check_output', side_effect=responses) as query, \
+             patch.object(dispatch.time, 'sleep') as sleep:
+            dispatch.group_uploads(commit, '1')
+        sleep.assert_called_once()
+        self.assertEqual(query.call_count, 4)
+        self.assertNotIn('runs/1/jobs', str(query.call_args_list))
+
+    def test_batch_discovery_timeout_does_not_suppress_dispatch(self):
+        with patch.dict(os.environ, BATCH_COMMIT='a'*40, GITHUB_RUN_ID='1'), \
+             patch.object(dispatch.subprocess, 'check_output', side_effect=subprocess.TimeoutExpired('gh', 6)), \
+             patch.object(dispatch, 'dispatch') as notify:
+            dispatch.main(['pura', 'arch'])
+        notify.assert_called_once_with('pura', 'arch')
