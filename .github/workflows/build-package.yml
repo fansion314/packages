@@ -70,13 +70,13 @@ jobs:
         name: Give the builder access to its working files
         run: |
           chown -R builder:builder "$GITHUB_WORKSPACE" /home/builder
-          chown builder:builder "$GITHUB_STEP_SUMMARY"
       - name: Build and verify as an unprivileged user
         env:
           RELEASE_TAG: ${{ inputs.release_tag }}
           DSH_SEPARATE_QUALITY: ${{ inputs.package == 'deepseek-harness' && '1' || '0' }}
           DSH_ARCH_SCREENSHOTS: ${{ github.workspace }}/.work/evidence/${{ inputs.package }}
         run: |
+          chown builder:builder "$GITHUB_STEP_SUMMARY"
           runuser -u builder -- bash scripts/build.sh "$PACKAGE"
       - name: Report cache effectiveness
         if: always() && steps.inputs.outputs.key != ''
@@ -132,6 +132,7 @@ jobs:
           DSH_OXLINT_THREADS: '2'
           GOMEMLIMIT: 8GiB
         run: |
+          chown builder:builder "$GITHUB_STEP_SUMMARY"
           # Older tags include these checks in the serial builder.
           if test -f scripts/dsh-quality.sh; then
             runuser -u builder -- bash scripts/dsh-quality.sh

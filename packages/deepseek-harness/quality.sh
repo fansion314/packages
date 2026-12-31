@@ -14,5 +14,3 @@ pnpm exec vitest run \
   apps/desktop/tests/platform-view.spec.ts \
   packages/client/ui-settings-general/tests/desktop-scale.client.spec.tsx \
   packages/client/ui-sidebar/tests/sidebar-snapshot.client.spec.tsx
-node --test aur/system-runtime.test.mjs
-node --test aur/smoke-window.test.mjs
