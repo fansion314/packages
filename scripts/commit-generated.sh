@@ -4,7 +4,7 @@ set -euo pipefail
 kind=${1:?homebrew or aur}
 case "$kind" in
   homebrew) paths=(Formula Casks homebrew/releases homebrew/verification.json); inputs=(homebrew/scripts homebrew/templates scripts) ;;
-  aur) paths=(aur/packages aur/state); inputs=(aur/sources.json aur/scripts scripts) ;;
+  aur) paths=(aur/packages aur/state aur/verification.json); inputs=(aur/sources.json aur/scripts scripts .github/workflows/sync-aur.yml) ;;
   *) exit 2 ;;
 esac
 if [[ -z $(git status --porcelain -- "${paths[@]}") ]]; then exit 0; fi

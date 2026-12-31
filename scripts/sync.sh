@@ -16,10 +16,8 @@ for attempt in 1 2 3 4 5; do
     python3 homebrew/scripts/sync.py --validate
   else
     aur_args=()
-    if [[ ${FULL_VERIFY:-false} == true || ${GITHUB_EVENT_NAME:-} == push ]]; then aur_args+=(--full); fi
-    python3 -u aur/scripts/sync.py "${aur_args[@]}" ${project:+"$project"}
-    docker run --rm --volume "$PWD:/repo" --workdir /repo/aur --env "BUILD_UID=$(id -u)" --env "VALIDATE_PROJECT=${project:-all}" \
-      ghcr.io/archlinux/archlinux:base-devel bash scripts/ci-validate.sh
+    if [[ ${FULL_VERIFY:-false} == true ]]; then aur_args+=(--full); fi
+    python3 -u aur/scripts/verify.py "${aur_args[@]}" ${project:+"$project"}
   fi
   result=0
   bash scripts/commit-generated.sh "$kind" || result=$?

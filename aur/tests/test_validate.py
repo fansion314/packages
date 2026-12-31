@@ -1,4 +1,5 @@
 import importlib.util
+import hashlib
 import json
 from pathlib import Path
 import sys
@@ -58,6 +59,12 @@ class ValidationScopeTests(unittest.TestCase):
         self.assertEqual(self.run_validation('--project', 'dnr', '--build-bins', '--changed-only'),
                          (['dnc-bin', 'dnr', 'dnr-bin'], ['dnr-bin'], {'dnr-bin'}))
 
+    def test_native_plan_uses_explicit_binaries(self):
+        self.assertEqual(self.run_validation('--project', 'dnr', '--build-bin', 'dnc-bin'),
+                         (['dnc-bin', 'dnr', 'dnr-bin'], ['dnc-bin'], {'dnc-bin'}))
+        with self.assertRaisesRegex(ValueError, 'Binary validation plan'):
+            self.run_validation('--project', 'dnr', '--build-bin', 'other-bin')
+
     def test_default_keeps_all_metadata_and_binaries(self):
         metadata, binaries, smoke = self.run_validation('--build-bins')
         self.assertEqual(metadata, ['dnc-bin', 'dnr', 'dnr-bin', 'other-bin', 'pura', 'pura-bin',
@@ -99,6 +106,26 @@ class ValidationScopeTests(unittest.TestCase):
         with self.assertRaises(SystemExit) as error:
             self.run_validation('--project', 'unknown')
         self.assertEqual(error.exception.code, 2)
+
+
+class NativeDownloadTests(unittest.TestCase):
+    def test_alias_uses_same_download_in_sync_native_build_and_retry(self):
+        payload = b'release bytes'
+        digest = hashlib.sha256(payload).hexdigest()
+        meta = validate.metadata(f'source_x86_64 = local-name::https://example.com/remote-name\n'
+                                 f'sha256sums_x86_64 = {digest}\n')
+        with tempfile.TemporaryDirectory() as temporary, patch.object(validate, 'ROOT', Path(temporary)):
+            work = Path(temporary)/'build'
+            work.mkdir()
+            cached = validate.download_path(Path(temporary), digest)
+            cached.parent.mkdir(parents=True)
+            cached.write_bytes(payload)
+            validate.stage_downloads(meta, work)
+            self.assertEqual((work/'local-name').read_bytes(), payload)
+            cached.unlink()
+            validate.retain_downloads(meta, work)
+            self.assertEqual(cached.read_bytes(), payload)
+            self.assertFalse((work/'local-name').exists())
 
 
 if __name__ == '__main__':
