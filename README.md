@@ -306,7 +306,25 @@ CI 烟雾测试不代表手动 GUI 或物理 USB 设备已经验收。
   `<id>-v<version>-<pkgrel>` 标签在本仓库发布。完整历史导入点见 `imports.json`。
 - 旧 `homebrew-dnr`、`aur` 及内部项目的用户 fork 退为历史归档；新版维护统一在本仓库，旧 Release 仍用于历史下载。
 
-本地允许的逻辑检查：
+### 构建与验证范围
+
+普通提交按 `packages/<id>/` 和项目声明的额外输入选择应用。`build.sh` 负责应用专属构建与烟雾检查，`dependencies.sh` 声明 Arch 依赖和提供者，可选的 `package.py` 提供版本、运行时和工具链检查。共用构建器修改仍回归全部应用。DSH 的 lint 与单测使用独立 runner，打包、CLI 和窗口测试同时执行，合并结果仍须全部通过。
+
+原生构建按项目、架构和工具链版本恢复依赖。Rust 使用 sccache 与 Cargo 下载缓存，Go 使用模块和编译缓存，pnpm 使用工作区内的 store。主分支推送成功的构建才能保存缓存。锁文件和源校验始终生效。Orca ADE 预取清单固定的上游提交，继续由 makepkg 应用补丁和核对官方模板。
+
+发布标签指向的完整提交、同包主分支 CI、成功作业和产物身份必须相符。签名前再次核对构建输入、SHA-256、归档内的包信息和源码及 bin 配方。没有匹配包或产物过期，发布流程回到原生构建。来源、摘要或标签冲突会阻止发布。连续发布同提交的多个标签时，通知前短暂等待同时进行的上传，每个项目仍单独通知下游。
+
+定时 AUR 同步先检查上游身份。`aur/verification.json` 记录已验收的真实配方树、清单、验证程序和滚动 Arch 工具链。输入全部一致才跳过容器，缺少证据时进入原生验证。大包只在本轮按摘要复用。Homebrew 先在 Ubuntu 核对两个来源和公开验收记录，需要安装、恢复或全量检查时仍由 macOS runner 处理。
+
+以下命令只触发验证。第一条可按逗号列出多个项目。第二条在临时检出上检查下游和 AUR 的连续两次验证，不推送生成结果。第三条需要已有成功 main 推送构建的完整提交和应用 ID，验证跨运行产物下载，不签名、不发布。
+
+```sh
+gh workflow run ci.yml -R fansion314/packages --ref main -f projects=motrix,pura
+gh workflow run ci.yml -R fansion314/packages --ref main -f distribution_only=true
+gh workflow run verify-ci-reuse.yml -R fansion314/packages --ref main -f commit="$SHA" -f project="$PROJECT"
+```
+
+可在本机执行以下逻辑检查。
 
 ```sh
 python3 -m unittest discover -s tests -v
@@ -317,7 +335,7 @@ node --test arch/tests/*.test.mjs
 git diff --check
 ```
 
-应用编译、makepkg 和安装验证只在 CI。发布后主动触发并跟进同步，不能仅等待定时任务：
+应用编译、makepkg 和安装验证只在 CI。应用发布会自动通知下游，应跟进已触发的同步和安装结果。需要补发通知时可手动执行以下命令。
 
 ```sh
 gh workflow run downstream.yml -R fansion314/packages --ref main

@@ -223,6 +223,13 @@ attachments are never overwritten: retries require identical size and SHA-256.
 New attachments and legacy objects without an attachment verification record are
 downloaded anonymously and hashed in full. A prior record can be reused after
 checking current attachment identity, metadata and anonymous reachability.
+The read-only probe transfers the discovered package metadata for up to 15
+minutes within the same workflow. The snapshot job compares the maintenance
+commit, active manifest, mirror ledger and candidate identity before reuse.
+It repeats discovery on stale or missing input. A mismatch in the candidate
+digest stops publication. Verified attachments use up to four concurrent HEAD
+requests. Uploads, full anonymous reads and ledger updates stay ordered.
+
 The snapshot builder validates package metadata and signatures before adding
 entries to the signed database. Unchanged entries can be reused from the prior
 signed database when the trust configuration matches.
@@ -240,7 +247,12 @@ before discovering later releases, including when activation already happened
 but public acceptance or cleanup was interrupted. Candidate and public checks
 verify current redirects and install changed packages with strict pacman signature
 checking on both origins. They run full installs when there is no accepted
-baseline or the trust policy changes.
+baseline or the trust policy changes. Keep per-package checks in
+`arch/install-checks/<pacman-name>.sh`. Their fingerprints only invalidate
+the affected package and its required group. Common verifier or keyring changes
+still select the entire inventory. Changing a check without changing package
+bytes also triggers acceptance of the active snapshot. The primary candidate
+verifies the shared Pages database and signatures before activation can proceed.
 
 Only after both public installation checks succeed does retention keep the
 latest two successful mirror snapshots. CI first deploys routing without the

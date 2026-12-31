@@ -54,9 +54,9 @@
 ## 目录与生成边界
 
 - `packages/<id>/manifest.json`：应用版本、pkgrel、固定源与迁移来源；`recipes/`：配方模板；`patches/`、`overlay/`：最小兼容修改。
-- `scripts/package.py`：固定源准备、补丁与配方生成、发布输入整理；`scripts/build.sh`：CI 普通用户构建与应用质量/烟雾检查；`scripts/publish.py`：不可变资产发布。
+- `scripts/package.py` 发现项目清单并准备固定源、补丁与配方。应用特有的 `build.sh`、`dependencies.sh` 和可选 `package.py` 放在 `packages/<id>/`。额外构建脚本列入该项目的 `BUILD_INPUTS`，影响所有应用的入口列入 `SHARED_BUILD_INPUTS`。`scripts/release_input.py` 在签名前验证同提交同包的产物，`scripts/publish.py` 执行不可变资产发布。
 - `homebrew/`：Homebrew 生成器、模板、测试与 release 记录；`aur/`：paru 同步/验证逻辑、来源清单和生成结果；`arch/`：签名、二进制仓库、Worker、支持包。
-- **生成结果**：`Formula/`、`Casks/`、`homebrew/releases/`、`aur/packages/`、`aur/state/`。优先修源配方、模板或生成器，由验证通过的 CI 自动提交；不能在生成结果中制造独立分叉。
+- **生成结果**：`Formula/`、`Casks/`、`homebrew/releases/`、`homebrew/verification.json`、`aur/packages/`、`aur/state/`、`aur/verification.json`。优先修源配方、模板或生成器，由验证通过的 CI 自动提交；不能在生成结果中制造独立分叉。
 - `.cache/`、`.work/`、`dist/`、`arch/generated/` 和 `node_modules/` 是可重建产物；不提交它们、私钥、token、密码或临时日志。`pacman-pages` 分支是已发布数据库状态，不是可随意删除的缓存。
 
 ## 更新与发布顺序
@@ -66,8 +66,8 @@
 3. 源码/生成文件从真实源更新。依赖安装先禁生命周期，避免本地编译。Pi 可用 `PI_SKIP_BUILD_CHECKS=1 npm run check`，远端发布仍须完整检查。检查钩子，不静默禁钩子或伪造通过。
 4. 完成本地适用检查，提交推送 main，等待对应 SHA 的 `ci.yml` 门禁。CI 失败读具体 job 日志；产品相关失败须修复，不能忽略或弱化测试。无关平台失败也须说明影响。
 5. CI 通过后创建并推送准确发布标签。内部项目亦可 `gh workflow run release.yml -R fansion314/packages --ref main -f release_tag=<tag>`；支持包用 `release-support.yml`。一次 push 超过 3 个标签可能不触发 GitHub 工作流，需逐个推送或用准确既有标签 dispatch，不能重新打标签。
-6. 等待构建、烟雾测试、签名、公开 publish 全部完成；核对 tag SHA、实际资产 SHA-256、`.sha256` 和存在的 GitHub asset digest。公开同版本资产不得覆盖；重试已完成的资产必须复用准确原字节。
-7. 触发并跟进下游：`gh workflow run downstream.yml -R fansion314/packages --ref main`；可用 `-f project=<id> -f platform=arch`（或 macos）缩小同步。主动发布不以“等定时任务”为收尾。
+6. 同包可信 CI 产物可在通过发布输入验证后直接签名。无匹配包或产物过期时重新构建。可用 `verify-ci-reuse.yml` 只读演练。等待构建、烟雾测试、签名、公开 publish 全部完成后，核对 tag SHA、实际资产 SHA-256、`.sha256` 和存在的 GitHub asset digest。公开同版本资产不得覆盖；重试已完成的资产必须复用准确原字节。
+7. 跟进 release 通知产生的下游运行。缺少通知时手动触发并跟进 `downstream.yml`，执行 `gh workflow run downstream.yml -R fansion314/packages --ref main`；可用 `-f project=<id> -f platform=arch`（或 macos）缩小同步。主动发布不以“等定时任务”为收尾。
 8. 检查公开 Release、远端配方版本、pacman `/status.json` 和正式域名安装 CI。工作区干净时再快进同步 CI 自动提交，避免与生成器抢提交。只报告完成证据，触发/运行中不是发布成功；GUI/物理设备未验收须明确。
 
 ## Homebrew 与 paru
