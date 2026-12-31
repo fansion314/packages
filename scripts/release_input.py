@@ -90,7 +90,7 @@ def select(project, commit):
     return run['id'], artifact['id']
 
 
-def published(project, commit):
+def published(project, commit, keys):
     """A retry of a completed public release must never generate new bytes."""
     info = package.manifest(project)
     tag = package.tag(info)
@@ -123,9 +123,9 @@ def published(project, commit):
         for name, digest in assets.items():
             if digest != 'sha256:'+package.digest(directory/name):
                 raise ValueError('Public release digest mismatch')
-        signers = json.loads(Path('arch/keys/signers.json').read_text())
+        signers = json.loads((keys/'signers.json').read_text())
         status = subprocess.check_output(['gpgv', '--status-fd', '1', '--keyring',
-                                          str(Path('arch/keys/fansionia.gpg').resolve()),
+                                          str((keys/'fansionia.gpg').resolve()),
                                           directory/signature, directory/archive], text=True)
         if not any(line.startswith('[GNUPG:] VALIDSIG '+signers[REPO]+' ') for line in status.splitlines()):
             raise ValueError('Unexpected public release signing subkey')
@@ -224,19 +224,39 @@ def verify(project, commit, directory):
     print(f"Verified {archive} sha256={sums[archive]} from {commit}")
 
 
+def resume_artifact(artifact_id, tag):
+    """A failed-job rerun can inherit an artifact ID that expired meanwhile."""
+    if not re.fullmatch('[1-9][0-9]*', artifact_id):
+        raise ValueError('Missing release artifact ID')
+    try:
+        current = api('actions/artifacts/'+artifact_id)
+    except subprocess.CalledProcessError:
+        current = None
+    if not current or current['expired']:
+        raise ValueError(f'Cannot reuse the previous input. Re-dispatch release.yml from main '
+                         f'with release_tag={tag} to resolve a fresh build. Do not move the tag.')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['select', 'check', 'check-ci', 'rehearse'])
+    parser.add_argument('action', choices=['select', 'resume', 'check', 'check-ci', 'rehearse'])
     parser.add_argument('project', choices=package.IDS)
     args = parser.parse_args()
     commit = package.run('git', 'rev-parse', 'HEAD')
     if os.environ['GITHUB_REPOSITORY'] != REPO or commit != os.environ['SOURCE_COMMIT']:
         raise ValueError('Unexpected repository or checkout')
-    if args.action in ('select', 'rehearse'):
-        if args.action == 'select' and published(args.project, commit):
+    if args.action in ('select', 'resume'):
+        tag = package.tag(package.manifest(args.project))
+        if tag != os.environ['RELEASE_TAG'] or package.run('git', 'rev-parse', 'refs/tags/'+tag+'^{commit}') != commit:
+            raise ValueError('Unexpected local release tag')
+        if published(args.project, commit, Path(os.environ['RUNNER_TEMP'])/'release-trust'):
             with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
                 output.write('published=true\n')
             return
+        if args.action == 'resume':
+            resume_artifact(os.environ['ARTIFACT_ID'], tag)
+            return
+    if args.action in ('select', 'rehearse'):
         # Historical tags predate the verified build contract. Never reuse
         # legacy CI artifacts from a different packaging reference.
         match = select(args.project, commit) if hasattr(package, 'build_inputs') else None

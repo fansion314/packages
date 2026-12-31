@@ -182,19 +182,38 @@ class UnsignedInputs(unittest.TestCase):
                     patch.object(gate, 'api', return_value={'sha': SHA}), \
                     patch.object(gate, 'verify') as verify, \
                     patch.object(gate.subprocess, 'check_output', return_value='[GNUPG:] VALIDSIG '+expected+' 0') as gpg:
-                self.assertTrue(gate.published('pura', SHA))
+                self.assertTrue(gate.published('pura', SHA, ROOT/'arch/keys'))
                 verify.assert_called_once()
                 gpg.return_value = '[GNUPG:] VALIDSIG unexpected 0'
                 with self.assertRaisesRegex(ValueError, 'subkey'):
-                    gate.published('pura', SHA)
+                    gate.published('pura', SHA, ROOT/'arch/keys')
                 response['assets'][0]['digest'] = 'sha256:'+'0'*64
                 with self.assertRaisesRegex(ValueError, 'digest'):
-                    gate.published('pura', SHA)
+                    gate.published('pura', SHA, ROOT/'arch/keys')
 
     def test_only_confirmed_absence_allows_a_new_release(self):
         error = gate.subprocess.CompletedProcess([], 1, b'', b'gh: Not Found (HTTP 404)')
         with patch.object(gate.subprocess, 'run', return_value=error):
-            self.assertFalse(gate.published('pura', SHA))
+            self.assertFalse(gate.published('pura', SHA, ROOT/'arch/keys'))
             error.stderr = b'gh: Service Unavailable (HTTP 503)'
             with self.assertRaisesRegex(RuntimeError, 'release status'):
-                gate.published('pura', SHA)
+                gate.published('pura', SHA, ROOT/'arch/keys')
+
+    def test_partial_retry_uses_published_release_before_checking_old_artifact(self):
+        env = dict(GITHUB_REPOSITORY=gate.REPO, SOURCE_COMMIT=SHA, RELEASE_TAG=package.tag(package.manifest('pura')),
+                   ARTIFACT_ID='123', RUNNER_TEMP='/runner')
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(gate.os.environ, env, GITHUB_OUTPUT=tmp+'/out'), \
+                patch.object(sys, 'argv', ['gate', 'resume', 'pura']), \
+                patch.object(package, 'run', return_value=SHA), patch.object(gate, 'published', return_value=True) as public, \
+                patch.object(gate, 'api') as check:
+            gate.main()
+            public.assert_called_once_with('pura', SHA, Path('/runner/release-trust'))
+            check.assert_not_called()
+            self.assertEqual((Path(tmp)/'out').read_text(), 'published=true\n')
+            public.return_value = False
+            check.return_value = {'expired': True}
+            with self.assertRaisesRegex(ValueError, 'Re-dispatch'):
+                gate.main()
+            check.return_value = {'expired': False}
+            gate.main()
+            self.assertEqual(check.call_count, 2)
