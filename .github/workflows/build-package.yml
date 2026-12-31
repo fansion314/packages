@@ -121,7 +121,7 @@ jobs:
       - *checkout
       - *check-head
       - name: Install only the DSH quality toolchain
-        run: pacman -S --needed --noconfirm nodejs npm pnpm musl rust sccache clang cmake node-gyp electron libvips
+        run: pacman -S --needed --noconfirm nodejs npm pnpm musl rust sccache clang cmake node-gyp electron libvips libatomic
       - *cache-inputs
       - *restore-cache
       - *ownership

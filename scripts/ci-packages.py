@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Choose application builds affected by a maintenance diff (static checks always run)."""
 import json
+import os
 from pathlib import PurePosixPath
 import subprocess
 import sys
@@ -20,8 +21,17 @@ def affected(paths):
     return [project for project in IDS if project in selected or paths.intersection(project_build_inputs(project))]
 
 
+def manual_projects(value):
+    wanted = {name.strip() for name in value.split(',')}
+    if not wanted <= set(IDS):
+        raise ValueError('Unknown application ID in manual selection')
+    return [project for project in IDS if project in wanted]
+
+
 def main(base, head):
-    if not base or set(base) == {'0'}:
+    if os.getenv('GITHUB_EVENT_NAME') == 'workflow_dispatch' and os.getenv('CI_PROJECTS'):
+        projects = manual_projects(os.environ['CI_PROJECTS'])
+    elif not base or set(base) == {'0'}:
         projects = list(IDS)  # Manual runs and new branches exercise every app.
     else:
         paths = subprocess.check_output(

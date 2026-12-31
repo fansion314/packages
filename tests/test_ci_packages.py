@@ -50,5 +50,11 @@ class BuildScopeTests(unittest.TestCase):
             with patch.object(ci, 'IDS', package.discover_packages(root)):
                 self.assertEqual(ci.affected(['packages/new-app/recipes/new-app/PKGBUILD']), ['new-app'])
 
+    def test_manual_selection_is_limited_to_known_projects(self):
+        self.assertEqual(ci.manual_projects("pura, deepseek-harness,pura"), ["deepseek-harness", "pura"])
+        for value in ("unknown", "motrix,", "../scripts", ""):
+            with self.assertRaises(ValueError):
+                ci.manual_projects(value)
+
     def test_distribution_and_static_tests_need_no_application_build(self):
         self.assertEqual(ci.affected(['arch/sources.json', 'aur/scripts/sync.py', 'tests/test_package.py']), [])

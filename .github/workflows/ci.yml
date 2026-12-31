@@ -5,6 +5,11 @@ on:
     paths: ['packages/**', 'scripts/**', 'tests/**', 'arch/**', '.github/workflows/**', 'homebrew/scripts/**', 'homebrew/templates/**', 'aur/scripts/**', 'aur/tests/**', 'aur/sources.json']
   pull_request:
   workflow_dispatch:
+    inputs:
+      projects:
+        description: Comma-separated application IDs (empty exercises all)
+        type: string
+        default: ''
 permissions:
   contents: read
 concurrency:
@@ -24,6 +29,7 @@ jobs:
       - name: Select affected application builds
         id: scope
         env:
+          CI_PROJECTS: ${{ github.event_name == 'workflow_dispatch' && inputs.projects || '' }}
           BASE_SHA: ${{ github.event.before || github.event.pull_request.base.sha }}
         run: python3 scripts/ci-packages.py "$BASE_SHA" "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1

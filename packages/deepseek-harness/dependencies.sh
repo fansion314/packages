@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 extra_dependencies=(
-  npm sccache desktop-file-utils dbus xorg-server-xvfb xorg-xauth
+  npm sccache libatomic desktop-file-utils dbus xorg-server-xvfb xorg-xauth
   python-build python-installer python-setuptools python-wheel python-pyparsing python-pytest
 )
 # Installed from the pinned AUR revision after the repository dependencies.
