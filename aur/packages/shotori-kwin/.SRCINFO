@@ -1,0 +1,50 @@
+pkgbase = shotori-kwin
+	pkgdesc = Wayland screenshot, annotation and recording tool with KDE Plasma support
+	pkgver = 0.23.0
+	pkgrel = 2
+	url = https://github.com/fansion314/packages
+	arch = x86_64
+	license = MIT
+	makedepends = git
+	makedepends = python
+	makedepends = rust>=1.97
+	makedepends = pkgconf
+	makedepends = fontconfig
+	makedepends = freetype2
+	depends = gtk4>=4.14
+	depends = gtk4-layer-shell
+	depends = gstreamer
+	depends = gst-plugins-base-libs
+	depends = gcc-libs
+	depends = glibc
+	depends = hicolor-icon-theme
+	depends = libxcb
+	depends = libxkbcommon
+	depends = libxkbcommon-x11
+	depends = vulkan-icd-loader
+	depends = wayland
+	optdepends = vulkan-driver: GPU rendering
+	optdepends = xdg-desktop-portal: native file dialogs and screen sharing
+	optdepends = xdg-desktop-portal-kde: screen sharing on Plasma
+	optdepends = gst-plugin-pipewire: capture portal video streams
+	optdepends = gst-plugins-base: video format conversion
+	optdepends = gst-plugins-good: MP4 muxing and PulseAudio input
+	optdepends = gst-plugins-bad: H.264 parsing and AAC encoding
+	optdepends = gst-plugins-ugly: software x264 encoding
+	optdepends = gst-plugin-va: VA hardware encoding
+	optdepends = gst-plugins-bad-libs: NVIDIA NVENC support
+	optdepends = ffmpeg: export recordings as GIF
+	provides = shotori=0.23.0
+	conflicts = shotori
+	conflicts = shotori-kwin-bin
+	conflicts = shotori-bin
+	conflicts = shotori-git
+	options = !lto
+	options = !debug
+	options = !strip
+	source = shotori::git+https://github.com/shotori-screenshot/shotori.git#commit=0f3d5c69e28ad3aa22f5591732f3c8d936c7ef5b
+	source = packaging::git+https://github.com/fansion314/packages.git#tag=shotori-v0.23.0-2
+	sha256sums = SKIP
+	sha256sums = SKIP
+
+pkgname = shotori-kwin

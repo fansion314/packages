@@ -1,0 +1,28 @@
+{
+  "repository": "fansion314/packages",
+  "reference": "shotori-v0.23.0-2",
+  "packages": {
+    "shotori-kwin": {
+      "version": "0:0.23.0-2",
+      "files": {
+        ".SRCINFO": "28c54d21c793ec793b195b1aaf732c7715c9aa32a49a538581b138fcab31a2f6",
+        "PKGBUILD": "2ef81d4b1a8606d744c6ae981bde56158ff73e7188f4891d8f5592eed482552e"
+      },
+      "assets": []
+    },
+    "shotori-kwin-bin": {
+      "version": "0:0.23.0-2",
+      "files": {
+        ".SRCINFO": "32961db623eae86105b3672a999a7a377ae626a1a569205a227d4ac456f5fbb1",
+        "PKGBUILD": "b029621f54b4dc50a4a6459408671914fab25964928646caa5be72a7835d6053"
+      },
+      "assets": [
+        {
+          "url": "https://github.com/fansion314/packages/releases/download/shotori-v0.23.0-2/shotori-0.23.0-2-x86_64.pkg.tar.zst",
+          "sha256": "a70fb2616ea49c0a8437683b32917789eaf4ab23193adad24559e088723daae0",
+          "size": 21004781
+        }
+      ]
+    }
+  }
+}
