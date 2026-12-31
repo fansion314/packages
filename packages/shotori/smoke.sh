@@ -32,31 +32,30 @@ grep -F -- '--portal' "$scratch/help"
 cd "$source_dir"
 node --test crates/wayland/src/windowsnap/kwin.test.js
 export CARGO_TARGET_DIR="$PWD/target" CARGO_PROFILE_TEST_DEBUG=0
-cargo test --locked --lib -p wayland -p record -p desktop -p cli -p shotori-nsh -p shotori
-# Assert that the ignored integration tests really ran (a stale filter exits 0).
-isolated_test() {
-  local crate=$1 filter=$2
-  cargo test --locked --lib -p "$crate" "$filter" -- --ignored | tee "$scratch/$filter.log"
-  grep -F 'test result: ok. 1 passed' "$scratch/$filter.log"
-}
-export -f isolated_test
-export scratch
-dbus-run-session -- bash -euo pipefail -c '
-  export SHOTORI_TEST_BUS=$DBUS_SESSION_BUS_ADDRESS
-  isolated_test wayland competing_connections_wait_for_script_unload_or_time_out
-'
+suite=(cargo test --locked --lib -p wayland -p record -p desktop -p cli -p shotori-nsh -p shotori)
+"${suite[@]}"
 for element in pipewiresrc videoconvert h264parse x264enc mp4mux; do
   gst-inspect-1.0 "$element" >/dev/null
 done
-isolated_test desktop first_and_resumed_packets_contain_independent_idrs
-isolated_test desktop synthetic_probe_rejects_empty_and_stalled_output_and_can_retry
+# Reuse the same feature set and check each ignored test by name.
+integration=(competing_connections_wait_for_script_unload_or_time_out
+             first_and_resumed_packets_contain_independent_idrs
+             synthetic_probe_rejects_empty_and_stalled_output_and_can_retry)
+dbus-run-session -- bash -ec 'export SHOTORI_TEST_BUS=$DBUS_SESSION_BUS_ADDRESS; exec "$@"' \
+  test "${suite[@]}" -- --ignored "${integration[@]}" | tee "$scratch/integration.log"
+for name in "${integration[@]}"; do
+  grep -F "::$name ... ok" "$scratch/integration.log"
+done
 
 # Private headless Wayland session, single synthetic solid-colour output.
 unset DISPLAY WAYLAND_DISPLAY SWAYSOCK DBUS_SESSION_BUS_ADDRESS
 export HOME=$scratch XDG_RUNTIME_DIR=$scratch WLR_BACKENDS=headless
 export WLR_HEADLESS_OUTPUTS=1 WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman
-printf '%s\n' 'output HEADLESS-1 mode 800x600' 'output HEADLESS-1 bg #ff00ff solid_color' > "$scratch/sway.conf"
-sway -c "$scratch/sway.conf" > "$scratch/sway.log" 2>&1 &
+printf '%s\n' 'output HEADLESS-1 mode --custom 800x600@60Hz' 'output HEADLESS-1 bg #ff00ff solid_color' > "$scratch/sway.conf"
+# Arch's sway may carry file capabilities outside Docker's bounding set.
+# Headless pixman needs none. Leave the system binary untouched.
+install -m755 /usr/bin/sway "$scratch/sway"
+"$scratch/sway" -c "$scratch/sway.conf" > "$scratch/sway.log" 2>&1 &
 compositor=$!
 cleanup() {
   kill "$compositor" 2>/dev/null || true
