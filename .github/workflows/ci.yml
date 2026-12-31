@@ -6,6 +6,10 @@ on:
   pull_request:
   workflow_dispatch:
     inputs:
+      distribution_only:
+        description: Exercise downstream validation on a disposable checkout without publishing
+        type: boolean
+        default: false
       projects:
         description: Comma-separated application IDs (empty exercises all)
         type: string
@@ -13,7 +17,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: ci-${{ github.ref }}-${{ inputs.projects || 'default' }}
+  group: ci-${{ github.ref }}-${{ inputs.distribution_only && 'distribution' || inputs.projects || 'default' }}
   cancel-in-progress: false
 jobs:
   static:
@@ -48,13 +52,37 @@ jobs:
           done < <(find scripts homebrew/scripts aur/scripts packages arch -type f -name '*.sh' -print0)
   packages:
     needs: static
-    if: needs.static.outputs.has_packages == 'true'
+    if: needs.static.outputs.has_packages == 'true' && inputs.distribution_only != true
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.static.outputs.matrix) }}
     uses: ./.github/workflows/build-package.yml
     with:
       package: ${{ matrix.package }}
+  distribution:
+    needs: static
+    if: github.event_name == 'workflow_dispatch' && inputs.distribution_only
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check Homebrew without publishing or installing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 homebrew/scripts/preflight.py
+      - name: Validate AUR inputs and then exercise their committed receipts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -u aur/scripts/verify.py
+          git add -- aur/packages aur/state aur/verification.json
+          if ! git diff --cached --quiet; then
+            git -c user.name=CI -c user.email=ci@example.invalid commit -m "test: record ephemeral AUR validation"
+          fi
+          python3 -u aur/scripts/verify.py
+          test -z "$(git status --porcelain -- aur/packages aur/state aur/verification.json)"
   repository-integration:
     needs: static
     runs-on: ubuntu-24.04
@@ -68,3 +96,11 @@ jobs:
         env:
           CI_ARCH_REPOSITORY: '1'
         run: python -m unittest discover -s arch/tests -v
+      - name: Exercise signed source discovery without deploying
+        if: github.event_name == 'workflow_dispatch' && inputs.distribution_only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MAINTENANCE_COMMIT: ${{ github.sha }}
+        run: |
+          pacman -S --needed --noconfirm github-cli
+          python arch/repository.py probe
