@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY = 'fansion314/packages'
 SHARED_BUILD_INPUTS = {
     'scripts/package.py', 'scripts/build.sh', 'scripts/arch-dependencies.sh',
-    'scripts/verify-native.py', 'scripts/verify-variants.py', 'scripts/build-cache.sh',
+    'scripts/build-cache.sh',
     '.github/workflows/build-package.yml',
 }
 
@@ -38,7 +38,10 @@ def project_extension(project, name, default=None):
 
 
 def project_build_inputs(project):
-    return project_extension(project, 'BUILD_INPUTS', ())
+    paths = list(project_extension(project, 'BUILD_INPUTS', ()))
+    if (ROOT/'packages'/project/'manifest.json').is_file() and 'aur_package' in manifest(project):
+        paths.append('scripts/verify-variants.py')
+    return tuple(paths)
 
 
 def run(*args, cwd=None):

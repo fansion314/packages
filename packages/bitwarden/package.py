@@ -2,6 +2,7 @@
 from pathlib import Path
 import shutil
 
+BUILD_INPUTS = ('scripts/verify-native.py',)
 TOOLCHAIN = {'node': ('node', '--version')}
 
 

@@ -28,7 +28,8 @@ jobs:
       PACKAGE: ${{ inputs.package }}
       RUSTC_WRAPPER: /usr/bin/sccache
       SCCACHE_DIR: /home/builder/.cache/sccache
-      SCCACHE_CACHE_SIZE: 512M
+      # Shotori compiles the Rust release and test profiles in the same job.
+      SCCACHE_CACHE_SIZE: ${{ inputs.package == 'shotori' && '2G' || '512M' }}
       SCCACHE_IDLE_TIMEOUT: '3600'
       CARGO_HOME: /home/builder/.cargo
       GOCACHE: /home/builder/.cache/go-build

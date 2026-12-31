@@ -38,6 +38,11 @@ class BuildScopeTests(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertEqual(ci.affected([path]), [project])
 
+    def test_runtime_verifiers_only_select_the_apps_that_use_them(self):
+        self.assertEqual(ci.affected(['scripts/verify-native.py']), ['bitwarden', 'obsidian'])
+        self.assertEqual(ci.affected(['scripts/verify-variants.py']),
+                         ['bitwarden', 'deepseek-harness', 'motrix', 'obsidian', 'orca-ade', 'shotori'])
+
     def test_new_manifest_is_discovered_without_a_shared_package_list(self):
         import package
         with tempfile.TemporaryDirectory() as directory:
