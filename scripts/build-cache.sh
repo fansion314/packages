@@ -15,10 +15,13 @@ case $project in
     tools+=(rust sccache)
     case $project in
       motrix|deepseek-harness|orca-ade)
-        # pnpm chooses a version-specific subdirectory of the store.
-        store=$(runuser -u builder -- pnpm store path)
-        [[ $store == "$home"/* && $store != *$'\n'* ]]
+        # The runner workspace is a separate mount. Pin the store there
+        # before installing so lookup, restore and save all agree.
+        store="$GITHUB_WORKSPACE/.pnpm-store"
         paths+=("$store")
+        if [[ ${2:-} != stats ]]; then
+          printf 'pnpm_config_store_dir=%s\nnpm_config_store_dir=%s\n' "$store" "$store" >> "$GITHUB_ENV"
+        fi
         tools+=(pnpm)
         if [[ $project == orca-ade ]]; then tools+=(nodejs-lts-krypton bun); else tools+=(nodejs); fi
         ;;
@@ -40,7 +43,7 @@ fi
 # prefix across version updates, leaving lockfile enforcement to package tools.
 toolchain=$(pacman -Q "${tools[@]}" | sha256sum | cut -d' ' -f1)
 inputs=$(git -c safe.directory="$GITHUB_WORKSPACE" rev-parse "HEAD:packages/$project")
-prefix="builder-v1-$(uname -m)-$project-$toolchain-"
+prefix="builder-v2-$(uname -m)-$project-$toolchain-"
 {
   echo "prefix=$prefix"
   echo "key=$prefix$inputs"

@@ -29,6 +29,7 @@ jobs:
       RUSTC_WRAPPER: /usr/bin/sccache
       SCCACHE_DIR: /home/builder/.cache/sccache
       SCCACHE_CACHE_SIZE: 512M
+      SCCACHE_IDLE_TIMEOUT: '3600'
       CARGO_HOME: /home/builder/.cargo
       GOCACHE: /home/builder/.cache/go-build
       GOMODCACHE: /home/builder/go/pkg/mod
