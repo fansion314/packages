@@ -48,7 +48,7 @@ jobs:
         name: Verify immutable checkout
         env:
           EXPECTED: ${{ inputs.source_commit || github.sha }}
-        run: test "$(git rev-parse HEAD)" = "$EXPECTED"
+        run: test "$(git -c safe.directory="$GITHUB_WORKSPACE" rev-parse HEAD)" = "$EXPECTED"
       - name: Install package dependencies
         run: bash scripts/arch-dependencies.sh "$PACKAGE"
       - &cache-inputs

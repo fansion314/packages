@@ -39,7 +39,7 @@ fi
 # Include patches/overlays that can change them. Use the compatible toolchain
 # prefix across version updates, leaving lockfile enforcement to package tools.
 toolchain=$(pacman -Q "${tools[@]}" | sha256sum | cut -d' ' -f1)
-inputs=$(git rev-parse "HEAD:packages/$project")
+inputs=$(git -c safe.directory="$GITHUB_WORKSPACE" rev-parse "HEAD:packages/$project")
 prefix="builder-v1-$(uname -m)-$project-$toolchain-"
 {
   echo "prefix=$prefix"
