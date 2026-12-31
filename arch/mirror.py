@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Mirror immutable pacman bytes to CNB Releases; prune only after acceptance."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextlib import contextmanager
 import hashlib
 import http.client
 import json
@@ -18,6 +20,7 @@ from sign import checksum
 API = 'https://api.cnb.cool'
 OWNER = 'Managed by fansion314/packages arch/mirror.py (schema 1).'
 STATE = 'mirror-state.json'
+HEAD_WORKERS = 4
 
 
 def quote(value):
@@ -261,6 +264,7 @@ def verify_remote(url, expected, expected_size):
         except (OSError, http.client.IncompleteRead):
             if attempt == 3:
                 raise RuntimeError('CNB anonymous download failed') from None
+            print(f'CNB anonymous read retry {attempt+1}, {transferred} bytes transferred', flush=True)
             time.sleep(2**attempt)
 
 
@@ -284,48 +288,78 @@ def verify_available(url, size):
         except OSError:
             if attempt == 3:
                 raise RuntimeError('CNB anonymous attachment is unavailable') from None
+            print(f'CNB HEAD retry {attempt+1}', flush=True)
             time.sleep(2**attempt)
 
 
-def report(stats):
-    message = ('CNB mirror: uploaded {uploaded} attachments, reused {reused} verified receipts, '
-               'verified {verified} full attachments ({bytes} bytes)').format(**stats)
+def log_summary(message):
     print(message)
     if os.environ.get('GITHUB_STEP_SUMMARY'):
         with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as output:
             output.write(message+'\n\n')
+
+
+@contextmanager
+def timed_phase(name):
+    started = time.monotonic()
+    try:
+        yield
+    finally:
+        log_summary(f'CNB mirror {name}: {time.monotonic()-started:.1f}s')
+
+
+def report(stats):
+    log_summary(('CNB mirror: uploaded {uploaded} attachments, reused {reused} verified receipts, '
+                 'verified {verified} full attachments ({bytes} bytes)').format(**stats))
     return stats
 
 
-def sync(site, settings, client=None, full=False):
-    site = Path(site)
-    state = read_state(site, settings)
-    if not state['pending']:
-        raise ValueError('Stage a mirror candidate before syncing')
-    client = client or Client(state['repository'])
-    stats = {'uploaded': 0, 'reused': 0, 'verified': 0, 'bytes': 0}
+def plan_verification(state, client, full):
+    reusable = {}
+    pending = []
     for url, item in references(state).items():
         before = state['objects'].get(url)
+        asset = None
         if before is not None and any(before[k] != item[k] for k in ['tag', 'filename', 'sha256']):
             raise ValueError('Refusing to replace an immutable mirrored object')
-        # The object ledger is journaled before upload. Only a separate receipt
-        # written after a complete anonymous read can authorize this fast path.
         if before is not None:
+            # Read serially so the client's per-tag cache is shared across the
+            # scan without any upload invalidating it midway through planning.
             asset = client.asset(dict(item, size=before['size']))
             identity = attachment_identity(asset)
-            receipt = before.get('verified')
-            if asset is not None:
-                if not full and identity and receipt == {'sha256': item['sha256'], 'attachment': identity}:
-                    verify_available(url, before['size'])
-                    stats['reused'] += 1
-                else:
-                    transferred = verify_remote(url, item['sha256'], before['size'])
-                    if identity:
-                        before['verified'] = {'sha256': item['sha256'], 'attachment': identity}
-                    write_json(site/STATE, state)
-                    stats['verified'] += 1
-                    stats['bytes'] += transferred if isinstance(transferred, int) else before['size']
+            if (not full and identity and before.get('verified') ==
+                    {'sha256': item['sha256'], 'attachment': identity}):
+                reusable[url] = before['size']
                 continue
+        pending.append((url, item, before, asset))
+    return reusable, pending
+
+
+def verify_receipts(reusable):
+    if not reusable:
+        return
+    with ThreadPoolExecutor(max_workers=HEAD_WORKERS) as pool:
+        checks = [pool.submit(verify_available, url, size) for url, size in reusable.items()]
+        try:
+            for check in as_completed(checks):
+                check.result()
+        finally:
+            for check in checks:
+                check.cancel()
+
+
+def sync_pending(site, settings, state, client, pending, stats):
+    for url, item, before, asset in pending:
+        if asset is not None:
+            with timed_phase(f"read {before['size']} bytes"):
+                transferred = verify_remote(url, item['sha256'], before['size'])
+            identity = attachment_identity(asset)
+            if identity:
+                before['verified'] = {'sha256': item['sha256'], 'attachment': identity}
+            write_json(site/STATE, state)
+            stats['verified'] += 1
+            stats['bytes'] += transferred if isinstance(transferred, int) else before['size']
+            continue
         if 'source' in item:
             cache = ROOT.parent/'.cache/pacman-downloads'/item['sha256']
             # Reuse permanent mirror bytes, even if the upstream has removed
@@ -353,9 +387,11 @@ def sync(site, settings, client=None, full=False):
             raise ValueError('Mirror storage budget exceeded; protected files will not be deleted')
         state['objects'][url] = record
         write_json(site/STATE, state)  # journal before any external write
-        if client.upload(dict(record, title=item.get('title')), source):
-            stats['uploaded'] += 1
-        transferred = verify_remote(url, item['sha256'], record['size'])
+        with timed_phase(f"upload {record['size']} bytes"):
+            if client.upload(dict(record, title=item.get('title')), source):
+                stats['uploaded'] += 1
+        with timed_phase(f"read {record['size']} bytes"):
+            transferred = verify_remote(url, item['sha256'], record['size'])
         identity = attachment_identity(client.asset(record))
         if identity:
             record['verified'] = {'sha256': item['sha256'], 'attachment': identity}
@@ -363,6 +399,22 @@ def sync(site, settings, client=None, full=False):
         stats['verified'] += 1
         stats['bytes'] += transferred if isinstance(transferred, int) else record['size']
         print('Verified CNB attachment:', item['filename'])
+
+
+def sync(site, settings, client=None, full=False):
+    site = Path(site)
+    state = read_state(site, settings)
+    if not state['pending']:
+        raise ValueError('Stage a mirror candidate before syncing')
+    client = client or Client(state['repository'])
+    stats = {'uploaded': 0, 'reused': 0, 'verified': 0, 'bytes': 0}
+    with timed_phase('attachment metadata'):
+        reusable, pending = plan_verification(state, client, full)
+    with timed_phase('receipt HEAD checks'):
+        verify_receipts(reusable)
+        stats['reused'] = len(reusable)
+    with timed_phase('uploads and full-byte checks'):
+        sync_pending(site, settings, state, client, pending, stats)
     for snapshot in state['snapshots'].values():
         snapshot['verified'] = True
     # Local paths belong to the snapshot job, not to later artifact consumers.

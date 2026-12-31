@@ -59,6 +59,17 @@ def source_name(value):
     return alias, url
 
 
+def download_path(root, digest):
+    if not re.fullmatch(r'[a-f0-9]{64}', digest):
+        raise ValueError('Invalid download SHA-256')
+    return root/'.cache/downloads'/digest
+
+
+def sha256_file(path):
+    with path.open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+
 class GitHub:
     def __init__(self):
         self.cache = {}
@@ -94,20 +105,19 @@ class GitHub:
         return matches[0]
 
     def download(self, url, expected):
-        if not re.fullmatch(r'[a-f0-9]{64}', expected):
-            raise ValueError(f'Missing SHA-256 for {url}')
-        cache = ROOT/'.cache/downloads'
-        cache.mkdir(parents=True, exist_ok=True)
-        dest = cache/(expected + '-' + urlsplit(url).path.rsplit('/', 1)[-1])
-        if not dest.exists():
-            temp = dest.with_suffix(dest.suffix + '.partial')
+        dest = download_path(ROOT, expected)
+        if any(path.is_symlink() for path in (dest.parent, dest.parent.parent)):
+            raise ValueError('Unsafe release download directory')
+        if not dest.is_symlink() and dest.is_file() and sha256_file(dest) == expected:
+            return dest
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=dest.parent) as work:
+            temp = Path(work)/'download'
             subprocess.run(['curl', '--fail', '--location', '--retry', '3', '--connect-timeout', '20',
                             '--max-time', '600', '--silent', '--show-error', '--output', str(temp), url], check=True)
+            if sha256_file(temp) != expected:
+                raise ValueError(f'Checksum mismatch: {url}')
             temp.replace(dest)
-        with dest.open('rb') as stream:
-            actual = hashlib.file_digest(stream, 'sha256').hexdigest()
-        if actual != expected:
-            raise ValueError(f'Checksum mismatch: {url}')
         return dest
 
 
@@ -234,9 +244,8 @@ def pin_binary(files, repository, github, previous=None, full=False):
                 fields = file.read_text().split()
                 if len(fields) != 2 or fields[1] != filename[:-7] or fields[1] not in downloaded:
                     raise ValueError('Invalid release checksum companion')
-                with downloaded[fields[1]].open('rb') as stream:
-                    if fields[0] != hashlib.file_digest(stream, 'sha256').hexdigest():
-                        raise ValueError('Release companion checksum mismatch')
+                if fields[0] != sha256_file(downloaded[fields[1]]):
+                    raise ValueError('Release companion checksum mismatch')
     return assets
 
 
@@ -370,29 +379,33 @@ def retire_projects(project, projects):
         print(project['id'] + ': retired ' + identifier)
 
 
+def synchronize_projects(projects, selected_ids, full=False):
+    github = GitHub()
+    changed = []
+    selected = []
+    for project in projects:
+        if not selected_ids or project['id'] in selected_ids:
+            changed.extend(sync(project, github, full=full))
+            if not awaiting_first_release(project, ROOT):
+                selected.append(project)
+    for project in selected:
+        retire_projects(project, projects)
+    if full:
+        return [name for project in selected for name in project['packages']]
+    return changed
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('projects', nargs='*')
     parser.add_argument('--full', action='store_true', help='Read and verify every selected binary asset')
     args = parser.parse_args()
-    manifest = json.loads((ROOT/'sources.json').read_text())
-    projects = manifest['projects']
+    projects = json.loads((ROOT/'sources.json').read_text())['projects']
     if set(args.projects) - {p['id'] for p in projects}:
         parser.error('Unknown project')
-    github = GitHub()
-    changed = []
-    selected = []
-    for project in projects:
-        if not args.projects or project['id'] in args.projects:
-            changed.extend(sync(project, github, full=args.full))
-            if not awaiting_first_release(project, ROOT):
-                selected.append(project)
-    for project in selected:
-        retire_projects(project, projects)
+    changed = synchronize_projects(projects, set(args.projects), args.full)
     cache = ROOT/'.cache'
     cache.mkdir(exist_ok=True)
-    if args.full:
-        changed = [name for project in selected for name in project['packages']]
     (cache/'changed.json').write_text(json.dumps(changed) + '\n')
 
 

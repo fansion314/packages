@@ -140,6 +140,29 @@ class IncrementalBinaryTests(unittest.TestCase):
             sync.pin_binary(files, 'fansion314/app', self.github)
 
 
+class DownloadTests(unittest.TestCase):
+    def test_reuses_verified_bytes_and_repairs_corrupt_cache(self):
+        archive = b'known bytes'
+        digest = hashlib.sha256(archive).hexdigest()
+        url = 'https://github.com/fansion314/app/releases/download/v1/app.tar.gz'
+
+        def curl(args, **kwargs):
+            Path(args[args.index('--output') + 1]).write_bytes(archive)
+
+        with tempfile.TemporaryDirectory() as temporary, patch.object(sync, 'ROOT', Path(temporary)), \
+                patch.object(sync.subprocess, 'run', side_effect=curl) as fetch:
+            github = sync.GitHub()
+            cached = github.download(url, digest)
+            self.assertEqual(cached, github.download(url+'.same-bytes', digest))
+            fetch.assert_called_once()
+            cached.write_bytes(b'corrupt')
+            self.assertEqual(github.download(url, digest).read_bytes(), archive)
+            self.assertEqual(fetch.call_count, 2)
+            with self.assertRaisesRegex(ValueError, 'Checksum mismatch'):
+                github.download(url, '0'*64)
+            self.assertEqual(list(cached.parent.iterdir()), [cached])
+
+
 if __name__ == '__main__':
     unittest.main()
 

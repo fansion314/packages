@@ -231,13 +231,7 @@ end
 '''
 
 
-def sync(project):
-    if project in MAINTENANCE:
-        state_path = ROOT/'releases'/f'{project}.json'
-        if not state_path.is_file():
-            raise ValueError(f'Missing frozen Homebrew state for {project}')
-        print(f'{project}: frozen maintenance package')
-        return
+def release_record(project, current, *, require_asset_digest=False):
     repository = PROJECTS[project][0]
     # Paginate so unrelated releases cannot hide a supported stable release.
     pages = json.loads(run('gh', 'api', '--paginate', '--slurp', f'repos/{repository}/releases?per_page=100'))
@@ -245,8 +239,6 @@ def sync(project):
     if not available:
         raise ValueError(f'No complete stable macOS release for {project}')
     key, info = available[-1]
-    state_path = ROOT/'releases'/f'{project}.json'
-    current = json.loads(state_path.read_text()) if state_path.exists() else None
     if current and key < current['key']:
         raise ValueError('Refusing to downgrade an installed tap release')
     if project == 'mihomomo':
@@ -256,10 +248,24 @@ def sync(project):
         info['source_sha'] = commit
         if current and key == current['key'] and current.get('source_sha') != commit:
             raise ValueError('Refusing to replace immutable source commit')
+    if require_asset_digest and not info.get('github_digest'):
+        raise ValueError('Missing GitHub asset digest for read-only verification')
     info['sha256'] = verified_digest(info)
     info['key'] = key
     if current and key == current['key'] and (info['sha256'], info['url']) != (current['sha256'], current['url']):
         raise ValueError('Refusing to replace an immutable release; increase revision')
+    return info
+
+
+def sync(project):
+    state_path = ROOT/'releases'/f'{project}.json'
+    if project in MAINTENANCE:
+        if not state_path.is_file():
+            raise ValueError(f'Missing frozen Homebrew state for {project}')
+        print(f'{project}: frozen maintenance package')
+        return
+    current = json.loads(state_path.read_text()) if state_path.exists() else None
+    info = release_record(project, current)
     path, content = render(project, info)
     (TAP_ROOT/path).parent.mkdir(exist_ok=True)
     (TAP_ROOT/path).write_text(content)
@@ -268,18 +274,37 @@ def sync(project):
     print(f'{project}: {info["tag"]} revision {info["revision"]}, sha256 {info["sha256"]}')
 
 
+PRIMARY_POLICY = (
+    '.github/workflows/sync-homebrew.yml', 'scripts/sync.sh', 'scripts/commit-generated.sh',
+    'homebrew/scripts/sync.py', 'homebrew/scripts/preflight.py',
+    'homebrew/scripts/test-install.sh', 'homebrew/scripts/switch_cache.py',
+)
+
+
+def policy_hash(paths):
+    files = {path: hashlib.sha256((TAP_ROOT/path).read_bytes()).hexdigest() for path in paths}
+    return hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()
+
+
+def has_symlink(root, relative):
+    relative = Path(relative)
+    return any((root/part).is_symlink() for part in (relative, *relative.parents))
+
+
+def regular_file(root, relative):
+    return not has_symlink(root, relative) and (root/relative).is_file()
+
+
 def validation_inputs(root=TAP_ROOT):
     root = Path(root)
-    policy = hashlib.sha256()
-    for filename in ['sync.py', 'test-install.sh']:
-        policy.update((Path(__file__).parent/filename).read_bytes())
+    policy = policy_hash(PRIMARY_POLICY)
     inputs = {}
     for project in PROJECTS:
         record = json.loads((root/'homebrew/releases'/f'{project}.json').read_text())
         relative, _ = render(project, record)
         inputs[project] = hashlib.sha256(json.dumps({
             'release': record, 'recipe': (root/relative).read_text(),
-            'policy': policy.hexdigest()}, sort_keys=True).encode()).hexdigest()
+            'policy': policy}, sort_keys=True).encode()).hexdigest()
     return inputs
 
 
@@ -304,7 +329,7 @@ def install(projects):
 def validate():
     receipt = ROOT/'verification.json'
     current = validation_inputs()
-    previous = json.loads(receipt.read_text()).get('projects', {}) if receipt.exists() else {}
+    previous = accepted_projects(receipt)
     projects = validation_projects(current, previous, os.environ.get('FULL_VERIFY') == '1')
     if projects:
         install(projects)
@@ -312,6 +337,17 @@ def validate():
     else:
         print('Homebrew primary recipes already accepted')
     return projects
+
+
+def accepted_projects(receipt):
+    try:
+        record = json.loads(receipt.read_text())
+    except (FileNotFoundError, ValueError):
+        return {}
+    if (not isinstance(record, dict) or type(record.get('schema')) is not int
+            or record['schema'] != 1 or not isinstance(record.get('projects'), dict)):
+        return {}
+    return record['projects']
 
 
 if __name__ == '__main__':

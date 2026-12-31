@@ -32,8 +32,9 @@ check() {
   export CARGO_TARGET_DIR="$PWD/target" OPENSSL_STATIC=0
   cargo test --locked --features git,generate --lib --test startup
   if [[ ${PURA_RUN_MOCK_TESTS:-0} == 1 ]]; then
-    # Mock integration tests share a writable package cache under testdata/.
-    cargo test --locked --features git,generate,mock -- --test-threads=1
+    # Keep mutable fixtures private and reuse only complete archive downloads.
+    python "$srcdir/packaging/packages/pura/seed-mock.py"
+    cargo test --locked --features git,generate,mock -- --test-threads=3
   fi
 }
 

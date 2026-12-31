@@ -2,3 +2,4 @@
 0002-segmented-downloads.patch
 0003-pipeline-aur-upgrades.patch
 0004-documentation-and-tools.patch
+0005-isolate-mock-fixtures.patch

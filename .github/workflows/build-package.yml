@@ -5,44 +5,88 @@ on:
       package:
         required: true
         type: string
+      source_commit:
+        default: ""
+        type: string
       release_tag:
         default: ""
         type: string
+    outputs:
+      artifact_id:
+        value: ${{ jobs.build.outputs.artifact_id }}
 permissions:
   contents: read
 jobs:
   build:
+    outputs:
+      artifact_id: ${{ steps.archive.outputs.artifact-id }}
     runs-on: ubuntu-24.04
     container: archlinux:base
     timeout-minutes: 120
+    env: &builder-env
+      CI: 'true'
+      PACKAGE: ${{ inputs.package }}
+      RUSTC_WRAPPER: /usr/bin/sccache
+      SCCACHE_DIR: /home/builder/.cache/sccache
+      # Shotori compiles the Rust release and test profiles in the same job.
+      SCCACHE_CACHE_SIZE: ${{ inputs.package == 'shotori' && '2G' || '512M' }}
+      SCCACHE_IDLE_TIMEOUT: '3600'
+      CARGO_HOME: /home/builder/.cargo
+      GOCACHE: /home/builder/.cache/go-build
+      GOMODCACHE: /home/builder/go/pkg/mod
     steps:
-      - name: Initialize native Arch builder
+      - &init-builder
+        name: Initialize native Arch builder
         run: |
           pacman -Syu --noconfirm --needed base-devel git python
           useradd --create-home builder
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
-          ref: ${{ inputs.release_tag || github.ref }}
+          fetch-depth: ${{ inputs.release_tag && '0' || '1' }}
+          ref: ${{ inputs.source_commit || github.sha }}
           persist-credentials: false
-      - name: Install package dependencies
+      - &check-head
+        name: Verify immutable checkout
         env:
-          PACKAGE: ${{ inputs.package }}
+          EXPECTED: ${{ inputs.source_commit || github.sha }}
+        run: test "$(git -c safe.directory="$GITHUB_WORKSPACE" rev-parse HEAD)" = "$EXPECTED"
+      - name: Install package dependencies
         run: bash scripts/arch-dependencies.sh "$PACKAGE"
+      - &cache-inputs
+        name: Select builder cache
+        id: inputs
+        run: |
+          if test -f scripts/build-cache.sh; then bash scripts/build-cache.sh "$PACKAGE"; fi
+      - &restore-cache
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
+        id: cache
+        if: steps.inputs.outputs.key != ''
+        with:
+          path: ${{ steps.inputs.outputs.paths }}
+          key: ${{ steps.inputs.outputs.key }}
+          restore-keys: ${{ steps.inputs.outputs.prefix }}
+      - &ownership
+        name: Give the builder access to its working files
+        run: |
+          chown -R builder:builder "$GITHUB_WORKSPACE" /home/builder
       - name: Build and verify as an unprivileged user
         env:
-          PACKAGE: ${{ inputs.package }}
-          CI: 'true'
           RELEASE_TAG: ${{ inputs.release_tag }}
-          RUSTC_WRAPPER: /usr/bin/sccache
+          DSH_SEPARATE_QUALITY: ${{ inputs.package == 'deepseek-harness' && '1' || '0' }}
           DSH_ARCH_SCREENSHOTS: ${{ github.workspace }}/.work/evidence/${{ inputs.package }}
         run: |
-          chown -R builder:builder "$GITHUB_WORKSPACE"
           chown builder:builder "$GITHUB_STEP_SUMMARY"
           runuser -u builder -- bash scripts/build.sh "$PACKAGE"
+      - name: Report cache effectiveness
+        if: always() && steps.inputs.outputs.key != ''
+        continue-on-error: true
+        run: bash scripts/build-cache.sh "$PACKAGE" stats
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        id: archive
         with:
-          name: arch-${{ inputs.package }}
+          name: arch-${{ inputs.package }}-v2-${{ github.run_attempt }}
+          compression-level: 0
           path: |
             dist/${{ inputs.package }}/*.pkg.tar.zst
             dist/${{ inputs.package }}/*-aur.tar.gz
@@ -56,7 +100,43 @@ jobs:
         if: always() && (inputs.package == 'deepseek-harness' || inputs.package == 'longbridge' || inputs.package == 'orca-ade')
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: desktop-smoke-${{ inputs.package }}
+          name: desktop-smoke-${{ inputs.package }}-${{ github.run_attempt }}
           path: .work/evidence/${{ inputs.package }}/
           if-no-files-found: ignore
           retention-days: 14
+      - name: Save successful main builder cache
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
+        if: >-
+          github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+          steps.inputs.outputs.key != '' && steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: ${{ steps.inputs.outputs.paths }}
+          key: ${{ steps.inputs.outputs.key }}
+  quality:
+    if: inputs.package == 'deepseek-harness'
+    runs-on: ubuntu-24.04
+    container: archlinux:base
+    timeout-minutes: 120
+    env: *builder-env
+    steps:
+      - *init-builder
+      - *checkout
+      - *check-head
+      - name: Install only the DSH quality toolchain
+        run: pacman -S --needed --noconfirm nodejs npm pnpm musl rust sccache clang cmake node-gyp electron libvips libatomic
+      - *cache-inputs
+      - *restore-cache
+      - *ownership
+      - name: Run DSH lint and unit tests independently
+        env:
+          DSH_OXLINT_THREADS: '2'
+          GOMEMLIMIT: 8GiB
+        run: |
+          chown builder:builder "$GITHUB_STEP_SUMMARY"
+          # Older tags include these checks in the serial builder.
+          if test -f scripts/dsh-quality.sh; then
+            runuser -u builder -- bash scripts/dsh-quality.sh
+          else
+            test ! -e packages/deepseek-harness/build.sh
+            grep -q 'pnpm run lint' scripts/build.sh
+          fi

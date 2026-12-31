@@ -5,10 +5,19 @@ on:
     paths: ['packages/**', 'scripts/**', 'tests/**', 'arch/**', '.github/workflows/**', 'homebrew/scripts/**', 'homebrew/templates/**', 'aur/scripts/**', 'aur/tests/**', 'aur/sources.json']
   pull_request:
   workflow_dispatch:
+    inputs:
+      distribution_only:
+        description: Exercise downstream validation on a disposable checkout without publishing
+        type: boolean
+        default: false
+      projects:
+        description: Comma-separated application IDs (empty exercises all)
+        type: string
+        default: ''
 permissions:
   contents: read
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}-${{ inputs.distribution_only && 'distribution' || inputs.projects || 'default' }}
   cancel-in-progress: false
 jobs:
   static:
@@ -20,9 +29,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Select affected application builds
         id: scope
         env:
+          CI_PROJECTS: ${{ github.event_name == 'workflow_dispatch' && inputs.projects || '' }}
           BASE_SHA: ${{ github.event.before || github.event.pull_request.base.sha }}
         run: python3 scripts/ci-packages.py "$BASE_SHA" "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
@@ -35,16 +46,43 @@ jobs:
       - run: python3 arch/upstream.py keyring --check
       - run: node --test arch/tests/*.test.mjs
       - name: Check shell syntax
-        run: find scripts homebrew/scripts aur/scripts packages -type f -name '*.sh' -exec bash -n {} \;
+        run: |
+          while IFS= read -r -d '' script; do
+            bash -n "$script"
+          done < <(find scripts homebrew/scripts aur/scripts packages arch -type f -name '*.sh' -print0)
   packages:
     needs: static
-    if: needs.static.outputs.has_packages == 'true'
+    if: needs.static.outputs.has_packages == 'true' && inputs.distribution_only != true
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.static.outputs.matrix) }}
     uses: ./.github/workflows/build-package.yml
     with:
       package: ${{ matrix.package }}
+  distribution:
+    needs: static
+    if: github.event_name == 'workflow_dispatch' && inputs.distribution_only
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check Homebrew without publishing or installing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 homebrew/scripts/preflight.py
+      - name: Validate AUR inputs and then exercise their committed receipts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -u aur/scripts/verify.py
+          git add -- aur/packages aur/state aur/verification.json
+          if ! git diff --cached --quiet; then
+            git -c user.name=CI -c user.email=ci@example.invalid commit -m "test: record ephemeral AUR validation"
+          fi
+          python3 -u aur/scripts/verify.py
+          test -z "$(git status --porcelain -- aur/packages aur/state aur/verification.json)"
   repository-integration:
     needs: static
     runs-on: ubuntu-24.04
@@ -58,3 +96,11 @@ jobs:
         env:
           CI_ARCH_REPOSITORY: '1'
         run: python -m unittest discover -s arch/tests -v
+      - name: Exercise signed source discovery without deploying
+        if: github.event_name == 'workflow_dispatch' && inputs.distribution_only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MAINTENANCE_COMMIT: ${{ github.sha }}
+        run: |
+          pacman -S --needed --noconfirm github-cli
+          python arch/repository.py probe

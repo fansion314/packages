@@ -6,6 +6,7 @@ import http.client
 from pathlib import Path
 import sys
 import tempfile
+import threading
 import unittest
 import urllib.error
 from unittest.mock import patch, MagicMock
@@ -408,6 +409,67 @@ class MirrorTests(unittest.TestCase):
         self.assertEqual(head.call_count, initial['verified'])
         self.assertEqual(stats['reused'], initial['verified'])
         self.assertEqual(stats['bytes'], 0)
+
+    def test_reusable_heads_overlap_without_parallel_metadata_or_ledger_writes(self):
+        candidate = 'a'*32
+        self.snapshot(candidate, '1')
+        mirror.stage(self.site, self.settings, '', candidate)
+        self.sync()
+        mirror.stage(self.site, self.settings, '', candidate)
+        state = mirror.read_state(self.site, self.settings)
+        client = mirror.Client(state['repository'], 'fixture-token')
+        records = mirror.references(state)
+        tags = {item['tag'] for item in records.values()}
+        main = threading.current_thread()
+        workers = threading.Barrier(mirror.HEAD_WORKERS, timeout=5)
+        lock = threading.Lock()
+        checked = set()
+
+        def release(tag):
+            self.assertIs(threading.current_thread(), main)
+            return {'assets': [self.client.asset({'tag': tag, 'filename': filename})
+                               for group, filename in self.client.uploaded if group == tag]}
+
+        def head(url, size):
+            self.assertIsNot(threading.current_thread(), main)
+            self.assertEqual(size, state['objects'][url]['size'])
+            with lock:
+                checked.add(url)
+                first_group = len(checked) <= mirror.HEAD_WORKERS
+            if first_group:
+                workers.wait()
+
+        original_write = mirror.write_json
+
+        def write(*args):
+            self.assertIs(threading.current_thread(), main)
+            self.assertEqual(checked, records.keys())
+            original_write(*args)
+
+        with patch.object(client, 'release', side_effect=release) as metadata, \
+                patch.object(mirror, 'verify_available', side_effect=head), \
+                patch.object(mirror, 'verify_remote') as full, \
+                patch.object(mirror, 'write_json', side_effect=write):
+            self.assertEqual(mirror.sync(self.site, self.settings, client)['reused'], len(records))
+        self.assertEqual(metadata.call_count, len(tags))
+        self.assertEqual({call.args[0] for call in metadata.call_args_list}, tags)
+        full.assert_not_called()
+
+    def test_failed_reused_head_blocks_candidate_until_retry(self):
+        candidate = 'a'*32
+        self.snapshot(candidate, '1')
+        mirror.stage(self.site, self.settings, '', candidate)
+        self.sync()
+        mirror.stage(self.site, self.settings, '', candidate)
+        with patch.object(mirror, 'verify_available', side_effect=RuntimeError('CNB fixture outage')), \
+                patch.object(self.client, 'upload') as upload:
+            with self.assertRaisesRegex(RuntimeError, 'fixture outage'):
+                mirror.sync(self.site, self.settings, self.client)
+        upload.assert_not_called()
+        state = mirror.read_state(self.site, self.settings)
+        self.assertFalse(state['snapshots'][candidate]['verified'])
+        self.assertEqual(state['pending'], candidate)
+        self.assertTrue(self.sync()['reused'])
 
     def test_legacy_receipt_and_changed_attachment_identity_require_full_read(self):
         a = 'a'*32

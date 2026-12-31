@@ -5,14 +5,43 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import runpy
 import shutil
 import subprocess
 import tarfile
 import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
-IDS = ('bitwarden', 'obsidian', 'motrix', 'deepseek-harness', 'mygo-music', 'longbridge', 'orca-ade', 'pura', 'shotori')
 REPOSITORY = 'fansion314/packages'
+SHARED_BUILD_INPUTS = {
+    'scripts/package.py', 'scripts/build.sh', 'scripts/arch-dependencies.sh',
+    'scripts/build-cache.sh',
+    '.github/workflows/build-package.yml',
+}
+
+
+def discover_packages(root):
+    return tuple(sorted(path.parent.name for path in (root/'packages').glob('*/manifest.json')
+                        if path.is_file() and re.fullmatch(r'[a-z0-9][a-z0-9-]*', path.parent.name)))
+
+
+IDS = discover_packages(ROOT)
+
+
+def project_extension(project, name, default=None):
+    """Load an optional project packaging hook from this checkout."""
+    if project in IDS:
+        path = ROOT/'packages'/project/'package.py'
+        if path.is_file():
+            return runpy.run_path(str(path)).get(name, default)
+    return default
+
+
+def project_build_inputs(project):
+    paths = list(project_extension(project, 'BUILD_INPUTS', ()))
+    if (ROOT/'packages'/project/'manifest.json').is_file() and 'aur_package' in manifest(project):
+        paths.append('scripts/verify-variants.py')
+    return tuple(paths)
 
 
 def run(*args, cwd=None):
@@ -29,23 +58,18 @@ def manifest(project):
         raise ValueError('Invalid pkgrel')
     if 'upstream' in info and not re.fullmatch('[a-f0-9]{40}', info['upstream']['commit']):
         raise ValueError('Upstream must be pinned to a full commit')
-    if info.get('runtime') == 'official-binary' or project == 'orca-ade':
-        if not re.fullmatch('[a-f0-9]{64}', info['source']['sha256']):
+    if 'source' in info or info.get('runtime') == 'official-binary':
+        source = info.get('source', {})
+        if not re.fullmatch('[a-f0-9]{64}', source.get('sha256', '')):
             raise ValueError('Official binary must have a pinned SHA-256')
-        if not info['source']['url'].startswith('https://'):
+        if not source.get('url', '').startswith('https://'):
             raise ValueError('Official binary source requires HTTPS')
-    if project == 'orca-ade':
-        version = info['version']
-        if (info['upstream']['tag'] != 'v'+version or
-                info['source']['url'] != f'https://github.com/stablyai/orca/releases/download/v{version}/orca-ide_{version}_amd64.deb'):
-            raise ValueError('Orca deployment template must match the source release')
-    if project == 'shotori' and (
-            info['upstream']['tag'] != 'v'+info['version'] or info['runtime'] != 'native-rust' or
-            info['package'] != project or info.get('aur_package') != 'shotori-kwin' or info.get('legacy_versions')):
-        raise ValueError('Invalid Shotori release or package identity')
+    validate = project_extension(project, 'validate_manifest')
+    if validate:
+        validate(info)
     if 'aur_package' in info:
         names = [info['package'], info['aur_package'], *info.get('aliases', []), *info['conflicts']]
-        suffix = '-kwin' if project == 'shotori' else '-electron'
+        suffix = project_extension(project, 'VARIANT_SUFFIX', '-electron')
         if (info['aur_package'] != info['package']+suffix or
                 any(not re.fullmatch(r'[a-z0-9][a-z0-9+._-]*', s) for s in names)):
             raise ValueError('Invalid package name in variant recipe')
@@ -71,6 +95,14 @@ def parse_tag(value):
 def digest(path):
     with Path(path).open('rb') as stream:
         return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+
+def build_inputs(project):
+    if project not in IDS:
+        raise ValueError('Unknown package')
+    inputs = SHARED_BUILD_INPUTS | set(project_build_inputs(project))
+    tracked = run('git', 'ls-files', '-z', '--', 'packages/'+project, *sorted(inputs), cwd=ROOT)
+    return {name: digest(ROOT/name) for name in tracked.split('\0') if name}
 
 
 def package_relations(info, name):
@@ -131,12 +163,8 @@ def application_version(source, info):
         crate = tomllib.loads(path.read_text())['package']
         if crate['name'] != info['package']:
             raise ValueError('Unexpected Cargo package name')
-        version = crate['version']
-        if info['id'] == 'shotori':
-            workspace = tomllib.loads((Path(source)/'Cargo.toml').read_text())['workspace']
-            if version != {'workspace': True} or 'crates/shotori' not in workspace['members']:
-                raise ValueError('Expected Shotori to inherit its workspace version')
-            version = workspace['package']['version']
+        resolve = project_extension(info.get('id'), 'cargo_version')
+        version = resolve(Path(source), crate) if resolve else crate['version']
         locked = tomllib.loads((Path(source)/'Cargo.lock').read_text())['package']
         if not any(p['name'] == crate['name'] and p['version'] == version and 'source' not in p
                    for p in locked):
@@ -212,12 +240,11 @@ def prepare(project, destination):
         destination.mkdir(parents=True)
         recipes(project, destination, pacman=True)
         package = ROOT/'packages'/project
-        if project == 'bitwarden':
-            shutil.copytree(package/'.github', destination/'.github')
-            for name in ['PKGBUILD']:
-                shutil.copy2(destination/'bitwarden-electron-bin'/name, destination/name)
-        elif (package/'ci').is_dir():
+        if (package/'ci').is_dir():
             shutil.copytree(package/'ci', destination/'ci')
+        extra_prepare = project_extension(project, 'prepare_binary')
+        if extra_prepare:
+            extra_prepare(destination)
 
 
 def runtime_metadata(info):
@@ -230,11 +257,9 @@ def runtime_metadata(info):
     elif runtime in ('native-rust', 'tauri-webkitgtk'):
         if runtime == 'tauri-webkitgtk':
             metadata['webkitgtk'] = run('pkg-config', '--modversion', 'webkit2gtk-4.1')
-        elif info['id'] == 'shotori':
-            for dependency in ('gtk4', 'gtk4-layer-shell-0', 'gstreamer-1.0', 'gstreamer-app-1.0', 'gstreamer-video-1.0'):
-                metadata[dependency] = run('pkg-config', '--modversion', dependency)
         else:
-            metadata['pacman'] = run('pacman', '-Q', 'pacman')
+            probe = project_extension(info.get('id'), 'rust_runtime_metadata')
+            metadata.update(probe(run) if probe else {'pacman': run('pacman', '-Q', 'pacman')})
         metadata['rust'] = run('rustc', '--version')
         metadata['cargo'] = run('cargo', '--version')
     elif runtime == 'system-electron':
@@ -245,17 +270,14 @@ def runtime_metadata(info):
 
 
 def runtime_note(info):
+    note = project_extension(info.get('id'), 'RUNTIME_NOTE')
+    if note:
+        return note
     runtime = info.get('runtime', 'system-electron')
-    if info.get('id') == 'shotori':
-        return 'Native Rust Wayland application with KDE Plasma capture and recording support. '
     if runtime == 'native-rust':
         return 'Native Rust CLI built from pinned sources with the system libalpm. '
     if runtime == 'official-binary':
-        return ('Repackages the official stable Linux x86_64 binary without rebuilding or modifying it. '
-                'Uses system GTK3 and WebKitGTK 4.1; no Electron runtime. '
-                'Preserves the upstream com.longbridge.app.desktop application identity. '
-                'Launch with longbridge-desktop. Updates use pacman/paru; '
-                'disable automatic updates in Settings > General > Software Update. ')
+        return 'Repackages the official stable Linux x86_64 binary without rebuilding or modifying it. '
     if runtime == 'native-go':
         return ('Native Go/GTK application; no Electron or WebView runtime. '
                 'Includes the persistent interface scale setting. Updates use pacman/paru. ')
@@ -278,12 +300,10 @@ def finalize(project, archive, destination):
     bundle = destination/f"{project}-{info['version']}-{info['pkgrel']}-aur.tar.gz"
     with tarfile.open(bundle, 'w:gz') as output:
         output.add(destination/'aur', arcname='aur')
-    tracked = run('git', 'ls-files', 'packages/'+project, 'scripts/package.py', cwd=ROOT).splitlines()
     tools = {'python': ['python', '--version'], 'makepkg': ['makepkg', '--version']}
-    if info.get('runtime') != 'native-rust':
-        tools.update(node=['node', '--version'], pnpm=['pnpm', '--version'])
+    tools.update(project_extension(project, 'TOOLCHAIN', {}))
     build = {'package': info, 'packaging_commit': run('git', 'rev-parse', 'HEAD', cwd=ROOT),
-             'inputs': {name: digest(ROOT/name) for name in tracked},
+             'inputs': build_inputs(project),
              **runtime_metadata(info),
              'toolchain': {name: run(*cmd) for name, cmd in tools.items()}}
     if info.get('aur_package') and info.get('runtime', 'system-electron') == 'system-electron':
@@ -292,17 +312,10 @@ def finalize(project, archive, destination):
             text=True)
         versions = json.loads(probe)
         build['electron_runtime'] = {k: versions[k] for k in ('electron', 'node', 'modules', 'napi')}
-        if project == 'orca-ade':
-            build['toolchain'].update(bun=run('bun', '--version'), rust=run('rustc', '--version'))
     (destination/'build-info.json').write_text(json.dumps(build, indent=2)+'\n')
     assets = [destination/archive.name, bundle, destination/'build-info.json']
     (destination/'SHA256SUMS').write_text(''.join(f'{digest(p)}  {p.name}\n' for p in assets))
-    migration_note = (
-        '\nMyGo Music includes no provider plugins. Install mygo-music manually; '
-        'it does not replace MyGo CloudMusic or migrate its accounts, library, '
-        'cache or settings. The upstream dev.egoist.music identity uses a separate '
-        'data directory, and the old application data remains untouched.\n'
-        if project == 'mygo-music' else '')
+    migration_note = project_extension(project, 'MIGRATION_NOTE', '')
     project_notes = ROOT/'packages'/project/'release-notes.md'
     if project_notes.is_file():
         migration_note += '\n' + project_notes.read_text().strip() + '\n'
@@ -334,10 +347,14 @@ def main():
             p.add_argument('--pacman', action='store_true', help='Build the signed repository variant')
             p.add_argument('--checksum'); p.add_argument('--packaging-ref'); p.add_argument('--metadata', action='store_true')
     p = sub.add_parser('finalize'); p.add_argument('project', choices=IDS); p.add_argument('archive'); p.add_argument('destination')
+    p = sub.add_parser('names'); p.add_argument('project', choices=IDS)
     p = sub.add_parser('resolve'); p.add_argument('tag')
     args = parser.parse_args()
     if args.command == 'resolve':
         print(parse_tag(args.tag))
+    elif args.command == 'names':
+        info = manifest(args.project)
+        print(info.get('aur_package', info['package']), info['package'])
     elif args.command == 'recipes':
         recipes(args.project, args.destination, args.checksum, args.packaging_ref, args.metadata, args.pacman)
     elif args.command == 'finalize':

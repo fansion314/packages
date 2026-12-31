@@ -32,7 +32,28 @@ concurrency:
   group: homebrew-sync
   cancel-in-progress: false
 jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      current: ${{ steps.check.outputs.current }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - run: python3 -m unittest discover -s homebrew/scripts -p 'test_*.py' -v
+      - name: Verify both accepted Homebrew distributions
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROJECT: ${{ inputs.project }}
+        run: python3 homebrew/scripts/preflight.py --project "$PROJECT" ${{ inputs.full && '--full' || '' }}
   sync:
+    needs: preflight
+    if: ${{ !cancelled() && (needs.preflight.result != 'success' || needs.preflight.outputs.current != 'true') }}
     runs-on: macos-15
     timeout-minutes: 45
     permissions:
@@ -100,13 +121,12 @@ jobs:
       HOMEBREW_NO_INSTALL_CLEANUP: '1'
       HOMEBREW_TAP_URL: https://cnb.cool/fansionia/packages
       HOMEBREW_VERIFY_PUBLISHED: '1'
+      FULL_VERIFY: ${{ inputs.full && '1' || '0' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.sync.outputs.source_sha }}
           persist-credentials: false
-      - name: Isolate the public download cache
-        run: echo "HOMEBREW_CACHE=$RUNNER_TEMP/homebrew-cnb-public-cache" >> "$GITHUB_ENV"
       - name: Verify switching between both public origins
         run: bash homebrew/scripts/test-switch.sh
       - name: Require the public tap to match the validated content

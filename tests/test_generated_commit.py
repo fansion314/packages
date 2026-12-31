@@ -34,6 +34,7 @@ class GeneratedCommitTests(unittest.TestCase):
             self.git(other, 'commit', '-m', 'concurrent')
             self.git(other, 'push', 'origin', 'main')
             (first/'aur/packages/recipe').write_text('candidate')
+            (first/'aur/verification.json').write_text('{"schema": 1}')
             result = subprocess.run(['bash', str(SCRIPT), 'aur'], cwd=first,
                                     env={**os.environ, 'GH_TOKEN': 'test-placeholder', 'GIT_CONFIG_GLOBAL': os.devnull, 'GIT_CONFIG_NOSYSTEM': '1'}, capture_output=True, text=True)
             if conflict:
@@ -43,6 +44,7 @@ class GeneratedCommitTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(self.git(first, 'show', 'HEAD:README.md'), 'concurrent')
                 self.assertEqual(self.git(first, 'show', 'HEAD:aur/packages/recipe'), 'candidate')
+                self.assertEqual(self.git(first, 'show', 'HEAD:aur/verification.json'), '{"schema": 1}')
                 self.assertEqual(self.git(first, 'rev-parse', 'HEAD'), self.git(remote, 'rev-parse', 'main'))
                 again = subprocess.run(['bash', str(SCRIPT), 'aur'], cwd=first, capture_output=True, env={**os.environ, 'GIT_CONFIG_GLOBAL': os.devnull, 'GIT_CONFIG_NOSYSTEM': '1'})
                 self.assertEqual(again.returncode, 0)

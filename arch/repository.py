@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
 import urllib.parse
 import urllib.error
 import urllib.request
@@ -500,9 +501,38 @@ def acquire_packages(packages, previous, settings, mirror_state, directory=None,
     return selected
 
 
-def build(site, settings, active, resume=''):
+def discovery_context(commit, active, previous, state):
+    """Only reuse this workflow's signed index discovery on the exact same inputs."""
+    return hashlib.sha256(canonical([commit, active, previous, state])).hexdigest()
+
+
+def probe_result(commit, active, previous, state, packages, candidate):
+    data = canonical({
+        'context': discovery_context(commit, active, previous, state),
+        'candidate': candidate, 'packages': packages, 'time': int(time.time()),
+    })
+    # Bound both the job output and the Linux environment entry. Larger
+    # inventories fall back to fresh discovery rather than truncating.
+    return data.decode() if len(data) < 64 * 1024 else ''
+
+
+def use_probe(payload, commit, active, previous, state):
+    if not payload or not commit:
+        return None
+    result = json.loads(payload)
+    if (result['context'] != discovery_context(commit, active, previous, state)
+            or not 0 <= time.time() - result['time'] < 900):
+        print('Publication inputs changed or probe expired, discovering again')
+        return None
+    if snapshot_inputs(result['packages'])[1] != result['candidate']:
+        raise ValueError('Unexpected probe candidate')
+    print('Using signed source discovery for snapshot', result['candidate'])
+    return result['packages']
+
+
+def build(site, settings, active, resume='', probe='', commit=''):
     with tempfile.TemporaryDirectory(prefix='fansionia-inputs-') as temporary:
-        build_snapshot(site, settings, active, resume, Path(temporary))
+        build_snapshot(site, settings, active, resume, Path(temporary), probe, commit)
 
 
 def seed_database(site, settings, active, previous, database):
@@ -517,7 +547,7 @@ def seed_database(site, settings, active, previous, database):
         shutil.copy2(source, database.parent/source.name)
 
 
-def build_snapshot(site, settings, active, resume, temporary):
+def build_snapshot(site, settings, active, resume, temporary, probe='', commit=''):
     site = Path(site)
     site.mkdir(parents=True, exist_ok=True)
     previous = previous_manifest(site, active)
@@ -530,9 +560,11 @@ def build_snapshot(site, settings, active, resume, temporary):
         existing = json.loads(manifest_path.read_text())
         packages = existing['packages']
     else:
-        packages = discover(settings, previous, mirror_state)
-    if not resume and settings.get('mirror'):
-        packages = retain_upstream_rebuilds(packages, previous, settings, mirror_state)
+        packages = use_probe(probe, commit, active, previous, mirror_state)
+        if packages is None:
+            packages = discover(settings, previous, mirror_state)
+            if settings.get('mirror'):
+                packages = retain_upstream_rebuilds(packages, previous, settings, mirror_state)
     ensure_monotonic(packages, previous, settings=settings)
     reused = {}
     if previous and previous.get('trust') == trust_policy():
@@ -712,6 +744,7 @@ if __name__ == '__main__':
     parser.add_argument('--output', default='arch/generated/index.mjs')
     args = parser.parse_args()
     settings = json.loads((ROOT/'sources.json').read_text())
+    commit = os.environ.get('MAINTENANCE_COMMIT', '')
     if args.command == 'probe':
         from state import public_status, mirror_state, snapshot_manifest
         status = public_status()
@@ -730,10 +763,16 @@ if __name__ == '__main__':
         changed = candidate != active or bool(resume) or os.environ.get('REPAIR_PUBLISH') == 'true'
         print('Candidate snapshot:', candidate, 'active:', active or '(none)')
         if os.environ.get('GITHUB_OUTPUT'):
+            if not changed:
+                # Keep the policy check on the exact same public receipt.
+                write_json(Path(args.site)/'mirror-state.json', state)
             with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
                 output.write(f'changed={str(changed).lower()}\nresume={resume}\nactive={active}\n')
+                if changed and not resume and commit:
+                    payload = probe_result(commit, active, previous, state, packages, candidate)
+                    output.write('discovery='+payload+'\n')
     elif args.command == 'build':
-        build(args.site, settings, args.active, args.candidate)
+        build(args.site, settings, args.active, args.candidate, os.environ.get('SIGNED_DISCOVERY', ''), commit)
     elif args.command == 'worker':
         worker(args.site, settings, args.active, args.candidate, args.phase, args.output)
     else:
