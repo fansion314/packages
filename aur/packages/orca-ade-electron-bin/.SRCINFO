@@ -1,6 +1,6 @@
 pkgbase = orca-ade-electron-bin
 	pkgdesc = Orca agentic development environment using system Electron (prebuilt Arch package)
-	pkgver = 1.4.327
+	pkgver = 1.4.328
 	pkgrel = 1
 	url = https://github.com/stablyai/orca
 	arch = x86_64
@@ -26,9 +26,9 @@ pkgbase = orca-ade-electron-bin
 	optdepends = xorg-server-xvfb: start a virtual display for headless serve
 	optdepends = xorg-xauth: Xwayland authentication for headless serve
 	optdepends = xorg-xwayland: Xwayland support for headless serve
-	provides = orca-ade=1.4.327
-	provides = orca-ade-electron=1.4.327
-	provides = orca-ide=1.4.327
+	provides = orca-ade=1.4.328
+	provides = orca-ade-electron=1.4.328
+	provides = orca-ide=1.4.328
 	conflicts = orca-ade
 	conflicts = orca-ade-electron
 	conflicts = orca-ade-bin
@@ -38,10 +38,10 @@ pkgbase = orca-ade-electron-bin
 	conflicts = stably-orca
 	conflicts = stably-orca-bin
 	conflicts = stably-orca-git
-	noextract = orca-ade-1.4.327-1-x86_64.pkg.tar.zst
+	noextract = orca-ade-1.4.328-1-x86_64.pkg.tar.zst
 	options = !strip
 	options = !debug
-	source = https://github.com/fansion314/packages/releases/download/orca-ade-v1.4.327-1/orca-ade-1.4.327-1-x86_64.pkg.tar.zst
-	sha256sums = 6d78a07ec8c8774d932b479f19e2f2bfc6e2e3a4fd4a8e7ab96029874effe0d0
+	source = https://github.com/fansion314/packages/releases/download/orca-ade-v1.4.328-1/orca-ade-1.4.328-1-x86_64.pkg.tar.zst
+	sha256sums = d8daf0b2934b0cc249d96e664111c69dc452120798a40ef6ad5a73844ac40501
 
 pkgname = orca-ade-electron-bin

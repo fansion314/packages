@@ -1,26 +1,26 @@
 {
   "repository": "fansion314/packages",
-  "reference": "orca-ade-v1.4.327-1",
+  "reference": "orca-ade-v1.4.328-1",
   "packages": {
     "orca-ade-electron": {
-      "version": "0:1.4.327-1",
+      "version": "0:1.4.328-1",
       "files": {
-        ".SRCINFO": "c1ba2b428adcbb2752c490728cf171127ffe4dbe06cff80e0492a11e4c133173",
-        "PKGBUILD": "a5a09a11e13dc0d605b61f3366f2d185ec278fba86cc27e8530e3c3dda761ec7"
+        ".SRCINFO": "3f40054bed7058a3fa2254c75a25333a4b06c0aa3500c5db2b833eb92e2259c7",
+        "PKGBUILD": "46cd2518b655812d5d01ac55cd2990f891b85f9ce7d810367b6e28555d7f15d7"
       },
       "assets": []
     },
     "orca-ade-electron-bin": {
-      "version": "0:1.4.327-1",
+      "version": "0:1.4.328-1",
       "files": {
-        ".SRCINFO": "228f24af92b842c3237acb90472e2f26c9b7fca6a7777614d6587dd2bfde8189",
-        "PKGBUILD": "ee53e3351d6a246fc3b6115fa4906fa53fc63abbc9b5c0169a1fc4001d68db89"
+        ".SRCINFO": "936b1d284ca529462567d77128467fac4aea24a26e9fba20da4fd6ede2de1f83",
+        "PKGBUILD": "ce27c9fe73cf0d24082832b0649292233829e82ea19eb292ea9262d040c9e4ca"
       },
       "assets": [
         {
-          "url": "https://github.com/fansion314/packages/releases/download/orca-ade-v1.4.327-1/orca-ade-1.4.327-1-x86_64.pkg.tar.zst",
-          "sha256": "6d78a07ec8c8774d932b479f19e2f2bfc6e2e3a4fd4a8e7ab96029874effe0d0",
-          "size": 231181900
+          "url": "https://github.com/fansion314/packages/releases/download/orca-ade-v1.4.328-1/orca-ade-1.4.328-1-x86_64.pkg.tar.zst",
+          "sha256": "d8daf0b2934b0cc249d96e664111c69dc452120798a40ef6ad5a73844ac40501",
+          "size": 232779949
         }
       ]
     }
