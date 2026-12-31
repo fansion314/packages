@@ -19,6 +19,7 @@ jobs:
   resolve:
     runs-on: ubuntu-24.04
     outputs:
+      published: ${{ steps.ci.outputs.published }}
       ci_run: ${{ steps.ci.outputs.run }}
       ci_artifact: ${{ steps.ci.outputs.artifact }}
       package: ${{ steps.resolve.outputs.package }}
@@ -56,7 +57,7 @@ jobs:
           PYTHONPATH="$PWD/scripts" python3 "$RUNNER_TEMP/release_input.py" select "$PACKAGE"
   package:
     needs: resolve
-    if: needs.resolve.outputs.ci_artifact == ''
+    if: needs.resolve.outputs.published != 'true' && needs.resolve.outputs.ci_artifact == ''
     uses: ./.github/workflows/build-package.yml
     with:
       package: ${{ needs.resolve.outputs.package }}
@@ -121,7 +122,10 @@ jobs:
           python3 scripts/publish.py "$PACKAGE" "$SOURCE_COMMIT"
   sync:
     needs: [publish, resolve]
-    if: "!cancelled() && needs.publish.result == 'success' && needs.resolve.result == 'success'"
+    if: >-
+      !cancelled() && needs.resolve.result == 'success' &&
+      (needs.publish.result == 'success' ||
+       (needs.resolve.outputs.published == 'true' && needs.publish.result == 'skipped'))
     runs-on: ubuntu-24.04
     permissions:
       contents: read

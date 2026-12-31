@@ -90,6 +90,52 @@ def select(project, commit):
     return run['id'], artifact['id']
 
 
+def published(project, commit):
+    """A retry of a completed public release must never generate new bytes."""
+    info = package.manifest(project)
+    tag = package.tag(info)
+    result = subprocess.run(['gh', 'api', '-H', 'Cache-Control: no-cache',
+                             f'repos/{REPO}/releases/tags/{tag}'], capture_output=True)
+    if result.returncode:
+        if b'HTTP 404' in result.stderr:
+            return False
+        raise RuntimeError('Cannot establish current release status')
+    release = json.loads(result.stdout)
+    if release['draft']:
+        return False
+    if release['tag_name'] != tag or api('commits/'+tag)['sha'] != commit:
+        raise ValueError('Public release tag moved')
+    # Reuse original bytes on the read-only runner, including the signature.
+    # No access to private keys or release write permissions is needed here.
+    archive, bundle = filenames(info)
+    signature = archive+'.sig'
+    expected = {archive, bundle, signature, 'SHA256SUMS', 'build-info.json'}
+    assets = {a['name']: a['digest'] for a in release['assets']}
+    if set(assets) != expected or len(assets) != len(release['assets']):
+        raise ValueError('Incomplete public release')
+    with tempfile.TemporaryDirectory() as temp:
+        directory = Path(temp)/'public'
+        directory.mkdir()
+        args = ['gh', 'release', 'download', tag, '--repo', REPO, '--dir', str(directory)]
+        for name in sorted(expected):
+            args.extend(['--pattern', name])
+        subprocess.run(args, check=True)
+        for name, digest in assets.items():
+            if digest != 'sha256:'+package.digest(directory/name):
+                raise ValueError('Public release digest mismatch')
+        signers = json.loads(Path('arch/keys/signers.json').read_text())
+        status = subprocess.check_output(['gpgv', '--status-fd', '1', '--keyring',
+                                          str(Path('arch/keys/fansionia.gpg').resolve()),
+                                          directory/signature, directory/archive], text=True)
+        if not any(line.startswith('[GNUPG:] VALIDSIG '+signers[REPO]+' ') for line in status.splitlines()):
+            raise ValueError('Unexpected public release signing subkey')
+        (directory/signature).rename(Path(temp)/signature)
+        (directory/'notes.md').write_text(release.get('body') or '')
+        verify(project, commit, directory)
+    print('Verified existing public release without rebuilding or signing:', tag)
+    return True
+
+
 def fields(data):
     result = {}
     for line in data.decode().splitlines():
@@ -141,11 +187,16 @@ def check_bundle(info, bundle, archive, checksum):
                 raise ValueError('Unexpected source recipe reference')
 
 
+def filenames(info):
+    version = info['version'].replace('-', '')+'-'+str(info['pkgrel'])
+    return (f"{info['package']}-{version}-x86_64.pkg.tar.zst",
+            f"{info['id']}-{info['version']}-{info['pkgrel']}-aur.tar.gz")
+
+
 def verify(project, commit, directory):
     info = package.manifest(project)
     version = info['version'].replace('-', '')+'-'+str(info['pkgrel'])
-    archive = f"{info['package']}-{version}-x86_64.pkg.tar.zst"
-    bundle = f"{project}-{info['version']}-{info['pkgrel']}-aur.tar.gz"
+    archive, bundle = filenames(info)
     assets = {archive, bundle, 'build-info.json'}
     required = assets | {'notes.md', 'SHA256SUMS'}
     files = list(directory.iterdir())
@@ -182,6 +233,10 @@ def main():
     if os.environ['GITHUB_REPOSITORY'] != REPO or commit != os.environ['SOURCE_COMMIT']:
         raise ValueError('Unexpected repository or checkout')
     if args.action in ('select', 'rehearse'):
+        if args.action == 'select' and published(args.project, commit):
+            with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+                output.write('published=true\n')
+            return
         # Historical tags predate the verified build contract. Never reuse
         # legacy CI artifacts from a different packaging reference.
         match = select(args.project, commit) if hasattr(package, 'build_inputs') else None

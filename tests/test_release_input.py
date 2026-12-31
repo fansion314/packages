@@ -159,3 +159,42 @@ class UnsignedInputs(unittest.TestCase):
     def test_reject_tampered_template_even_with_matching_bundle_digest(self):
         with tempfile.TemporaryDirectory() as tmp, self.assertRaisesRegex(ValueError, 'template'):
             self.verify('motrix', SHA, *self.fixture(Path(tmp), 'motrix', bad_recipe=True))
+
+    def test_existing_release_reuses_original_signed_bytes_without_writes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path, pkginfo = self.fixture(Path(tmp), 'pura')
+            (path/'notes.md').unlink()
+            archive, _ = gate.filenames(package.manifest('pura'))
+            (path/(archive+'.sig')).write_bytes(b'signature')
+            response = dict(tag_name=package.tag(package.manifest('pura')), draft=False,
+                            assets=[dict(name=p.name, digest='sha256:'+package.digest(p)) for p in path.iterdir()])
+
+            def run(args, **kwargs):
+                if args[:2] == ['gh', 'api']:
+                    return gate.subprocess.CompletedProcess(args, 0, json.dumps(response).encode())
+                self.assertEqual(args[:3], ['gh', 'release', 'download'])
+                destination = Path(args[args.index('--dir')+1])
+                for source in path.iterdir():
+                    (destination/source.name).write_bytes(source.read_bytes())
+
+            expected = json.loads((ROOT/'arch/keys/signers.json').read_text())[gate.REPO]
+            with patch.object(gate.subprocess, 'run', side_effect=run), \
+                    patch.object(gate, 'api', return_value={'sha': SHA}), \
+                    patch.object(gate, 'verify') as verify, \
+                    patch.object(gate.subprocess, 'check_output', return_value='[GNUPG:] VALIDSIG '+expected+' 0') as gpg:
+                self.assertTrue(gate.published('pura', SHA))
+                verify.assert_called_once()
+                gpg.return_value = '[GNUPG:] VALIDSIG unexpected 0'
+                with self.assertRaisesRegex(ValueError, 'subkey'):
+                    gate.published('pura', SHA)
+                response['assets'][0]['digest'] = 'sha256:'+'0'*64
+                with self.assertRaisesRegex(ValueError, 'digest'):
+                    gate.published('pura', SHA)
+
+    def test_only_confirmed_absence_allows_a_new_release(self):
+        error = gate.subprocess.CompletedProcess([], 1, b'', b'gh: Not Found (HTTP 404)')
+        with patch.object(gate.subprocess, 'run', return_value=error):
+            self.assertFalse(gate.published('pura', SHA))
+            error.stderr = b'gh: Service Unavailable (HTTP 503)'
+            with self.assertRaisesRegex(RuntimeError, 'release status'):
+                gate.published('pura', SHA)
