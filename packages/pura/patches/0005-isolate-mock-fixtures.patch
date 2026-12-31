@@ -1,22 +1,54 @@
 diff --git a/tests/common/mod.rs b/tests/common/mod.rs
 --- a/tests/common/mod.rs
 +++ b/tests/common/mod.rs
-@@ -13,6 +13,13 @@ async fn run(run_args: &[&str], repo: bool) -> Result<(TempDir, i32)> {
-     let tmp = TempDir::new().unwrap();
+@@ -5,14 +5,24 @@
+ use std::env::var;
+ use std::fs;
+ use std::io::Write;
+-use std::path::Path;
+ use std::process::Command;
+ use tempfile::TempDir;
+ 
+ async fn run(run_args: &[&str], repo: bool) -> Result<(TempDir, i32)> {
+-    let tmp = TempDir::new().unwrap();
++    // Each test writes to its own root. Only complete archives are linked
++    // into the secondary cache, on the same filesystem as the test roots.
++    let manifest = std::path::PathBuf::from(var("CARGO_MANIFEST_DIR")?);
++    let cache = manifest.join("target/mock-pkg");
++    fs::create_dir_all(&cache)?;
++    let tmp = TempDir::new_in(manifest.join("target"))?;
      let dir = tmp.path();
 -    let testdata = Path::new(&var("CARGO_MANIFEST_DIR").unwrap()).join("testdata");
-+    // pacman and makepkg write to both pkg/ and clone/ during these tests.
 +    let testdata = dir.join("testdata");
 +    let status = Command::new("cp")
 +        .arg("-a")
-+        .arg(Path::new(&var("CARGO_MANIFEST_DIR")?).join("testdata"))
++        .arg(manifest.join("testdata"))
 +        .arg(&testdata)
 +        .status()?;
 +    assert!(status.success());
  
      let status = Command::new("cp")
          .arg("-rp")
-@@ -141,5 +148,5 @@ async fn run(run_args: &[&str], repo: bool) -> Result<(TempDir, i32)> {
+@@ -59,7 +69,6 @@
+     }
+ 
+     std::fs::create_dir_all(dir.join("cache/pkg"))?;
+-    let _ = std::fs::create_dir_all(testdata.join("pkg"));
+ 
+     let mut file = fs::OpenOptions::new()
+         .append(true)
+@@ -83,7 +92,7 @@
+         CacheDir = {}",
+         dir.join("db").to_str().unwrap(),
+         dir.join("cache/pkg").to_str().unwrap(),
+-        testdata.join("pkg").to_str().unwrap()
++        cache.to_str().unwrap()
+     )?;
+ 
+     if repo {
+@@ -139,8 +148,8 @@
+ 
+     let execute = |args: &[&str]| -> Result<i32> {
          let status = Command::new(env!("CARGO_BIN_EXE_pura"))
 -            .current_dir(env!("CARGO_MANIFEST_DIR"))
 -            .env("CARGO_MANIFEST_DIR", env!("CARGO_MANIFEST_DIR"))
@@ -24,3 +56,17 @@ diff --git a/tests/common/mod.rs b/tests/common/mod.rs
 +            .env("CARGO_MANIFEST_DIR", dir)
              .env("TOKIO_WORKER_THREADS", "1")
              .env("PACMAN", "true")
+             .env("PACMAN_CONF", dir.join("pacman.conf"))
+@@ -196,7 +205,11 @@
+ 
+         let name = path.file_name().unwrap().to_str().unwrap();
+         if name.ends_with(".pkg.tar.zst") {
+-            let _ = std::fs::rename(&path, testdata.join("pkg").join(name));
++            if let Err(error) = fs::hard_link(&path, cache.join(name)) {
++                if error.kind() != std::io::ErrorKind::AlreadyExists {
++                    return Err(error.into());
++                }
++            }
+         }
+     }
+ 

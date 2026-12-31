@@ -32,7 +32,8 @@ check() {
   export CARGO_TARGET_DIR="$PWD/target" OPENSSL_STATIC=0
   cargo test --locked --features git,generate --lib --test startup
   if [[ ${PURA_RUN_MOCK_TESTS:-0} == 1 ]]; then
-    # Each mock test gets a private testdata tree, including the package and clone caches.
+    # Keep mutable fixtures private and reuse only complete archive downloads.
+    python "$srcdir/packaging/packages/pura/seed-mock.py"
     cargo test --locked --features git,generate,mock -- --test-threads=3
   fi
 }
