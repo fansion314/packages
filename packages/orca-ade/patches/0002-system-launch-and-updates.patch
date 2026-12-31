@@ -83,16 +83,16 @@ diff --git a/src/main/ripgrep/bundled-ripgrep-path.ts b/src/main/ripgrep/bundled
 diff --git a/src/main/updater/linux-package/linux-update-package-type.ts b/src/main/updater/linux-package/linux-update-package-type.ts
 --- a/src/main/updater/linux-package/linux-update-package-type.ts
 +++ b/src/main/updater/linux-package/linux-update-package-type.ts
-@@ -5,7 +5,7 @@
- import { hasTrustedPackageManagerFor } from './linux-package-install-command'
+@@ -9,7 +9,7 @@
+ import { isLinuxRepoConfigured } from './linux-repo-detection'
  import type { LinuxRootPackageType } from '../../../shared/updater/update-status-types'
  
 -export type LinuxPackageType = LinuxRootPackageType | 'non-root' | 'unusable'
 +export type LinuxPackageType = LinuxRootPackageType | 'pacman' | 'non-root' | 'unusable'
  
- const MARKER_MAX_BYTES = 256
- let cachedPackageType: LinuxPackageType | undefined
-@@ -66,11 +66,11 @@
+ export type LinuxExternallyManagedOptions = {
+   version?: string
+@@ -77,11 +77,11 @@
  
  const parseMarker = (raw: string): LinuxPackageType => {
    const value = raw.trim()
@@ -106,24 +106,16 @@ diff --git a/src/main/updater/linux-package/linux-update-package-type.ts b/src/m
  }
  
  function parseMarkerBuffer(buf: Buffer, bytesRead: number): LinuxPackageType {
-@@ -158,11 +158,12 @@
-   if (cachedExternallyManaged === undefined) {
-     const packageType = getLinuxRootPackageType()
-     cachedExternallyManaged =
--      packageType !== null &&
--      (!hasTrustedPackageManagerFor(packageType) ||
--        // Why: Arch ships dpkg, and a pacman package built from our .deb keeps the deb marker.
--        // `dpkg -i` there unpacks over pacman's files before its dependency check fails.
--        (packageType === 'deb' && !existsSync(DPKG_FILE_LIST)))
-+      getLinuxPackageType() === 'pacman' ||
-+      (packageType !== null &&
-+        (!hasTrustedPackageManagerFor(packageType) ||
-+          // Why: Arch ships dpkg, and a pacman package built from our .deb keeps the deb marker.
-+          // `dpkg -i` there unpacks over pacman's files before its dependency check fails.
-+          (packageType === 'deb' && !existsSync(DPKG_FILE_LIST))))
+@@ -189,6 +189,9 @@
+   options: LinuxExternallyManagedOptions = {}
+ ): Promise<boolean> {
+   const packageType = await readLinuxPackageType()
++  if (packageType === 'pacman') {
++    return true
++  }
+   if (packageType !== 'deb' && packageType !== 'rpm') {
+     return false
    }
-   return cachedExternallyManaged
- }
 diff --git a/src/main/updater/install/install-requests.ts b/src/main/updater/install/install-requests.ts
 --- a/src/main/updater/install/install-requests.ts
 +++ b/src/main/updater/install/install-requests.ts

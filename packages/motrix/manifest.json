@@ -1,7 +1,7 @@
 {
   "id": "motrix",
-  "version": "2.7.1",
-  "pkgrel": 2,
+  "version": "2.7.3",
+  "pkgrel": 1,
   "package": "motrix",
   "aur_package": "motrix-electron",
   "aliases": ["motrix2"],
@@ -26,8 +26,8 @@
   ],
   "upstream": {
     "repository": "agalwood/Motrix",
-    "tag": "v2.7.1",
-    "commit": "df815ca0056ade28dd255c25b4c8f356dd50df95"
+    "tag": "v2.7.3",
+    "commit": "61172b38bf416d8dbeb3754af67fa2d0fcc256cd"
   },
   "import": {
     "repository": "fansion314/Motrix",
