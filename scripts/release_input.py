@@ -239,12 +239,16 @@ def resume_artifact(artifact_id, tag):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['select', 'resume', 'check', 'check-ci', 'rehearse'])
+    parser.add_argument('action', choices=['select', 'resume', 'check', 'check-ci', 'rehearse', 'check-public'])
     parser.add_argument('project', choices=package.IDS)
     args = parser.parse_args()
     commit = package.run('git', 'rev-parse', 'HEAD')
     if os.environ['GITHUB_REPOSITORY'] != REPO or commit != os.environ['SOURCE_COMMIT']:
         raise ValueError('Unexpected repository or checkout')
+    if args.action == 'check-public':
+        if not published(args.project, commit, Path(os.environ['RUNNER_TEMP'])/'release-trust'):
+            raise ValueError('No completed public release for this version')
+        return
     if args.action in ('select', 'resume'):
         tag = package.tag(package.manifest(args.project))
         if tag != os.environ['RELEASE_TAG'] or package.run('git', 'rev-parse', 'refs/tags/'+tag+'^{commit}') != commit:
