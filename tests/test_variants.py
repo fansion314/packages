@@ -23,11 +23,12 @@ class ArchiveTests(unittest.TestCase):
         info = {'package': 'app', 'aur_package': 'app-electron', 'version': '1.0.0',
                 'pkgrel': 2, 'legacy_versions': ['1.0.0-1'], 'conflicts': ['app-bin']}
         names = ['app', 'app-electron', 'app-electron-bin']
-        def fixture(folder, name, body=b'app', bad_replace=False):
+        def fixture(folder, name, body=b'app', bad_replace=False, dependencies=('electron',)):
             folder.mkdir(parents=True, exist_ok=True)
             data = BytesIO()
             path = folder/(name+'-1.0.0-2-x86_64.pkg.tar.zst')
-            meta = f'pkgname = {name}\npkgver = 1.0.0-2\narch = x86_64\ndepend = electron\n'
+            meta = f'pkgname = {name}\npkgver = 1.0.0-2\narch = x86_64\n'
+            meta += ''.join(f'depend = {dependency}\n' for dependency in dependencies)
             if name == 'app' or bad_replace:
                 meta += 'replaces = app-electron=1.0.0-1\n'
             for other in names+['app-bin']:
@@ -56,3 +57,13 @@ class ArchiveTests(unittest.TestCase):
             fixture(root/names[2], names[2], bad_replace=True)
             with self.assertRaisesRegex(ValueError, 'replacement metadata'):
                 variants.verify('app', base, root, root)
+
+            validate = variants.project_extension('shotori', 'validate_variant_runtime')
+            dependencies = ('gtk4>=4.14', 'gtk4-layer-shell', 'gstreamer', 'gst-plugins-base-libs', 'wayland')
+            base = fixture(root, names[0], dependencies=dependencies)
+            variants.inspect_package(base, names[0], '1.0.0-2', 'native-rust', validate)
+            for wrong in [dependencies[:-1], (*dependencies, 'electron>=44')]:
+                with self.subTest(dependencies=wrong):
+                    base = fixture(root, names[0], dependencies=wrong)
+                    with self.assertRaisesRegex(ValueError, 'Wrong package identity, runtime'):
+                        variants.inspect_package(base, names[0], '1.0.0-2', 'native-rust', validate)

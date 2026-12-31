@@ -1,0 +1,26 @@
+diff --git a/tests/common/mod.rs b/tests/common/mod.rs
+--- a/tests/common/mod.rs
++++ b/tests/common/mod.rs
+@@ -13,6 +13,13 @@ async fn run(run_args: &[&str], repo: bool) -> Result<(TempDir, i32)> {
+     let tmp = TempDir::new().unwrap();
+     let dir = tmp.path();
+-    let testdata = Path::new(&var("CARGO_MANIFEST_DIR").unwrap()).join("testdata");
++    // pacman and makepkg write to both pkg/ and clone/ during these tests.
++    let testdata = dir.join("testdata");
++    let status = Command::new("cp")
++        .arg("-a")
++        .arg(Path::new(&var("CARGO_MANIFEST_DIR")?).join("testdata"))
++        .arg(&testdata)
++        .status()?;
++    assert!(status.success());
+ 
+     let status = Command::new("cp")
+         .arg("-rp")
+@@ -141,5 +148,5 @@ async fn run(run_args: &[&str], repo: bool) -> Result<(TempDir, i32)> {
+         let status = Command::new(env!("CARGO_BIN_EXE_pura"))
+-            .current_dir(env!("CARGO_MANIFEST_DIR"))
+-            .env("CARGO_MANIFEST_DIR", env!("CARGO_MANIFEST_DIR"))
++            .current_dir(dir)
++            .env("CARGO_MANIFEST_DIR", dir)
+             .env("TOKIO_WORKER_THREADS", "1")
+             .env("PACMAN", "true")

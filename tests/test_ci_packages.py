@@ -1,6 +1,8 @@
 import importlib.util
 from pathlib import Path
+import tempfile
 import unittest
+from unittest.mock import patch
 
 spec = importlib.util.spec_from_file_location(
     'ci_packages', Path(__file__).resolve().parents[1]/'scripts/ci-packages.py')
@@ -28,6 +30,25 @@ class BuildScopeTests(unittest.TestCase):
         for path in ci.SHARED_BUILD_INPUTS:
             with self.subTest(path=path):
                 self.assertEqual(ci.affected([path, 'packages/mygo-music/manifest.json']), list(ci.IDS))
+
+    def test_package_specific_ci_inputs_select_their_owners(self):
+        for path, project in [('scripts/dsh-quality.sh', 'deepseek-harness'),
+                              ('scripts/prefetch-orca.sh', 'orca-ade'),
+                              ('packages/deepseek-harness/quality.sh', 'deepseek-harness')]:
+            with self.subTest(path=path):
+                self.assertEqual(ci.affected([path]), [project])
+
+    def test_new_manifest_is_discovered_without_a_shared_package_list(self):
+        import package
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            app = root/'packages/new-app'
+            app.mkdir(parents=True)
+            (app/'manifest.json').write_text('{}')
+            (app.parent/'no-manifest').mkdir()
+            self.assertEqual(package.discover_packages(root), ('new-app',))
+            with patch.object(ci, 'IDS', package.discover_packages(root)):
+                self.assertEqual(ci.affected(['packages/new-app/recipes/new-app/PKGBUILD']), ['new-app'])
 
     def test_distribution_and_static_tests_need_no_application_build(self):
         self.assertEqual(ci.affected(['arch/sources.json', 'aur/scripts/sync.py', 'tests/test_package.py']), [])

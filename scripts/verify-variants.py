@@ -3,14 +3,15 @@
 from collections import defaultdict
 import hashlib
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tarfile
 
-from package import manifest
+from package import manifest, project_extension
 
 
-def inspect_package(path, name, version, runtime='system-electron'):
+def inspect_package(path, name, version, runtime='system-electron', validate_runtime=None):
     fields = defaultdict(list)
     payload = {}
     with subprocess.Popen(['zstd', '-dc', str(path)], stdout=subprocess.PIPE) as process:
@@ -41,10 +42,11 @@ def inspect_package(path, name, version, runtime='system-electron'):
             pass
         if process.wait():
             raise ValueError('Could not decompress '+str(path))
-    dependencies = {d.split('>')[0].split('=')[0] for d in fields['depend']}
+    dependencies = {re.split(r'[<>=]', d, maxsplit=1)[0] for d in fields['depend']}
     valid_runtime = (runtime == 'system-electron' and 'electron' in fields['depend']) or (
-        runtime == 'native-rust' and 'electron' not in dependencies and
-        {'gtk4', 'gtk4-layer-shell', 'gstreamer', 'gst-plugins-base-libs', 'wayland'} <= dependencies)
+        runtime == 'native-rust' and 'electron' not in dependencies)
+    if validate_runtime:
+        valid_runtime = valid_runtime and validate_runtime(dependencies)
     if (fields['pkgname'] != [name] or fields['pkgver'] != [version] or
             fields['arch'] != ['x86_64'] or not valid_runtime or not payload):
         raise ValueError('Wrong package identity, runtime or empty payload: '+str(path))
@@ -59,8 +61,9 @@ def verify(project, archive, directory, aur):
     paths = {short: Path(archive), source: Path(directory)/f'{source}-{version}-x86_64.pkg.tar.zst',
              binary: Path(aur)/binary/f'{binary}-{version}-x86_64.pkg.tar.zst'}
     baseline = None
+    validate_runtime = project_extension(project, 'validate_variant_runtime')
     for name, path in paths.items():
-        fields, payload = inspect_package(path, name, version, info.get('runtime', 'system-electron'))
+        fields, payload = inspect_package(path, name, version, info.get('runtime', 'system-electron'), validate_runtime)
         expected = {source+'='+v for v in info.get('legacy_versions', [])} if name == short else set()
         conflicts = set(paths).difference([name]) | set(info['conflicts'])
         if set(fields['replaces']) != expected or set(fields['conflict']) != conflicts:

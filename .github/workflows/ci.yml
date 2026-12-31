@@ -20,6 +20,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Select affected application builds
         id: scope
         env:
@@ -35,7 +36,10 @@ jobs:
       - run: python3 arch/upstream.py keyring --check
       - run: node --test arch/tests/*.test.mjs
       - name: Check shell syntax
-        run: find scripts homebrew/scripts aur/scripts packages -type f -name '*.sh' -exec bash -n {} \;
+        run: |
+          while IFS= read -r -d '' script; do
+            bash -n "$script"
+          done < <(find scripts homebrew/scripts aur/scripts packages arch -type f -name '*.sh' -print0)
   packages:
     needs: static
     if: needs.static.outputs.has_packages == 'true'

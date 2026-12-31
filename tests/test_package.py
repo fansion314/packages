@@ -82,20 +82,48 @@ class PackageTests(unittest.TestCase):
                     package.parse_tag(invalid)
 
     def test_source_recipes_pin_upstream_and_packaging_inputs(self):
+        commit = 'c'*40
         with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
             for name in ['motrix', 'deepseek-harness', 'mygo-music', 'orca-ade', 'pura', 'shotori']:
-                package.recipes(name, directory, 'a'*64)
+                package.recipes(name, work/'public', 'a'*64)
+                package.recipes(name, work/'build', packaging_ref='commit='+commit, pacman=True)
                 info = package.manifest(name)
                 base = info.get('aur_package', info['package'])
-                recipe = (Path(directory)/base/'PKGBUILD').read_text()
-                binary = (Path(directory)/(base+'-bin')/'PKGBUILD').read_text()
+                recipe = (work/'public'/base/'PKGBUILD').read_text()
+                pinned = (work/'build'/base/'PKGBUILD').read_text()
+                binary = (work/'public'/(base+'-bin')/'PKGBUILD').read_text()
                 self.assertIn('#commit='+info['upstream']['commit'], recipe)
-                self.assertIn('tag='+package.tag(info), recipe)
+                self.assertIn('#commit='+info['upstream']['commit'], pinned)
+                self.assertIn("_packaging_ref='commit="+commit+"'", pinned)
+                self.assertIn("_packaging_ref='tag="+package.tag(info)+"'", recipe)
                 self.assertIn(f'package.py" apply {name}', recipe)
                 sources = subprocess.check_output(['bash', '-c', binary+'\nprintf \"%s\\n\" \"${source[@]}\" \"${source_x86_64[@]}\"'], text=True)
                 self.assertIn('/packages/releases/download/'+package.tag(info), sources)
                 self.assertIn("sha256sums=('"+'a'*64+"')", binary)
                 subprocess.run(['bash', '-n'], input=recipe, text=True, check=True)
+
+    def test_input_receipt_hashes_shared_and_project_files(self):
+        inputs = ['packages/orca-ade/manifest.json', 'scripts/build-cache.sh', 'scripts/prefetch-orca.sh']
+        with patch.object(package, 'run', return_value='\0'.join(inputs)+'\0') as run, \
+             patch.object(package, 'digest', side_effect=lambda path: path.name):
+            self.assertEqual(package.build_inputs('orca-ade'), {
+                name: Path(name).name for name in inputs})
+        pathspec = run.call_args.args
+        self.assertIn('packages/orca-ade', pathspec)
+        self.assertIn('scripts/build-cache.sh', pathspec)
+        self.assertIn('scripts/prefetch-orca.sh', pathspec)
+        self.assertNotIn('scripts/dsh-quality.sh', pathspec)
+
+    def test_package_hooks_leave_the_checkout_clean(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            hook = root/'packages/fixture-app/package.py'
+            hook.parent.mkdir(parents=True)
+            hook.write_text('BUILD_INPUTS = ("scripts/fixture.sh",)\n')
+            with patch.object(package, 'ROOT', root), patch.object(package, 'IDS', ('fixture-app',)):
+                self.assertEqual(package.project_build_inputs('fixture-app'), ('scripts/fixture.sh',))
+            self.assertEqual(list(hook.parent.iterdir()), [hook])
 
     def test_pura_version_requires_a_matching_local_crate(self):
         info = package.manifest('pura')
