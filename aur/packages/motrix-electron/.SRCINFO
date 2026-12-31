@@ -1,7 +1,7 @@
 pkgbase = motrix-electron
 	pkgdesc = Motrix download manager using system Electron and bundled Motrix aria2
-	pkgver = 2.7.1
-	pkgrel = 2
+	pkgver = 2.7.3
+	pkgrel = 1
 	url = https://github.com/fansion314/packages
 	arch = x86_64
 	license = MIT
@@ -18,8 +18,8 @@ pkgbase = motrix-electron
 	depends = xdg-utils
 	optdepends = libayatana-appindicator: system tray integration
 	optdepends = ffmpeg: media downloads
-	provides = motrix=2.7.1
-	provides = motrix2=2.7.1
+	provides = motrix=2.7.3
+	provides = motrix2=2.7.3
 	conflicts = motrix
 	conflicts = motrix-electron-bin
 	conflicts = motrix-bin
@@ -29,8 +29,8 @@ pkgbase = motrix-electron
 	conflicts = motrix2-bin
 	options = !strip
 	options = !debug
-	source = Motrix::git+https://github.com/agalwood/Motrix.git#commit=df815ca0056ade28dd255c25b4c8f356dd50df95
-	source = packaging::git+https://github.com/fansion314/packages.git#tag=motrix-v2.7.1-2
+	source = Motrix::git+https://github.com/agalwood/Motrix.git#commit=61172b38bf416d8dbeb3754af67fa2d0fcc256cd
+	source = packaging::git+https://github.com/fansion314/packages.git#tag=motrix-v2.7.3-1
 	sha256sums = SKIP
 	sha256sums = SKIP
 
