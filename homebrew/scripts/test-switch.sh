@@ -40,4 +40,7 @@ PY
   brew reinstall --formula "$tap_name/mihomomo"
   brew test "$tap_name/mihomomo"
 done
+if [[ ${FULL_VERIFY:-0} != 1 ]]; then
+  python3 "$(dirname "$0")/switch_cache.py" capture "$tap"
+fi
 brew uninstall --formula "$tap_name/mihomomo"

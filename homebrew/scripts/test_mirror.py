@@ -205,11 +205,33 @@ class HomebrewMirrorTests(unittest.TestCase):
         (self.source/'unrelated.txt').write_text('maintenance only')
         self.run_git(self.source, 'add', '.')
         self.run_git(self.source, 'commit', '-m', 'unrelated')
-        with patch.object(mirror, 'source_files') as source, patch.object(mirror, 'verify_remote') as verify:
+        with patch.object(mirror, 'source_files') as source, patch.object(mirror, 'verify_remote') as verify, \
+                patch.object(mirror, 'public_object') as public:
             result = mirror.prepare(self.root/'accepted', self.source, str(self.remote), self.client)
         self.assertFalse(result['needed'])
+        self.assertEqual(public.call_count, 8)
         source.assert_not_called()
         verify.assert_not_called()
+
+    def test_accepted_snapshot_with_missing_public_attachment_needs_repair(self):
+        self.prepare()
+        self.publish()
+        identity = json.loads((self.candidate/mirror.PROVENANCE).read_text())['identity']
+        with patch.object(mirror, 'REMOTE', str(self.remote)), patch.dict(os.environ, CNB_MIRROR_TOKEN='test-only'):
+            mirror.accept(self.candidate, identity)
+        missing = self.records['mihomomo']['asset']
+        del self.client.assets[(mirror.sync.cnb_tag('mihomomo', self.records['mihomomo']), missing)]
+
+        def public(url, size):
+            if url.endswith('/'+missing):
+                raise OSError('missing attachment')
+
+        with patch.object(mirror, 'source_files', side_effect=self.files), \
+                patch.object(mirror, 'verify_remote') as verify, patch.object(mirror, 'public_object', side_effect=public):
+            result = mirror.prepare(self.root/'repair', self.source, str(self.remote), self.client)
+        self.assertTrue(result['needed'])
+        verify.assert_called_once_with(mirror.sync.cnb_url('mihomomo', self.records['mihomomo']),
+                                       self.records['mihomomo']['sha256'])
 
     def test_public_failure_keeps_retry_required_but_reuses_verified_attachments(self):
         self.prepare()

@@ -34,6 +34,10 @@ for project in "${projects[@]}"; do
       pi --version
       ;;
     mihomomo)
+      if [[ ${HOMEBREW_VERIFY_PUBLISHED:-0} == 1 && ${FULL_VERIFY:-0} != 1 &&
+            ${HOMEBREW_TAP_URL:-} == https://cnb.cool/fansionia/packages ]]; then
+        python3 "$(dirname "$0")/switch_cache.py" seed "$tap"
+      fi
       # Exercise an actual upgrade using the same verified archive under an older
       # synthetic version; the tap is disposable CI state.
       cp "$tap/Formula/mihomomo.rb" "$RUNNER_TEMP/mihomomo.rb"

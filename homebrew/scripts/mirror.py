@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Publish a verified Homebrew distribution snapshot and its immutable CNB assets."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import importlib.util
 import json
@@ -186,12 +187,94 @@ def managed_files(records):
     return result
 
 
+def source_records(source):
+    records = {}
+    for project in sync.PROJECTS:
+        relative = f'homebrew/releases/{project}.json'
+        if not sync.regular_file(source, relative):
+            raise ValueError('Missing regular Homebrew release record')
+        records[project] = validate_info(project, json.loads((source/relative).read_text()))
+    return records
+
+
+def recipe_inputs(records):
+    return {p: hashlib.sha256(sync.render(p, info, source='cnb')[1].encode()).hexdigest()
+            for p, info in records.items()}
+
+
 def content_identity(files):
-    policy = hashlib.sha256()
-    for filename in ['mirror.py', 'sync.py', 'test-install.sh', 'test-switch.sh']:
-        policy.update((Path(__file__).parent/filename).read_bytes())
-    return hashlib.sha256(json.dumps({'files': files, 'policy': policy.hexdigest()},
-                                     sort_keys=True).encode()).hexdigest()
+    policy = sync.policy_hash((*sync.PRIMARY_POLICY, 'homebrew/scripts/mirror.py',
+                               'homebrew/scripts/test-switch.sh', 'scripts/cnb_release.py'))
+    return hashlib.sha256(json.dumps({'files': files, 'policy': policy}, sort_keys=True).encode()).hexdigest()
+
+
+def exact_files(root, files):
+    return all(sync.regular_file(root, path) and (root/path).read_bytes() == text.encode()
+               for path, text in files.items())
+
+
+def snapshot_record(root, relative):
+    path = root/relative
+    if sync.has_symlink(root, relative):
+        raise ValueError('Unexpected symlink in Homebrew snapshot record')
+    if not path.exists():
+        return {}
+    if not sync.regular_file(root, relative):
+        raise ValueError('Unexpected Homebrew snapshot record type')
+    record = json.loads(path.read_text())
+    if not isinstance(record, dict):
+        raise ValueError('Invalid Homebrew snapshot record')
+    return record
+
+
+def has_source_sha(provenance):
+    sha = provenance.get('source_sha')
+    return isinstance(sha, str) and bool(re.fullmatch('[a-f0-9]{40}', sha))
+
+
+def accepted_snapshot(provenance, accepted, identity, projects):
+    return (type(provenance.get('schema')) is int and provenance['schema'] == 1
+            and provenance.get('owner') == OWNER
+            and provenance.get('repository') == REPOSITORY
+            and has_source_sha(provenance)
+            and provenance.get('identity') == identity
+            and type(accepted.get('schema')) is int
+            and accepted == {'schema': 1, 'identity': identity, 'policy': policy_identity(), 'projects': projects})
+
+
+def object_receipt(objects, project, info, name):
+    item = objects.get(location(REPOSITORY, sync.cnb_tag(project, info), name))
+    if not isinstance(item, dict):
+        return None
+    checksum = item.get('sha256')
+    if (item.get('tag') != sync.cnb_tag(project, info) or item.get('filename') != name
+            or item.get('verified') is not True or not item.get('asset_id')
+            or type(item.get('size')) is not int or item['size'] <= 0
+            or not isinstance(checksum, str) or not re.fullmatch('[a-f0-9]{64}', checksum)):
+        return None
+    if name == info['asset'] and item['sha256'] != info['sha256']:
+        raise ValueError('Refusing to replace immutable CNB archive receipt')
+    return item
+
+
+def current_objects(objects, records):
+    if not isinstance(objects, dict):
+        return False
+    public = {}
+    for project, info in records.items():
+        for name in (info['asset'], info['asset']+'.sha256'):
+            item = object_receipt(objects, project, info, name)
+            if item is None:
+                return False
+            public[location(REPOSITORY, item['tag'], name)] = item['size']
+    # The publication receipts attest to the digest. Check that all of the
+    # same attachments are still available anonymously without fetching bodies.
+    try:
+        with ThreadPoolExecutor(max_workers=8) as executor:
+            list(executor.map(public_object, public, public.values()))
+    except (OSError, ValueError):
+        return False
+    return True
 
 
 def public_object(url, expected_size):
@@ -207,8 +290,7 @@ def prepare(output, source=ROOT, remote=REMOTE, client=None, full=False):
     output, source = Path(output).resolve(), Path(source).resolve()
     if output.exists():
         raise ValueError('Candidate directory already exists; use a fresh output directory')
-    records = {project: validate_info(project, json.loads((source/'homebrew/releases'/f'{project}.json').read_text()))
-               for project in sync.PROJECTS}
+    records = source_records(source)
     source_sha = git(source, 'rev-parse', 'HEAD')
     if not re.fullmatch('[0-9a-f]{40}', source_sha):
         raise ValueError('Invalid maintenance commit')
@@ -216,17 +298,18 @@ def prepare(output, source=ROOT, remote=REMOTE, client=None, full=False):
     subprocess.run(['git', '-c', 'core.hooksPath=/dev/null', 'clone', '--single-branch', '--branch', 'main',
                     '--', remote, str(output)], check=True)
     base = git(output, 'rev-parse', 'HEAD')
-    previous_marker = output/PROVENANCE
-    previous = json.loads(previous_marker.read_text()) if previous_marker.exists() else {}
+    previous = snapshot_record(output, PROVENANCE)
     if previous:
         if previous.get('owner') != OWNER or previous.get('repository') != REPOSITORY:
             raise ValueError('CNB Homebrew snapshot is not owned by this publisher')
-    elif (output/'README.md').read_text().splitlines()[0] != '# Fansionia pacman mirror':
+    elif (not sync.regular_file(output, 'README.md')
+          or (output/'README.md').read_text().splitlines()[:1] != ['# Fansionia pacman mirror']):
         raise ValueError('Refusing to adopt an unknown CNB repository')
     files = managed_files(records)
+    if any(sync.has_symlink(output, path) for path in files):
+        raise ValueError('Unexpected symlink in managed CNB Homebrew content')
     identity = content_identity(files)
-    accepted_path = output/ACCEPTANCE
-    accepted = json.loads(accepted_path.read_text()) if accepted_path.exists() else {}
+    accepted = snapshot_record(output, ACCEPTANCE)
     removed = []
     for path, expected in RETIRED.items():
         target = output/path
@@ -234,31 +317,35 @@ def prepare(output, source=ROOT, remote=REMOTE, client=None, full=False):
             raise ValueError('Unrecognized retired Homebrew file: '+path)
         if target.exists():
             removed.append(path)
-    current = not removed and all((output/path).is_file() and (output/path).read_text() == text for path, text in files.items())
-    needed = full or not current or previous.get('identity') != identity or accepted.get('identity') != identity
+    current = not removed and exact_files(output, files)
+    changed = recipe_inputs(records)
+    needed = (full or not current or not accepted_snapshot(previous, accepted, identity, changed)
+              or not current_objects(previous.get('objects'), records))
     if os.environ.get('GITHUB_OUTPUT'):
         with open(os.environ['GITHUB_OUTPUT'], 'a') as stream:
             stream.write(f'needed={str(needed).lower()}\nidentity={identity}\n')
     if not needed:
         print('CNB Homebrew content already publicly accepted; skipping downloads and installation')
         return {'needed': False, 'identity': identity, 'projects': []}
-    changed = {}
-    for project, info in records.items():
-        relative, text = sync.render(project, info, source='cnb')
-        changed[project] = hashlib.sha256(text.encode()).hexdigest()
+    for project in records:
         record = json.loads(files[f'homebrew/releases/{project}.json'])
         path = output/'homebrew/releases'/f'{project}.json'
         if path.exists():
             compare(json.loads(path.read_text()), record)
-    accepted_projects = accepted.get('projects', {}) if accepted.get('policy') == policy_identity() else {}
+    accepted_projects = accepted.get('projects')
+    if (type(accepted.get('schema')) is not int or accepted['schema'] != 1
+            or accepted.get('policy') != policy_identity() or not isinstance(accepted_projects, dict)):
+        accepted_projects = {}
     projects = sync.validation_projects(changed, accepted_projects, full)
     if not projects:
         projects = ['mihomomo']
     if client is None:
         authenticated_push(output, dry_run=True)
         client = Client(REPOSITORY, owner=OWNER, user_agent='fansionia-homebrew-mirror')
-    objects = {url: item for url, item in previous.get('objects', {}).items()
-               if not item['tag'].startswith('homebrew-clash-momo-v')}
+    previous_objects = previous.get('objects')
+    objects = {url: item for url, item in previous_objects.items()
+               if isinstance(item, dict) and isinstance(item.get('tag'), str)
+               and not item['tag'].startswith('homebrew-clash-momo-v')} if isinstance(previous_objects, dict) else {}
     transferred = reused = 0
     for project, info in records.items():
         tag = sync.cnb_tag(project, info)
@@ -266,10 +353,8 @@ def prepare(output, source=ROOT, remote=REMOTE, client=None, full=False):
         reusable = []
         for name in names:
             url = location(REPOSITORY, tag, name)
-            receipt = objects.get(url)
-            valid = bool(receipt and receipt.get('verified') and receipt.get('asset_id') is not None)
-            if valid and name == info['asset'] and receipt['sha256'] != info['sha256']:
-                raise ValueError('Refusing to replace immutable CNB archive receipt')
+            receipt = object_receipt(objects, project, info, name)
+            valid = receipt is not None
             if valid and not full:
                 asset = client.asset(receipt)
                 valid = bool(asset and str(asset['id']) == str(receipt['asset_id']))
@@ -301,7 +386,8 @@ def prepare(output, source=ROOT, remote=REMOTE, client=None, full=False):
         (output/relative).parent.mkdir(parents=True, exist_ok=True)
         (output/relative).write_text(text)
     write_json(output/PROVENANCE, {'schema': 1, 'owner': OWNER, 'repository': REPOSITORY,
-        'source_sha': source_sha if not current or previous.get('identity') != identity else previous['source_sha'],
+        'source_sha': (previous['source_sha'] if current and previous.get('identity') == identity
+                       and has_source_sha(previous) else source_sha),
         'identity': identity, 'objects': objects})
     paths = [*files, PROVENANCE]
     receipt = {'base': base, 'remote': remote, 'source_sha': source_sha, 'identity': identity,
@@ -336,11 +422,9 @@ def accept(output, expected):
     records = {p: {k: v for k, v in dict(info, url=info['upstream_url']).items() if k != 'upstream_url'}
                for p, info in records.items()}
     files = managed_files(records)
-    if provenance.get('identity') != expected or content_identity(files) != expected or any(
-            (output/path).read_text() != text for path, text in files.items()):
+    if provenance.get('identity') != expected or content_identity(files) != expected or not exact_files(output, files):
         raise ValueError('Public Homebrew content changed after installation tests')
-    projects = {p: hashlib.sha256(sync.render(p, info, source='cnb')[1].encode()).hexdigest()
-                for p, info in records.items()}
+    projects = recipe_inputs(records)
     write_json(output/ACCEPTANCE, {'schema': 1, 'identity': expected, 'policy': policy_identity(), 'projects': projects})
     git(output, 'add', '--', ACCEPTANCE)
     if subprocess.run(['git', '-C', str(output), 'diff', '--cached', '--quiet'], check=False).returncode:
