@@ -607,7 +607,7 @@
     "policy": "ace7ca74db4e5a12a5da43d2042255f2fa1f287806ee6464a9c6bcf2f55e545f",
     "snapshot": "6d62eea5b8a7ff74dbecfa978e0daac9"
   },
-  "cleanup_pending": true,
+  "cleanup_pending": false,
   "keys": {
     "/keys/fansionia.asc": {
       "filename": "fansionia.asc",
@@ -1177,38 +1177,6 @@
           "size": 119
         },
         "sha256": "56efd69f060941aca94c5f70b6a094c890ca5c09a6253f4d9167d86494e83eac"
-      }
-    },
-    "https://cnb.cool/fansionia/packages/-/releases/download/orca-ade-v1.4.328-1/orca-ade-1.4.328-1-x86_64.pkg.tar.zst": {
-      "filename": "orca-ade-1.4.328-1-x86_64.pkg.tar.zst",
-      "sha256": "d8daf0b2934b0cc249d96e664111c69dc452120798a40ef6ad5a73844ac40501",
-      "size": 232779949,
-      "tag": "orca-ade-v1.4.328-1",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "d8daf0b2934b0cc249d96e664111c69dc452120798a40ef6ad5a73844ac40501",
-          "id": "2138488669917302784",
-          "name": "orca-ade-1.4.328-1-x86_64.pkg.tar.zst",
-          "size": 232779949
-        },
-        "sha256": "d8daf0b2934b0cc249d96e664111c69dc452120798a40ef6ad5a73844ac40501"
-      }
-    },
-    "https://cnb.cool/fansionia/packages/-/releases/download/orca-ade-v1.4.328-1/orca-ade-1.4.328-1-x86_64.pkg.tar.zst.sig": {
-      "filename": "orca-ade-1.4.328-1-x86_64.pkg.tar.zst.sig",
-      "sha256": "cd406c47d291d8b474020866b741fadab4f7a65152537b0bcb7fb04ad7b2361d",
-      "size": 119,
-      "tag": "orca-ade-v1.4.328-1",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "cd406c47d291d8b474020866b741fadab4f7a65152537b0bcb7fb04ad7b2361d",
-          "id": "2138488987241570304",
-          "name": "orca-ade-1.4.328-1-x86_64.pkg.tar.zst.sig",
-          "size": 119
-        },
-        "sha256": "cd406c47d291d8b474020866b741fadab4f7a65152537b0bcb7fb04ad7b2361d"
       }
     },
     "https://cnb.cool/fansionia/packages/-/releases/download/orca-ade-v1.4.329-1/orca-ade-1.4.329-1-x86_64.pkg.tar.zst": {
@@ -1883,150 +1851,6 @@
         "sha256": "c5ed8e679a350720a281430f914673cdbe065e45f845cbd2896a9d86d1b380bd"
       }
     },
-    "https://cnb.cool/fansionia/packages/-/releases/download/snapshot-ac61b9202e6bc19270e7033684d45934/fansionia.db": {
-      "filename": "fansionia.db",
-      "sha256": "af5a59c073e3da5a0de23389d207d7e4033435ecdc790b8a88f9c97a0af36874",
-      "size": 14462,
-      "tag": "snapshot-ac61b9202e6bc19270e7033684d45934",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "af5a59c073e3da5a0de23389d207d7e4033435ecdc790b8a88f9c97a0af36874",
-          "id": "2138812893080997888",
-          "name": "fansionia.db",
-          "size": 14462
-        },
-        "sha256": "af5a59c073e3da5a0de23389d207d7e4033435ecdc790b8a88f9c97a0af36874"
-      }
-    },
-    "https://cnb.cool/fansionia/packages/-/releases/download/snapshot-ac61b9202e6bc19270e7033684d45934/fansionia.db.sig": {
-      "filename": "fansionia.db.sig",
-      "sha256": "39239c15b52a13096e80d9691a3734d5e96fcb955ddd5743b016a0191040d3b7",
-      "size": 119,
-      "tag": "snapshot-ac61b9202e6bc19270e7033684d45934",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "39239c15b52a13096e80d9691a3734d5e96fcb955ddd5743b016a0191040d3b7",
-          "id": "2138812919152795648",
-          "name": "fansionia.db.sig",
-          "size": 119
-        },
-        "sha256": "39239c15b52a13096e80d9691a3734d5e96fcb955ddd5743b016a0191040d3b7"
-      }
-    },
-    "https://cnb.cool/fansionia/packages/-/releases/download/snapshot-ac61b9202e6bc19270e7033684d45934/fansionia.db.tar.gz": {
-      "filename": "fansionia.db.tar.gz",
-      "sha256": "af5a59c073e3da5a0de23389d207d7e4033435ecdc790b8a88f9c97a0af36874",
-      "size": 14462,
-      "tag": "snapshot-ac61b9202e6bc19270e7033684d45934",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "af5a59c073e3da5a0de23389d207d7e4033435ecdc790b8a88f9c97a0af36874",
-          "id": "2138812945455276032",
-          "name": "fansionia.db.tar.gz",
-          "size": 14462
-        },
-        "sha256": "af5a59c073e3da5a0de23389d207d7e4033435ecdc790b8a88f9c97a0af36874"
-      }
-    },
-    "https://cnb.cool/fansionia/packages/-/releases/download/snapshot-ac61b9202e6bc19270e7033684d45934/fansionia.db.tar.gz.sig": {
-      "filename": "fansionia.db.tar.gz.sig",
-      "sha256": "39239c15b52a13096e80d9691a3734d5e96fcb955ddd5743b016a0191040d3b7",
-      "size": 119,
-      "tag": "snapshot-ac61b9202e6bc19270e7033684d45934",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "39239c15b52a13096e80d9691a3734d5e96fcb955ddd5743b016a0191040d3b7",
-          "id": "2138812971959083008",
-          "name": "fansionia.db.tar.gz.sig",
-          "size": 119
-        },
-        "sha256": "39239c15b52a13096e80d9691a3734d5e96fcb955ddd5743b016a0191040d3b7"
-      }
-    },
-    "https://cnb.cool/fansionia/packages/-/releases/download/snapshot-ac61b9202e6bc19270e7033684d45934/fansionia.files": {
-      "filename": "fansionia.files",
-      "sha256": "f9366ee1fd3cbd57b8e088fcbdb87df224d5ae72acd961aba7a9d0ac418a0ded",
-      "size": 291359,
-      "tag": "snapshot-ac61b9202e6bc19270e7033684d45934",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "f9366ee1fd3cbd57b8e088fcbdb87df224d5ae72acd961aba7a9d0ac418a0ded",
-          "id": "2138813000656506880",
-          "name": "fansionia.files",
-          "size": 291359
-        },
-        "sha256": "f9366ee1fd3cbd57b8e088fcbdb87df224d5ae72acd961aba7a9d0ac418a0ded"
-      }
-    },
-    "https://cnb.cool/fansionia/packages/-/releases/download/snapshot-ac61b9202e6bc19270e7033684d45934/fansionia.files.sig": {
-      "filename": "fansionia.files.sig",
-      "sha256": "d12a35ed7c21b616b682f1c01681eb7bbe2654b9b19784ea4577c502aa9efa09",
-      "size": 119,
-      "tag": "snapshot-ac61b9202e6bc19270e7033684d45934",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "d12a35ed7c21b616b682f1c01681eb7bbe2654b9b19784ea4577c502aa9efa09",
-          "id": "2138813029953720320",
-          "name": "fansionia.files.sig",
-          "size": 119
-        },
-        "sha256": "d12a35ed7c21b616b682f1c01681eb7bbe2654b9b19784ea4577c502aa9efa09"
-      }
-    },
-    "https://cnb.cool/fansionia/packages/-/releases/download/snapshot-ac61b9202e6bc19270e7033684d45934/fansionia.files.tar.gz": {
-      "filename": "fansionia.files.tar.gz",
-      "sha256": "f9366ee1fd3cbd57b8e088fcbdb87df224d5ae72acd961aba7a9d0ac418a0ded",
-      "size": 291359,
-      "tag": "snapshot-ac61b9202e6bc19270e7033684d45934",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "f9366ee1fd3cbd57b8e088fcbdb87df224d5ae72acd961aba7a9d0ac418a0ded",
-          "id": "2138813059024445440",
-          "name": "fansionia.files.tar.gz",
-          "size": 291359
-        },
-        "sha256": "f9366ee1fd3cbd57b8e088fcbdb87df224d5ae72acd961aba7a9d0ac418a0ded"
-      }
-    },
-    "https://cnb.cool/fansionia/packages/-/releases/download/snapshot-ac61b9202e6bc19270e7033684d45934/fansionia.files.tar.gz.sig": {
-      "filename": "fansionia.files.tar.gz.sig",
-      "sha256": "d12a35ed7c21b616b682f1c01681eb7bbe2654b9b19784ea4577c502aa9efa09",
-      "size": 119,
-      "tag": "snapshot-ac61b9202e6bc19270e7033684d45934",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "d12a35ed7c21b616b682f1c01681eb7bbe2654b9b19784ea4577c502aa9efa09",
-          "id": "2138813088665591808",
-          "name": "fansionia.files.tar.gz.sig",
-          "size": 119
-        },
-        "sha256": "d12a35ed7c21b616b682f1c01681eb7bbe2654b9b19784ea4577c502aa9efa09"
-      }
-    },
-    "https://cnb.cool/fansionia/packages/-/releases/download/snapshot-ac61b9202e6bc19270e7033684d45934/manifest.json": {
-      "filename": "manifest.json",
-      "sha256": "72687b1233c42688eba9f5630124d2d740ed61079bdcc3f0667fb03542c26e47",
-      "size": 22938,
-      "tag": "snapshot-ac61b9202e6bc19270e7033684d45934",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "72687b1233c42688eba9f5630124d2d740ed61079bdcc3f0667fb03542c26e47",
-          "id": "2138812866048708608",
-          "name": "manifest.json",
-          "size": 22938
-        },
-        "sha256": "72687b1233c42688eba9f5630124d2d740ed61079bdcc3f0667fb03542c26e47"
-      }
-    },
     "https://cnb.cool/fansionia/packages/-/releases/download/upstream-denial-0641f026eb68d09c89e319890cf7e794/denial-plugin-manager-0.7.3-1-x86_64.pkg.tar.zst": {
       "filename": "denial-plugin-manager-0.7.3-1-x86_64.pkg.tar.zst",
       "sha256": "c637af688bd98062e4b0f21e6450cadac7358e33aa7f9063b4a8e910cdcbb6ea",
@@ -2121,38 +1945,6 @@
           "size": 119
         },
         "sha256": "6999c999d530007caf32a21cf624e9780ca96d6a4bd04073d61abb06da504f85"
-      }
-    },
-    "https://cnb.cool/fansionia/packages/-/releases/download/upstream-denial-252678fdf12714e12375bfd287129c95/denial-0.7.1-1-x86_64.pkg.tar.zst": {
-      "filename": "denial-0.7.1-1-x86_64.pkg.tar.zst",
-      "sha256": "2ddc0e78ca8f4c4cbdd8dd3e2ee3e3f3bc18023ceb1be466928c8263179a5818",
-      "size": 54609054,
-      "tag": "upstream-denial-252678fdf12714e12375bfd287129c95",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "2ddc0e78ca8f4c4cbdd8dd3e2ee3e3f3bc18023ceb1be466928c8263179a5818",
-          "id": "2131967924361838592",
-          "name": "denial-0.7.1-1-x86_64.pkg.tar.zst",
-          "size": 54609054
-        },
-        "sha256": "2ddc0e78ca8f4c4cbdd8dd3e2ee3e3f3bc18023ceb1be466928c8263179a5818"
-      }
-    },
-    "https://cnb.cool/fansionia/packages/-/releases/download/upstream-denial-252678fdf12714e12375bfd287129c95/denial-0.7.1-1-x86_64.pkg.tar.zst.sig": {
-      "filename": "denial-0.7.1-1-x86_64.pkg.tar.zst.sig",
-      "sha256": "f45ba6f9f5cfaec61d252b23273d9d4b377b9634535848b9922267d451ac9bf0",
-      "size": 119,
-      "tag": "upstream-denial-252678fdf12714e12375bfd287129c95",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "f45ba6f9f5cfaec61d252b23273d9d4b377b9634535848b9922267d451ac9bf0",
-          "id": "2131967987960070144",
-          "name": "denial-0.7.1-1-x86_64.pkg.tar.zst.sig",
-          "size": 119
-        },
-        "sha256": "f45ba6f9f5cfaec61d252b23273d9d4b377b9634535848b9922267d451ac9bf0"
       }
     },
     "https://cnb.cool/fansionia/packages/-/releases/download/upstream-denial-33b4f698d9f6cd0c7a8f73c88dc3dd83/denial-0.7.14-1-x86_64.pkg.tar.zst": {
@@ -2697,70 +2489,6 @@
           "size": 119
         },
         "sha256": "676c794b32d0cc225a2a40c3533bcabdc876c61abfcd191439f7e20b857cf0bf"
-      }
-    },
-    "https://cnb.cool/fansionia/packages/-/releases/download/upstream-denial-d9f337c6fcc530f55bc7a30774c51ccb/denial-flutter-engine-1_0.7.1-1-x86_64.pkg.tar.zst": {
-      "filename": "denial-flutter-engine-1_0.7.1-1-x86_64.pkg.tar.zst",
-      "sha256": "3f8a19b970a035f858e0737866dd63a834b2d52ee70103fb399e1dd046cb91e4",
-      "size": 6826932,
-      "tag": "upstream-denial-d9f337c6fcc530f55bc7a30774c51ccb",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "3f8a19b970a035f858e0737866dd63a834b2d52ee70103fb399e1dd046cb91e4",
-          "id": "2131968018020646912",
-          "name": "denial-flutter-engine-1_0.7.1-1-x86_64.pkg.tar.zst",
-          "size": 6826932
-        },
-        "sha256": "3f8a19b970a035f858e0737866dd63a834b2d52ee70103fb399e1dd046cb91e4"
-      }
-    },
-    "https://cnb.cool/fansionia/packages/-/releases/download/upstream-denial-d9f337c6fcc530f55bc7a30774c51ccb/denial-flutter-engine-1_0.7.1-1-x86_64.pkg.tar.zst.sig": {
-      "filename": "denial-flutter-engine-1_0.7.1-1-x86_64.pkg.tar.zst.sig",
-      "sha256": "a84b3b48d576b3949b55d8b60a6a68a36dbe92316d8e24515fa4ba2a5f58faa8",
-      "size": 119,
-      "tag": "upstream-denial-d9f337c6fcc530f55bc7a30774c51ccb",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "a84b3b48d576b3949b55d8b60a6a68a36dbe92316d8e24515fa4ba2a5f58faa8",
-          "id": "2131968045984071680",
-          "name": "denial-flutter-engine-1_0.7.1-1-x86_64.pkg.tar.zst.sig",
-          "size": 119
-        },
-        "sha256": "a84b3b48d576b3949b55d8b60a6a68a36dbe92316d8e24515fa4ba2a5f58faa8"
-      }
-    },
-    "https://cnb.cool/fansionia/packages/-/releases/download/upstream-denial-ddadc47824965f5c2fe390c3f958ed91/denial-plugin-manager-0.7.1-1-x86_64.pkg.tar.zst": {
-      "filename": "denial-plugin-manager-0.7.1-1-x86_64.pkg.tar.zst",
-      "sha256": "aea0fae48c76a4dcf13e8ec60fef5815210f439b4ca2215e7f57073dc344f958",
-      "size": 129704655,
-      "tag": "upstream-denial-ddadc47824965f5c2fe390c3f958ed91",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "aea0fae48c76a4dcf13e8ec60fef5815210f439b4ca2215e7f57073dc344f958",
-          "id": "2131968112556064768",
-          "name": "denial-plugin-manager-0.7.1-1-x86_64.pkg.tar.zst",
-          "size": 129704655
-        },
-        "sha256": "aea0fae48c76a4dcf13e8ec60fef5815210f439b4ca2215e7f57073dc344f958"
-      }
-    },
-    "https://cnb.cool/fansionia/packages/-/releases/download/upstream-denial-ddadc47824965f5c2fe390c3f958ed91/denial-plugin-manager-0.7.1-1-x86_64.pkg.tar.zst.sig": {
-      "filename": "denial-plugin-manager-0.7.1-1-x86_64.pkg.tar.zst.sig",
-      "sha256": "150f16cdf89358af73b397d44788f1e2cea861a709fadd872e052861226238f5",
-      "size": 119,
-      "tag": "upstream-denial-ddadc47824965f5c2fe390c3f958ed91",
-      "verified": {
-        "attachment": {
-          "hash_algo": "sha256",
-          "hash_value": "150f16cdf89358af73b397d44788f1e2cea861a709fadd872e052861226238f5",
-          "id": "2131968236661325824",
-          "name": "denial-plugin-manager-0.7.1-1-x86_64.pkg.tar.zst.sig",
-          "size": 119
-        },
-        "sha256": "150f16cdf89358af73b397d44788f1e2cea861a709fadd872e052861226238f5"
       }
     },
     "https://cnb.cool/fansionia/packages/-/releases/download/upstream-denial-fa1871cb1ce17adbb2cc885dc505b686/denial-plugin-manager-0.7.4-1-x86_64.pkg.tar.zst": {
