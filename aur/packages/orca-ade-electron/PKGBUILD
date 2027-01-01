@@ -1,7 +1,7 @@
 # Maintainer: fansion314 <https://github.com/fansion314>
 pkgname=orca-ade-electron
 pkgver=1.4.329
-pkgrel=1
+pkgrel=2
 pkgdesc='Orca agentic development environment using system Electron'
 arch=('x86_64')
 url='https://github.com/stablyai/orca'
@@ -20,7 +20,7 @@ optdepends=('wl-clipboard: use the Wayland clipboard from computer use'
 provides=("orca-ade=$pkgver" "orca-ide=$pkgver")
 conflicts=('orca-ade' 'orca-ade-electron-bin' 'orca-ade-bin' 'orca-ide' 'orca-ide-bin' 'onorca-bin' 'stably-orca' 'stably-orca-bin' 'stably-orca-git')
 options=('!strip' '!debug')
-_packaging_ref='tag=orca-ade-v1.4.329-1'
+_packaging_ref='tag=orca-ade-v1.4.329-2'
 _deb='orca-ide_1.4.329_amd64.deb'
 source=('orca::git+https://github.com/stablyai/orca.git#commit=5295be1d143c49f3fa2756b27820b05b69a9fdff'
         "packaging::git+https://github.com/fansion314/packages.git#${_packaging_ref}"
@@ -52,6 +52,23 @@ package() {
   install -d "$resources" "$pkgdir/usr/bin"
   cp -a dist/linux-unpacked/resources/. "$resources/"
   cp -a .build/arch-ssh-template "$resources/ssh-template"
+  local out="$resources/app.asar.unpacked/out"
+  cp -a out/orcad-template "$out/"
+  local slot="$out/orcad-template/targets/linux-x64-glibc"
+  local file
+  # Slot verification requires regular files. Hard links also keep both entry names.
+  cmp "$resources/runtime/bun-aot/orca-runtime" "$slot/orcad"
+  ln -f "$resources/runtime/bun-aot/orca-runtime" "$slot/orcad"
+  cmp "$resources/agent-browser-linux-x64" "$slot/agent-browser-linux-x64"
+  ln -f "$resources/agent-browser-linux-x64" "$slot/agent-browser-linux-x64"
+  cmp "$resources/ssh-template/ripgrep/linux-x64/rg" "$slot/ripgrep/linux-x64/rg"
+  ln -f "$resources/ssh-template/ripgrep/linux-x64/rg" "$slot/ripgrep/linux-x64/rg"
+  for file in "$slot"/bin/*; do
+    cmp "$resources/bin/${file##*/}" "$file"
+    ln -f "$resources/bin/${file##*/}" "$file"
+  done
+  node arch-linux/verify-local.cjs "$resources"
+  node arch-linux/ssh-template.cjs verify-installed "$resources/ssh-template"
   install -Dm755 arch-linux/orca-ade "$resources/bin/orca-ade"
   ln -s ../lib/orca-ade/bin/orca-ade "$pkgdir/usr/bin/orca-ade"
   ln -s ../lib/orca-ade/bin/orca-cli "$pkgdir/usr/bin/orca-cli"

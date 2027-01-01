@@ -1,7 +1,7 @@
 # Maintainer: fansion314 <https://github.com/fansion314>
 pkgname=orca-ade-electron-bin
 pkgver=1.4.329
-pkgrel=1
+pkgrel=2
 pkgdesc='Orca agentic development environment using system Electron (prebuilt Arch package)'
 arch=('x86_64')
 url='https://github.com/stablyai/orca'
@@ -19,9 +19,9 @@ provides=("orca-ade=$pkgver" "orca-ade-electron=$pkgver" "orca-ide=$pkgver")
 conflicts=('orca-ade' 'orca-ade-electron' 'orca-ade-bin' 'orca-ide' 'orca-ide-bin' 'onorca-bin' 'stably-orca' 'stably-orca-bin' 'stably-orca-git')
 options=('!strip' '!debug')
 _package="orca-ade-${pkgver}-${pkgrel}-x86_64.pkg.tar.zst"
-source=("https://github.com/fansion314/packages/releases/download/orca-ade-v1.4.329-1/${_package}")
+source=("https://github.com/fansion314/packages/releases/download/orca-ade-v1.4.329-2/${_package}")
 noextract=("${_package}")
-sha256sums=('ac8a19d160910950bf9698c57f6ffc72a219e358fa74d257675cd60b7197468c')
+sha256sums=('f061e06c76ece30cad96f6b8dd94197365292c4ba1e1c0bc7c157ada2a83b2f4')
 
 package() {
   bsdtar -xf "$srcdir/$_package" -C "$pkgdir" usr

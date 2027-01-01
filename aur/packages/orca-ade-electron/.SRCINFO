@@ -1,7 +1,7 @@
 pkgbase = orca-ade-electron
 	pkgdesc = Orca agentic development environment using system Electron
 	pkgver = 1.4.329
-	pkgrel = 1
+	pkgrel = 2
 	url = https://github.com/stablyai/orca
 	arch = x86_64
 	license = MIT
@@ -50,7 +50,7 @@ pkgbase = orca-ade-electron
 	options = !strip
 	options = !debug
 	source = orca::git+https://github.com/stablyai/orca.git#commit=5295be1d143c49f3fa2756b27820b05b69a9fdff
-	source = packaging::git+https://github.com/fansion314/packages.git#tag=orca-ade-v1.4.329-1
+	source = packaging::git+https://github.com/fansion314/packages.git#tag=orca-ade-v1.4.329-2
 	source = orca-ide_1.4.329_amd64.deb::https://github.com/stablyai/orca/releases/download/v1.4.329/orca-ide_1.4.329_amd64.deb
 	sha256sums = SKIP
 	sha256sums = SKIP
