@@ -1,0 +1,21 @@
+pkgbase = bw-agent
+	pkgdesc = Headless Bitwarden vault client and SSH agent
+	pkgver = 0.1.0
+	pkgrel = 1
+	url = https://github.com/fansion314/bw-agent
+	arch = x86_64
+	license = GPL-3.0-only
+	makedepends = git
+	makedepends = rust
+	depends = glibc
+	depends = libgcc
+	optdepends = kwallet: KDE system keyring and automatic vault recovery
+	optdepends = polkit: Linux system authorization
+	optdepends = openssh: SSH client and agent tools
+	options = !debug
+	options = !strip
+	options = !lto
+	source = bw-agent::git+https://github.com/fansion314/bw-agent.git#commit=486e238ee6f5451ee85a9160237d04db2e956918
+	sha256sums = SKIP
+
+pkgname = bw-agent

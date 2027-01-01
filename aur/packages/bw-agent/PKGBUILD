@@ -1,0 +1,39 @@
+pkgname=bw-agent
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Headless Bitwarden vault client and SSH agent'
+arch=('x86_64')
+url='https://github.com/fansion314/bw-agent'
+license=('GPL-3.0-only')
+depends=('glibc' 'libgcc')
+optdepends=('kwallet: KDE system keyring and automatic vault recovery'
+            'polkit: Linux system authorization'
+            'openssh: SSH client and agent tools')
+makedepends=('git' 'rust')
+source=("bw-agent::git+${url}.git#commit=486e238ee6f5451ee85a9160237d04db2e956918")
+sha256sums=('SKIP')
+options=('!debug' '!strip' '!lto')
+
+prepare() {
+  cd "$srcdir/bw-agent"
+  cargo fetch --locked --target x86_64-unknown-linux-gnu
+}
+
+build() {
+  cd "$srcdir/bw-agent"
+  cargo build --frozen --release --target x86_64-unknown-linux-gnu --target-dir target --bin bw-agent
+}
+
+check() {
+  "$srcdir/bw-agent/target/x86_64-unknown-linux-gnu/release/bw-agent" --version |
+    grep -Fx "bw-agent $pkgver"
+}
+
+package() {
+  cd "$srcdir/bw-agent"
+  install -Dm755 target/x86_64-unknown-linux-gnu/release/bw-agent "$pkgdir/usr/bin/bw-agent"
+  install -Dm644 packaging/world.fansionia.bw-agent.policy \
+    "$pkgdir/usr/share/polkit-1/actions/world.fansionia.bw-agent.policy"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 -t "$pkgdir/usr/share/doc/$pkgname" README.md docs/*.md
+}

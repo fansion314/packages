@@ -1,0 +1,28 @@
+{
+  "repository": "fansion314/bw-agent",
+  "reference": "v0.1.0",
+  "packages": {
+    "bw-agent": {
+      "version": "0:0.1.0-1",
+      "files": {
+        ".SRCINFO": "da5e4452287902458f684c115605b48b3df2402895564c77ab1ec6c05d7553ed",
+        "PKGBUILD": "93387d9b74f28208a5706efaba418b043bd05d028b6deee039b94102828f4fd9"
+      },
+      "assets": []
+    },
+    "bw-agent-bin": {
+      "version": "0:0.1.0-1",
+      "files": {
+        ".SRCINFO": "05fd422a1f3346f7a5527f78d858768472624b35e3004323be8dc98a0cb05a5b",
+        "PKGBUILD": "d88319ffe65d812aaa767a937eebd2a435e5c6d745417dce0ee1af1cdc146e84"
+      },
+      "assets": [
+        {
+          "url": "https://github.com/fansion314/bw-agent/releases/download/v0.1.0/bw-agent-0.1.0-1-x86_64.pkg.tar.zst",
+          "sha256": "0c16f0141a940b877d32e3fc5cb78b1bb3b3484d1c445f3ae4e74401ffedf0d5",
+          "size": 7668269
+        }
+      ]
+    }
+  }
+}

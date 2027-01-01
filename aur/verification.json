@@ -6,10 +6,10 @@
     "packages": "abseil-cpp,acl,ada,archlinux-keyring,asar,attr,audit,autoconf,automake,base,base-devel,bash,binutils,bison,boost-libs,brotli,bzip2,c-ares,ca-certificates,ca-certificates-mozilla,ca-certificates-utils,coreutils,cpio,cryptsetup,curl,db5.3,dbus,dbus-broker,dbus-broker-units,dbus-units,debugedit,device-mapper,diffutils,e2fsprogs,elfutils,expat,fakeroot,file,filesystem,findutils,flex,gawk,gc,gcc,gdb,gdb-common,gdbm,gettext,git,glib2,glibc,gmp,gnulib-l10n,gnupg,gnutls,gpgme,grep,groff,gtest,guile,gzip,hwdata,iana-etc,icu,iproute2,iptables,iputils,jansson,json-c,kbd,keyutils,kmod,krb5,leancrypto,libarchive,libasan,libassuan,libbpf,libcap,libcap-ng,libelf,libevent,libffi,libgcc,libgcrypt,libgomp,libgpg-error,libhwasan,libidn2,libisl,libksba,libldap,liblsan,libmakepkg-dropins,libmnl,libmpc,libnetfilter_conntrack,libnfnetlink,libnftnl,libnghttp2,libnghttp3,libngtcp2,libnl,libnsl,libp11-kit,libpcap,libpsl,libsasl,libseccomp,libsecret,libssh2,libstdc++,libsysprof-capture,libtasn1,libtirpc,libtool,libtsan,libubsan,libunistring,libusb,libuv,libverto,libxcrypt,libxml2,licenses,linux-api-headers,lmdb,lz4,m4,make,mpdecimal,mpfr,ncurses,nettle,nftables,nodejs,npth,openssl,openssl-3,p11-kit,pacman,pacman-mirrorlist,pam,pambase,patch,pciutils,pcre2,perl,perl-error,perl-mailtools,perl-timedate,pinentry,pkgconf,popt,procps-ng,psmisc,python,readline,sed,shadow,simdjson,source-highlight,sqlite,sudo,systemd,systemd-libs,systemd-sysvcompat,tar,texinfo,tpm2-tss,tzdata,util-linux,util-linux-libs,which,xxhash,xz,zlib,zlib-ng,zstd"
   },
   "manifest": "79e9c32d553ede0f8f8a2e35eccc8ac7cb91e8e7c0291fafa701dc3e5f3df4ea",
-  "outputs": "779db16fb468704fc8a24f32802eb627a27f4445448dddaa5e1eeb78de5e28c7",
+  "outputs": "17a745ef1e2c110dea564ee306b863e16c09df6afd36f6da845611513e67482f",
   "projects": {
     "bitwarden": "49373e5720c3ee1928dedc9a178331c2ea816a213cc4ad42c5cba446edfaa4e2",
-    "bw-agent": "94bb7f854e7ae1b89795f89de9821b6097fd90e413b81af08aee1681ab2b9e24",
+    "bw-agent": "ff262497eac16d30d45dccdc2baed426a7c6e76de556e5f0c3b81b93fb417f1b",
     "clash-momo": "1d75caa9a26c1ed20391581ee7334cd668e27017845c0734d3cdb9d38e41904e",
     "deepseek-harness": "f69a4978b0637ffbbbe89aefdc4ca3258be833c54d32360b436e77ba83a8836e",
     "dnr": "afd704aad9f4e2a752b8629f8db62d8e627df94fce134379c7e5d2af182ee069",

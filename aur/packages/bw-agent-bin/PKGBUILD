@@ -1,0 +1,23 @@
+pkgname=bw-agent-bin
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Headless Bitwarden vault client and SSH agent (prebuilt)'
+arch=('x86_64')
+url='https://github.com/fansion314/bw-agent'
+license=('GPL-3.0-only')
+depends=('glibc' 'libgcc')
+optdepends=('kwallet: KDE system keyring and automatic vault recovery'
+            'polkit: Linux system authorization'
+            'openssh: SSH client and agent tools')
+provides=("bw-agent=$pkgver-$pkgrel")
+conflicts=('bw-agent')
+options=('!debug' '!strip')
+_package="bw-agent-$pkgver-$pkgrel-x86_64.pkg.tar.zst"
+source_x86_64=("$url/releases/download/v$pkgver/$_package")
+noextract=("$_package")
+sha256sums_x86_64=('0c16f0141a940b877d32e3fc5cb78b1bb3b3484d1c445f3ae4e74401ffedf0d5')
+
+package() {
+  bsdtar -xf "$srcdir/$_package" -C "$pkgdir" usr
+  mv "$pkgdir/usr/share/licenses/bw-agent" "$pkgdir/usr/share/licenses/$pkgname"
+}
