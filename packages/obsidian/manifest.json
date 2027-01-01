@@ -1,7 +1,7 @@
 {
   "id": "obsidian",
-  "version": "1.15.1",
-  "pkgrel": 2,
+  "version": "1.16.2",
+  "pkgrel": 1,
   "package": "obsidian",
   "aur_package": "obsidian-electron",
   "aliases": [],
