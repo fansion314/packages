@@ -39,6 +39,7 @@ jobs:
       contents: read
     outputs:
       current: ${{ steps.check.outputs.current }}
+      waiting: ${{ steps.check.outputs.waiting }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -53,7 +54,7 @@ jobs:
         run: python3 homebrew/scripts/preflight.py --project "$PROJECT" ${{ inputs.full && '--full' || '' }}
   sync:
     needs: preflight
-    if: ${{ !cancelled() && (needs.preflight.result != 'success' || needs.preflight.outputs.current != 'true') }}
+    if: ${{ !cancelled() && (needs.preflight.result != 'success' || (needs.preflight.outputs.current != 'true' && needs.preflight.outputs.waiting != 'true')) }}
     runs-on: macos-15
     timeout-minutes: 45
     permissions:
@@ -73,12 +74,15 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - run: python3 -m unittest discover -s homebrew/scripts -p 'test_*.py' -v
-      - run: bash scripts/sync.sh homebrew "$PROJECT"
+      - id: generate
+        run: bash scripts/sync.sh homebrew "$PROJECT"
       - name: Pin the validated maintenance commit
         id: source
+        if: steps.generate.outputs.waiting != 'true'
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
   mirror:
     needs: sync
+    if: needs.sync.outputs.source_sha != ''
     outputs:
       needed: ${{ steps.prepare.outputs.needed }}
       identity: ${{ steps.prepare.outputs.identity }}

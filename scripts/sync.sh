@@ -6,13 +6,19 @@ project=${2:-}
 if [[ $kind == homebrew ]]; then
   case $project in
     '') homebrew_project= ;;
-    mihomomo) homebrew_project=$project ;;
+    bw-agent) homebrew_project=$project ;;
     *) echo "Unknown Homebrew project: $project" >&2; exit 2 ;;
   esac
 fi
 for attempt in 1 2 3 4 5; do
   if [[ $kind == homebrew ]]; then
-    python3 homebrew/scripts/sync.py ${homebrew_project:+"$homebrew_project"}
+    result=0
+    python3 homebrew/scripts/sync.py ${homebrew_project:+"$homebrew_project"} || result=$?
+    if (( result == 78 )); then
+      if [[ -n ${GITHUB_OUTPUT:-} ]]; then echo 'waiting=true' >> "$GITHUB_OUTPUT"; fi
+      exit 0
+    fi
+    if (( result != 0 )); then exit "$result"; fi
     python3 homebrew/scripts/sync.py --validate
   else
     aur_args=()

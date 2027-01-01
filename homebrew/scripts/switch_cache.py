@@ -10,8 +10,8 @@ import tempfile
 
 import mirror
 
-PROJECT = 'mihomomo'
-FORMULA = 'fansionia/tap/mihomomo'
+PROJECT = mirror.sync.ACTIVE_PROJECT
+FORMULA = 'fansionia/tap/'+PROJECT
 
 
 def archive_identity(tap):
@@ -24,7 +24,7 @@ def archive_identity(tap):
     url = mirror.sync.cnb_url(PROJECT, info)
     relative, recipe = mirror.sync.render(PROJECT, info, source='cnb')
     if record['url'] != url or not mirror.exact_files(tap, {relative: recipe}):
-        raise ValueError('Unexpected public mihomomo recipe')
+        raise ValueError(f'Unexpected public {PROJECT} recipe')
     return {'url': url, 'sha256': info['sha256'], 'commit': mirror.git(tap, 'rev-parse', 'HEAD')}
 
 
@@ -79,7 +79,7 @@ def main():
             receipt.unlink(missing_ok=True)
             capture(args.tap, cache, receipt)
         elif seed(args.tap, cache, receipt):
-            print('Reused the verified mihomomo archive from the final public CNB switch.')
+            print(f'Reused the verified {PROJECT} archive from the final public CNB switch.')
     except (OSError, ValueError, LookupError, TypeError, subprocess.SubprocessError):
         print('Archive handoff unavailable. Public installation uses its isolated download cache.')
 

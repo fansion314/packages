@@ -14,12 +14,22 @@ from urllib.parse import quote
 ROOT = Path(__file__).resolve().parents[1]
 TAP_ROOT = ROOT.parent
 PROJECTS = {
-    "mihomomo": ("fansion314/momo", r"mihomomo-v(\d+\.\d+\.\d+)-(\d+)", r"mihomomo-{version}-{release}-macos-arm64-r([1-9]\d*)\.tar\.gz"),
+    "bw-agent": ("fansion314/bw-agent", r"v(\d+\.\d+\.\d+)", r"bw-agent-{version}-macos-arm64-r([1-9]\d*)\.tar\.gz"),
     "dnr": ("fansion314/dnr", r"v(\d+\.\d+\.\d+)", r"dnr-{version}-macos-arm64(?:-r([1-9]\d*))?\.tar\.gz"),
     "pi-dnr": ("fansion314/pi", r"pi-dnr-v(\d+\.\d+\.\d+)-(\d+)", r"pi-dnr-{version}-{release}-macos-arm64-r([1-9]\d*)\.tar\.gz"),
     "etcher-dnr": ("fansion314/etcher", r"v(\d+\.\d+\.\d+)-dnr\.(\d+)", r"etcher-dnr-{version}-{release}-macos-arm64-r([1-9]\d*)\.tar\.gz"),
 }
 MAINTENANCE = {'dnr', 'pi-dnr', 'etcher-dnr'}
+ACTIVE_PROJECT = 'bw-agent'
+# GitHub public main at 09fb0f3f5ecfa6a220add529b937c1840500f1ac.
+RETIRED = {
+    'Formula/mihomomo.rb': '9be24dc7228687fc4b37d94efec8ef45597892d03a5cf4c039bf937d115093cf',
+    'homebrew/releases/mihomomo.json': 'de4557c2119217f0479a01e2572ef6871be3260b61119db11be2a7ced4641820',
+}
+
+
+class AwaitingFirstRelease(Exception):
+    pass
 
 
 def run(*args):
@@ -29,7 +39,7 @@ def run(*args):
 def candidates(project, releases):
     repository, tag_pattern, asset_pattern = PROJECTS[project]
     found = []
-    strict = project == 'mihomomo'
+    strict = project == ACTIVE_PROJECT
     matching = []
     incomplete = []
     for release in releases:
@@ -131,34 +141,11 @@ def render(project, info, source='github'):
         for key, value in values.items():
             text = text.replace('@' + key + '@', value)
         return 'Formula/dnr.rb', text
-    if project == 'mihomomo':
-        return 'Formula/mihomomo.rb', f'''class Mihomomo < Formula
-  desc "Mihomomo proxy core for Clash Momo"
-  homepage "https://github.com/fansion314/momo"
-  url "{url}"
-  version "{version}-{info['release']}"
-  revision {revision}
-  sha256 "{info['sha256']}"
-  license "GPL-3.0-only"
-
-  depends_on arch: :arm64
-  depends_on macos: :sequoia
-
-  def install
-    bin.install "bin/mihomomo"
-    (share/"mihomomo").install "share/mihomomo/manifest.json"
-    pkgshare.install "LICENSE", "README.md"
-  end
-
-  test do
-    require "json"
-    assert_match "{version}", shell_output("#{{bin}}/mihomomo -v")
-    capabilities = JSON.parse(shell_output("#{{bin}}/mihomomo --momo-capabilities"))
-    assert_equal 1, capabilities["protocol"]
-    assert_equal true, capabilities["managedMode"]
-  end
-end
-'''
+    if project == ACTIVE_PROJECT:
+        text = (ROOT/'templates/bw-agent.rb.in').read_text()
+        for key, value in {'URL': url, 'VERSION': version, 'REVISION': str(revision), 'SHA256': info['sha256']}.items():
+            text = text.replace('@' + key + '@', value)
+        return 'Formula/bw-agent.rb', text
     if project == 'pi-dnr':
         return 'Formula/pi-dnr.rb', f'''class PiDnr < Formula
   desc "Pi coding agent for the shared dnr runtime"
@@ -237,24 +224,40 @@ def release_record(project, current, *, require_asset_digest=False):
     pages = json.loads(run('gh', 'api', '--paginate', '--slurp', f'repos/{repository}/releases?per_page=100'))
     available = candidates(project, [release for page in pages for release in page])
     if not available:
+        if project == ACTIVE_PROJECT and current is None:
+            raise AwaitingFirstRelease('Waiting for the first stable bw-agent Homebrew Release.')
         raise ValueError(f'No complete stable macOS release for {project}')
     key, info = available[-1]
     if current and key < current['key']:
         raise ValueError('Refusing to downgrade an installed tap release')
-    if project == 'mihomomo':
+    if project == ACTIVE_PROJECT:
         commit = json.loads(run('gh', 'api', f'repos/{repository}/commits/{info["tag"]}'))['sha']
         if not re.fullmatch(r'[a-f0-9]{40}', commit):
             raise ValueError('Invalid source commit SHA')
         info['source_sha'] = commit
-        if current and key == current['key'] and current.get('source_sha') != commit:
+        if current and (key == current['key'] or current['tag'] == info['tag']) and current.get('source_sha') != commit:
             raise ValueError('Refusing to replace immutable source commit')
-    if require_asset_digest and not info.get('github_digest'):
-        raise ValueError('Missing GitHub asset digest for read-only verification')
+    if (require_asset_digest or project == ACTIVE_PROJECT) and not info.get('github_digest'):
+        raise ValueError('Missing GitHub asset digest')
     info['sha256'] = verified_digest(info)
     info['key'] = key
     if current and key == current['key'] and (info['sha256'], info['url']) != (current['sha256'], current['url']):
         raise ValueError('Refusing to replace an immutable release; increase revision')
     return info
+
+
+def recorded_release(root, project):
+    relative = f'homebrew/releases/{project}.json'
+    if regular_file(root, relative):
+        record = json.loads((root/relative).read_text())
+        if not isinstance(record, dict) or not record:
+            raise ValueError(f'Invalid Homebrew release record for {project}')
+        return record
+    recipe = f'Formula/{project}.rb'
+    if (path_exists(root, relative) or path_exists(root, recipe)
+            or project in accepted_projects(root/'homebrew/verification.json')):
+        raise ValueError(f'Missing regular Homebrew release record for {project}')
+    return None
 
 
 def sync(project):
@@ -264,13 +267,17 @@ def sync(project):
             raise ValueError(f'Missing frozen Homebrew state for {project}')
         print(f'{project}: frozen maintenance package')
         return
-    current = json.loads(state_path.read_text()) if state_path.exists() else None
-    info = release_record(project, current)
+    info = release_record(project, recorded_release(TAP_ROOT, project))
+    retired = retired_files(TAP_ROOT, RETIRED)
     path, content = render(project, info)
+    if has_symlink(TAP_ROOT, path):
+        raise ValueError(f'Unexpected symlink in Homebrew recipe: {path}')
     (TAP_ROOT/path).parent.mkdir(exist_ok=True)
     (TAP_ROOT/path).write_text(content)
     state_path.parent.mkdir(exist_ok=True)
     state_path.write_text(json.dumps(info, indent=2) + '\n')
+    for relative in retired:
+        (TAP_ROOT/relative).unlink()
     print(f'{project}: {info["tag"]} revision {info["revision"]}, sha256 {info["sha256"]}')
 
 
@@ -278,6 +285,7 @@ PRIMARY_POLICY = (
     '.github/workflows/sync-homebrew.yml', 'scripts/sync.sh', 'scripts/commit-generated.sh',
     'homebrew/scripts/sync.py', 'homebrew/scripts/preflight.py',
     'homebrew/scripts/test-install.sh', 'homebrew/scripts/switch_cache.py',
+    'homebrew/templates/bw-agent.rb.in',
 )
 
 
@@ -293,6 +301,21 @@ def has_symlink(root, relative):
 
 def regular_file(root, relative):
     return not has_symlink(root, relative) and (root/relative).is_file()
+
+
+def path_exists(root, relative):
+    return has_symlink(root, relative) or (root/relative).exists()
+
+
+def retired_files(root, allowlist):
+    retired = []
+    for relative, expected in allowlist.items():
+        if not path_exists(root, relative):
+            continue
+        if not regular_file(root, relative) or hashlib.sha256((root/relative).read_bytes()).hexdigest() != expected:
+            raise ValueError(f'Unrecognized retired Homebrew file: {relative}')
+        retired.append(relative)
+    return retired
 
 
 def validation_inputs(root=TAP_ROOT):
@@ -312,7 +335,7 @@ def validation_projects(current, accepted, full=False):
     changed = set(current) if full else {p for p in current if accepted.get(p) != current[p]}
     if 'dnr' in changed:
         changed.update(['pi-dnr', 'etcher-dnr'])
-    return [p for p in ['dnr', 'pi-dnr', 'etcher-dnr', 'mihomomo'] if p in changed]
+    return [p for p in ['dnr', 'pi-dnr', 'etcher-dnr', ACTIVE_PROJECT] if p in changed]
 
 
 def install(projects):
@@ -333,9 +356,10 @@ def validate():
     projects = validation_projects(current, previous, os.environ.get('FULL_VERIFY') == '1')
     if projects:
         install(projects)
-        receipt.write_text(json.dumps({'schema': 1, 'projects': current}, indent=2, sort_keys=True)+'\n')
     else:
         print('Homebrew primary recipes already accepted')
+    if projects or current != previous:
+        receipt.write_text(json.dumps({'schema': 1, 'projects': current}, indent=2, sort_keys=True)+'\n')
     return projects
 
 
@@ -364,5 +388,8 @@ if __name__ == '__main__':
     elif args.install:
         install(args.projects or list(PROJECTS))
     else:
-        for project in args.projects or PROJECTS:
-            sync(project)
+        try:
+            for project in args.projects or PROJECTS:
+                sync(project)
+        except AwaitingFirstRelease as error:
+            parser.exit(78, f'{error}\n')

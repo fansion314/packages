@@ -5,6 +5,7 @@ import unittest
 from unittest.mock import patch
 
 import switch_cache
+from test_fixtures import release_records
 
 
 class SwitchCacheTests(unittest.TestCase):
@@ -15,13 +16,13 @@ class SwitchCacheTests(unittest.TestCase):
         self.tap = self.root/'tap'
         self.switch = self.root/'switch-cache'
         self.public = self.root/'public-cache'
-        self.archive = self.switch/'downloads'/'mihomomo.tar.gz'
+        self.archive = self.switch/'downloads'/'bw-agent.tar.gz'
         self.destination = self.public/'downloads'/self.archive.name
         self.receipt = self.root/'handoff.json'
         self.archive.parent.mkdir(parents=True)
-        self.archive.write_bytes(b'mihomomo archive')
+        self.archive.write_bytes(b'bw-agent archive')
         self.identity = {
-            'url': 'https://cnb.cool/fansionia/packages/-/releases/download/test/mihomomo.tar.gz',
+            'url': 'https://cnb.cool/fansionia/packages/-/releases/download/test/bw-agent.tar.gz',
             'sha256': hashlib.sha256(self.archive.read_bytes()).hexdigest(),
             'commit': 'a'*40,
         }
@@ -46,7 +47,7 @@ class SwitchCacheTests(unittest.TestCase):
     def test_different_source_commit_or_digest_leaves_cache_cold(self):
         self.capture()
         for identity in (
-            {**self.identity, 'url': 'https://github.com/fansion314/momo/releases/download/test/mihomomo.tar.gz'},
+            {**self.identity, 'url': 'https://github.com/fansion314/bw-agent/releases/download/test/bw-agent.tar.gz'},
             {**self.identity, 'commit': 'b'*40}, {**self.identity, 'sha256': 'f'*64},
         ):
             with self.subTest(identity=identity):
@@ -69,14 +70,14 @@ class SwitchCacheTests(unittest.TestCase):
 
     def test_archive_identity_requires_canonical_public_cnb_recipe(self):
         mirror = switch_cache.mirror
-        info = mirror.source_records(mirror.ROOT)['mihomomo']
-        for name, data in mirror.managed_files({'mihomomo': info}).items():
+        info = release_records()['bw-agent']
+        for name, data in mirror.managed_files({'bw-agent': info}).items():
             path = self.tap/name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(data)
         with patch.object(mirror, 'git', side_effect=[mirror.REMOTE, self.identity['commit']]):
             identity = switch_cache.archive_identity(self.tap)
-        self.assertEqual(identity['url'], mirror.sync.cnb_url('mihomomo', info))
+        self.assertEqual(identity['url'], mirror.sync.cnb_url('bw-agent', info))
         self.assertEqual(identity['sha256'], info['sha256'])
         self.assertEqual(identity['commit'], self.identity['commit'])
         with patch.object(mirror, 'git', return_value='https://github.com/fansion314/packages.git'):

@@ -10,6 +10,7 @@ from urllib.error import HTTPError
 
 import mirror
 import preflight
+from test_fixtures import release_records
 
 
 class PreflightTests(unittest.TestCase):
@@ -21,7 +22,7 @@ class PreflightTests(unittest.TestCase):
         public = patch.object(mirror, 'public_object')
         self.public = public.start()
         self.addCleanup(public.stop)
-        self.records = mirror.source_records(mirror.ROOT)
+        self.records = release_records()
         for project, record in self.records.items():
             mirror.write_json(self.primary/f'homebrew/releases/{project}.json', record)
             path, content = mirror.sync.render(project, record)
@@ -81,11 +82,11 @@ class PreflightTests(unittest.TestCase):
             self.assertTrue(kwargs['capture_output'])
             self.cnb.rename(args[-1])
 
-        with patch.object(mirror.sync, 'release_record', return_value=self.records['mihomomo']) as latest, \
+        with patch.object(mirror.sync, 'release_record', return_value=self.records['bw-agent']) as latest, \
                 patch.object(preflight.subprocess, 'run', side_effect=clone), \
                 patch.dict(os.environ, CNB_MIRROR_TOKEN='never', GITHUB_TOKEN='never', GH_TOKEN='read-only'):
             self.assertTrue(preflight.current_distribution(self.primary))
-        latest.assert_called_once_with('mihomomo', self.records['mihomomo'], require_asset_digest=True)
+        latest.assert_called_once_with('bw-agent', self.records['bw-agent'], require_asset_digest=True)
         self.assertEqual(len(calls), 1)
         self.assertEqual(self.metadata.call_count, 4)
         self.assertEqual(self.public.call_count, 8)
@@ -95,6 +96,19 @@ class PreflightTests(unittest.TestCase):
             self.assertFalse(preflight.current_distribution(self.primary, full=True))
         records.assert_not_called()
         clone.assert_not_called()
+
+    def test_first_release_waits_only_without_primary_publication_evidence(self):
+        for relative in ('homebrew/releases/bw-agent.json', 'Formula/bw-agent.rb', 'homebrew/verification.json'):
+            (self.primary/relative).unlink()
+        with patch.object(mirror.sync, 'run', return_value='[[]]'), \
+                patch.object(preflight.subprocess, 'run') as clone:
+            with self.assertRaisesRegex(mirror.sync.AwaitingFirstRelease, 'first stable bw-agent'):
+                preflight.current_distribution(self.primary)
+        clone.assert_not_called()
+        self.write(self.primary/'Formula/bw-agent.rb', 'already published')
+        with patch.object(mirror.sync, 'release_record') as release:
+            self.assertFalse(preflight.current_distribution(self.primary))
+        release.assert_not_called()
 
     def test_primary_drift_never_reaches_mirror(self):
         tampered = self.primary/'Formula/dnr.rb'
@@ -111,7 +125,7 @@ class PreflightTests(unittest.TestCase):
         latest.assert_not_called()
 
     def test_new_or_uncertain_upstream_never_skips(self):
-        record = self.records['mihomomo']
+        record = self.records['bw-agent']
         with patch.object(mirror.sync, 'release_record', return_value={**record, 'source_sha': 'b'*40}):
             self.assertFalse(preflight.primary_current(self.primary, self.records))
         with patch.object(mirror.sync, 'release_record', side_effect=ValueError('missing checksum')), \
@@ -120,7 +134,7 @@ class PreflightTests(unittest.TestCase):
         clone.assert_not_called()
 
     def test_cnb_read_failure_defers_to_macos(self):
-        with patch.object(mirror.sync, 'release_record', return_value=self.records['mihomomo']), \
+        with patch.object(mirror.sync, 'release_record', return_value=self.records['bw-agent']), \
                 patch.object(preflight.subprocess, 'run', side_effect=subprocess.TimeoutExpired('git clone', 45)):
             self.assertFalse(preflight.current_distribution(self.primary))
 
@@ -129,7 +143,7 @@ class PreflightTests(unittest.TestCase):
         self.assertFalse(preflight.mirror_current(self.cnb, self.records))
 
     def test_same_size_replacement_or_missing_identity_defers_to_macos(self):
-        tag = mirror.sync.cnb_tag('mihomomo', self.records['mihomomo'])
+        tag = mirror.sync.cnb_tag('bw-agent', self.records['bw-agent'])
         original = self.assets[tag][0]
         for changed in ({'id': '9999'}, {'hash_value': 'f'*64}, {'hash_value': None}, {'name': 'other.tar.gz'}):
             with self.subTest(changed=changed):
@@ -161,18 +175,25 @@ class PreflightTests(unittest.TestCase):
                 target.write_bytes(original)
 
     def test_retired_project_and_symlink_force_native_path(self):
-        target = self.cnb/'Casks/clash-momo.rb'
-        target.write_text('old cask')
+        target = self.cnb/'Formula/mihomomo.rb'
+        target.write_text('old core')
         self.assertFalse(preflight.mirror_current(self.cnb, self.records))
         target.unlink()
-        target = self.cnb/'Formula/mihomomo.rb'
+        target = self.cnb/'Formula/bw-agent.rb'
         copy = target.with_suffix('.copy')
         target.rename(copy)
         target.symlink_to(copy)
         self.assertFalse(preflight.mirror_current(self.cnb, self.records))
 
+    def test_retired_primary_record_or_cnb_ledger_entry_never_skips(self):
+        self.write(self.primary/'homebrew/releases/mihomomo.json', '{}')
+        self.assertFalse(preflight.primary_current(self.primary, self.records))
+        self.provenance['objects']['old'] = {'tag': 'homebrew-mihomomo-v1.19.36-1'}
+        mirror.write_json(self.cnb/mirror.PROVENANCE, self.provenance)
+        self.assertFalse(preflight.mirror_current(self.cnb, self.records))
+
     def test_upstream_requires_github_digest_before_downloading(self):
-        record = self.records['mihomomo']
+        record = self.records['bw-agent']
         release = {'draft': False, 'prerelease': False, 'tag_name': record['tag'], 'assets': [
             {'name': record['asset'], 'browser_download_url': record['url']},
             {'name': record['asset']+'.sha256'},
@@ -181,13 +202,13 @@ class PreflightTests(unittest.TestCase):
                                                            json.dumps({'sha': record['source_sha']})]), \
                 patch.object(mirror.sync, 'verified_digest') as digest:
             with self.assertRaisesRegex(ValueError, 'Missing GitHub asset digest'):
-                mirror.sync.release_record('mihomomo', record, require_asset_digest=True)
+                mirror.sync.release_record('bw-agent', record, require_asset_digest=True)
         digest.assert_not_called()
 
 
 class AnonymousMetadataTests(unittest.TestCase):
     def setUp(self):
-        self.tag = 'homebrew-mihomomo-v1.2.3-1'
+        self.tag = 'homebrew-bw-agent-v1.2.3'
         self.asset = {'id': '2137093886527283200', 'name': 'archive.tgz', 'size': 300,
                       'hash_algo': 'sha256', 'hash_value': 'a'*64}
 

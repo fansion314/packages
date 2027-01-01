@@ -9,14 +9,14 @@ import tempfile
 import mirror
 
 
-def has_retired_files(root):
-    return any((root/path).exists() or (root/path).is_symlink() for path in mirror.RETIRED)
+def has_retired_files(root, allowlist):
+    return any(mirror.sync.path_exists(root, path) for path in allowlist)
 
 
 def primary_current(root, records):
     recipes = dict(mirror.sync.render(project, record) for project, record in records.items())
     receipt = 'homebrew/verification.json'
-    if (not mirror.exact_files(root, recipes) or has_retired_files(root)
+    if (not mirror.exact_files(root, recipes) or has_retired_files(root, mirror.sync.RETIRED)
             or not mirror.sync.regular_file(root, receipt)):
         return False
     if mirror.sync.accepted_projects(root/receipt) != mirror.sync.validation_inputs(root):
@@ -30,7 +30,7 @@ def primary_current(root, records):
 
 def mirror_current(root, records):
     files = mirror.managed_files(records)
-    if not mirror.exact_files(root, files) or has_retired_files(root):
+    if not mirror.exact_files(root, files) or has_retired_files(root, mirror.RETIRED):
         return False
     provenance = mirror.snapshot_record(root, mirror.PROVENANCE)
     accepted = mirror.snapshot_record(root, mirror.ACCEPTANCE)
@@ -43,6 +43,12 @@ def current_distribution(source, full=False):
         print('The requested full verification requires macOS.')
         return False
     try:
+        project = mirror.sync.ACTIVE_PROJECT
+        if mirror.sync.recorded_release(source, project) is None:
+            # A missing generated record is expected only before the first stable release.
+            mirror.sync.release_record(project, None, require_asset_digest=True)
+            print('The first bw-agent Homebrew Release needs macOS verification.')
+            return False
         records = mirror.source_records(source)
         if not primary_current(source, records):
             print('GitHub Homebrew content or acceptance needs macOS verification.')
@@ -76,13 +82,19 @@ def current_distribution(source, full=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--project', choices=['', 'mihomomo'], default='')
+    parser.add_argument('--project', choices=['', mirror.sync.ACTIVE_PROJECT], default='')
     parser.add_argument('--full', action='store_true')
     args = parser.parse_args()
-    current = current_distribution(mirror.ROOT, full=args.full)
+    waiting = False
+    try:
+        current = current_distribution(mirror.ROOT, full=args.full)
+    except mirror.sync.AwaitingFirstRelease as error:
+        print(error)
+        current, waiting = False, True
     if os.environ.get('GITHUB_OUTPUT'):
         with open(os.environ['GITHUB_OUTPUT'], 'a') as stream:
             stream.write(f'current={str(current).lower()}\n')
+            stream.write(f'waiting={str(waiting).lower()}\n')
 
 
 if __name__ == '__main__':

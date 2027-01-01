@@ -3,7 +3,10 @@ from pathlib import Path
 import unittest
 import tempfile
 import json
+import hashlib
 from unittest.mock import patch
+
+from test_fixtures import release_records
 
 spec = importlib.util.spec_from_file_location('sync', Path(__file__).with_name('sync.py'))
 sync = importlib.util.module_from_spec(spec)
@@ -54,39 +57,104 @@ class NewTapTests(unittest.TestCase):
             self.assertNotIn('fansion314/dnr/dnr', text)
 
 
-class MomoReleaseTests(unittest.TestCase):
-    def release(self, project, version, pkgrel, revision, checksum=True):
-        tag = f'{project}-v{version}-{pkgrel}'
-        name = f'{project}-{version}-{pkgrel}-macos-arm64-r{revision}.tar.gz'
-        assets = [{'name': name, 'browser_download_url': f'https://github.com/fansion314/momo/releases/download/{tag}/{name}'}]
+class BwAgentReleaseTests(unittest.TestCase):
+    def release(self, version, revision, checksum=True):
+        tag = f'v{version}'
+        name = f'bw-agent-{version}-macos-arm64-r{revision}.tar.gz'
+        assets = [{'name': name, 'browser_download_url': f'https://github.com/fansion314/bw-agent/releases/download/{tag}/{name}',
+                   'digest': release_records()['bw-agent']['github_digest']}]
         if checksum:
             assets.append({'name': name + '.sha256'})
         return {'tag_name': tag, 'draft': False, 'prerelease': False, 'assets': assets}
 
     def test_numeric_selection_and_tag_family(self):
-        releases = [self.release('mihomomo', '1.19.9', 2, 10), self.release('mihomomo', '1.19.10', 1, 2),
-                    self.release('mihomomo', '1.19.10', 1, 10), self.release('clash-momo', '9.0.0', 1, 1)]
-        self.assertEqual(sync.candidates('mihomomo', releases)[-1][0], [1, 19, 10, 1, 10])
+        later = self.release('1.19.10', 2)
+        later['assets'] += self.release('1.19.10', 10)['assets']
+        releases = [self.release('1.19.9', 10), later,
+                    {**self.release('9.0.0', 1), 'tag_name': 'bw-agent-v9.0.0-1'},
+                    {**self.release('8.0.0', 1), 'tag_name': 'v8.0.0-rc.1'}]
+        self.assertEqual(sync.candidates('bw-agent', releases)[-1][0], [1, 19, 10, 0, 10])
 
     def test_latest_release_and_revision_fail_closed(self):
-        older = self.release('mihomomo', '2.0.3', 1, 1)
-        latest = self.release('mihomomo', '2.0.4', 1, 1)
+        older = self.release('2.0.3', 1)
+        latest = self.release('2.0.4', 1)
         latest['assets'] = []
         with self.assertRaises(ValueError):
-            sync.candidates('mihomomo', [older, latest])
-        latest = self.release('mihomomo', '2.0.4', 1, 1)
-        latest['assets'] += self.release('mihomomo', '2.0.4', 1, 2, False)['assets']
+            sync.candidates('bw-agent', [older, latest])
+        latest = self.release('2.0.4', 1)
+        latest['assets'] += self.release('2.0.4', 2, False)['assets']
         with self.assertRaises(ValueError):
-            sync.candidates('mihomomo', [older, latest])
-        self.assertEqual(sync.candidates('mihomomo', [self.release('mihomomo', '2.0.2', 1, 1, False), older])[-1][1]['version'], '2.0.3')
+            sync.candidates('bw-agent', [older, latest])
+        self.assertEqual(sync.candidates('bw-agent', [self.release('2.0.2', 1, False), older])[-1][1]['version'], '2.0.3')
 
     def test_independent_formula(self):
-        info = {'version': '2.0.4', 'release': 1, 'revision': 1, 'sha256': 'a'*64,
-                'url': 'https://example.com/archive', 'repository': 'fansion314/momo'}
-        _, formula = sync.render('mihomomo', info)
-        self.assertIn('capabilities["protocol"]', formula)
-        self.assertIn('capabilities["managedMode"]', formula)
+        path, formula = sync.render('bw-agent', release_records()['bw-agent'])
+        self.assertEqual(path, 'Formula/bw-agent.rb')
+        for field in ('version "0.1.0"', 'revision 1', 'arch: :arm64', 'macos: :sequoia',
+                      'bin.install "bw-agent"', 'doc.install "README.md", "LICENSE", "docs"',
+                      'Identifier=world\\.fansionia\\.bw-agent', 'Signature=adhoc', '"--data-dir"',
+                      '"run/control.sock").to_s.bytesize, :<=, 100', 'deny_network_access! :test'):
+            self.assertIn(field, formula)
         self.assertNotIn('service do', formula)
+
+    def test_only_initial_absence_waits(self):
+        with patch.object(sync, 'run', return_value='[[]]'):
+            with self.assertRaisesRegex(sync.AwaitingFirstRelease, 'first stable bw-agent'):
+                sync.release_record('bw-agent', None)
+            with self.assertRaisesRegex(ValueError, 'No complete stable macOS release'):
+                sync.release_record('bw-agent', release_records()['bw-agent'])
+        with patch.object(sync, 'run', return_value=json.dumps([[self.release('0.1.0', 1, False)]])):
+            with self.assertRaisesRegex(ValueError, 'missing its checksum'):
+                sync.release_record('bw-agent', None)
+
+    def test_source_commit_and_archive_bytes_are_bound_to_release(self):
+        current = release_records()['bw-agent']
+        for version, revision, sha, error in (
+            ('0.0.9', 1, current['source_sha'], 'downgrade'),
+            ('0.1.0', 1, 'wrong-sha', 'Invalid source commit SHA'),
+            ('0.1.0', 2, '2'*40, 'immutable source commit'),
+        ):
+            with self.subTest(error=error), \
+                    patch.object(sync, 'run', side_effect=[json.dumps([[self.release(version, revision)]]), json.dumps({'sha': sha})]), \
+                    patch.object(sync, 'verified_digest') as digest, self.assertRaisesRegex(ValueError, error):
+                sync.release_record('bw-agent', current)
+            digest.assert_not_called()
+        for checksum, error in ((current['sha256'], None), ('4'*64, 'immutable release')):
+            with patch.object(sync, 'run', side_effect=[json.dumps([[self.release('0.1.0', 1)]]),
+                                                       json.dumps({'sha': current['source_sha']})]), \
+                    patch.object(sync, 'verified_digest', return_value=checksum):
+                if error:
+                    with self.assertRaisesRegex(ValueError, error):
+                        sync.release_record('bw-agent', current)
+                else:
+                    self.assertEqual(sync.release_record('bw-agent', None), current)
+
+    def test_primary_retirement_checks_all_bytes_before_modifying_the_tap(self):
+        current = release_records()['bw-agent']
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root/'Formula').mkdir()
+            (root/'homebrew/releases').mkdir(parents=True)
+            retired = {relative: hashlib.sha256(relative.encode()).hexdigest() for relative in sync.RETIRED}
+            old_formula, old_record = (root/relative for relative in retired)
+            old_formula.write_text(str(old_formula.relative_to(root)))
+            old_record.write_text('unrecognized bytes')
+            unowned = root/'Formula/external.rb'
+            unowned.write_text('keep')
+            with patch.object(sync, 'TAP_ROOT', root), patch.object(sync, 'ROOT', root/'homebrew'), \
+                    patch.object(sync, 'RETIRED', retired), patch.object(sync, 'release_record', return_value=current), \
+                    patch.object(sync, 'render', return_value=('Formula/bw-agent.rb', 'new formula')):
+                with self.assertRaisesRegex(ValueError, 'Unrecognized retired'):
+                    sync.sync('bw-agent')
+                self.assertTrue(old_formula.exists())
+                self.assertFalse((root/'Formula/bw-agent.rb').exists())
+                old_record.write_text(str(old_record.relative_to(root)))
+                sync.sync('bw-agent')
+                sync.sync('bw-agent')
+            self.assertFalse(old_formula.exists())
+            self.assertFalse(old_record.exists())
+            self.assertEqual(unowned.read_text(), 'keep')
+            self.assertEqual(json.loads((root/'homebrew/releases/bw-agent.json').read_text()), current)
 
 
 class MirrorRenderTests(unittest.TestCase):
@@ -168,8 +236,8 @@ class VerificationTests(unittest.TestCase):
         accepted = {p: 'old' for p in sync.PROJECTS}
         current = {**accepted, 'dnr': 'new'}
         self.assertEqual(sync.validation_projects(current, accepted), ['dnr', 'pi-dnr', 'etcher-dnr'])
-        current = {**accepted, 'mihomomo': 'new'}
-        self.assertEqual(sync.validation_projects(current, accepted), ['mihomomo'])
+        current = {**accepted, 'bw-agent': 'new'}
+        self.assertEqual(sync.validation_projects(current, accepted), ['bw-agent'])
         self.assertEqual(sync.validation_projects(accepted, accepted), [])
 
     def test_failed_primary_install_does_not_record_acceptance(self):

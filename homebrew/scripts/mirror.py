@@ -33,6 +33,9 @@ ACCEPTANCE = 'homebrew/accepted.json'
 RETIRED = {
     'Casks/clash-momo.rb': 'c89979d25293b02d9d9b3ed79887a10f1684b7cd20f7491e1fdced2cda7e061e',
     'homebrew/releases/clash-momo.json': 'dafb9f5e35121ea29b6802a98ac88b99ad4c6fb56496454fe64d785127e0e762',
+    # CNB public main at 32ddd094413f04f91d50b7fa1d63213b84523e2b.
+    'Formula/mihomomo.rb': '586f0aab99bb2a203b6d7077750a64cd8c7d19abbee17debef507ec319ef6d09',
+    'homebrew/releases/mihomomo.json': '90a8243b0c617d14a42a5b0ac939627c46ce7522a54b9d6f60613ecb1db10116',
 }
 
 
@@ -71,19 +74,27 @@ def verify_remote(url, expected):
 
 
 def validate_info(project, info):
-    if info['repository'] != sync.PROJECTS[project][0]:
+    repository, tag_pattern, asset_pattern = sync.PROJECTS[project]
+    if info['repository'] != repository:
         raise ValueError('Unexpected Homebrew upstream repository')
-    if not re.fullmatch(sync.PROJECTS[project][1], info['tag']):
+    tag = re.fullmatch(tag_pattern, info['tag'])
+    if not tag or tag[1] != info['version'] or (int(tag[2]) if tag.lastindex > 1 else 0) != info['release']:
         raise ValueError('Unexpected Homebrew upstream tag')
     if not re.fullmatch(r'[a-f0-9]{64}', info['sha256']):
         raise ValueError('Invalid Homebrew SHA-256')
-    if not re.fullmatch(r'[A-Za-z0-9_.-]+', info['asset']):
+    archive = re.fullmatch(asset_pattern.format(version=re.escape(info['version']), release=info['release']), info['asset'])
+    if not archive or int(archive[1] or 0) != info['revision']:
         raise ValueError('Invalid Homebrew archive filename')
     expected = f"https://github.com/{info['repository']}/releases/download/{info['tag']}/{info['asset']}"
     if info['url'] != expected:
         raise ValueError('Unexpected Homebrew upstream URL')
     if info.get('github_digest') not in (None, 'sha256:'+info['sha256']):
         raise ValueError('Inconsistent GitHub asset digest')
+    if project == sync.ACTIVE_PROJECT:
+        if not has_source_sha(info):
+            raise ValueError('Invalid Homebrew source commit SHA')
+        if info.get('github_digest') is None:
+            raise ValueError('Missing GitHub asset digest')
     key = [*map(int, info['version'].split('.')), info['release'], info['revision']]
     if info['key'] != key:
         raise ValueError('Inconsistent Homebrew version key')
@@ -93,6 +104,8 @@ def validate_info(project, info):
 def compare(previous, current):
     if current['key'] < previous['key']:
         raise ValueError('Refusing to downgrade CNB Homebrew release')
+    if previous.get('tag') == current.get('tag') and previous.get('source_sha') != current.get('source_sha'):
+        raise ValueError('Refusing to replace immutable CNB Homebrew source commit')
     if current['key'] == previous['key']:
         for field in ('sha256', 'upstream_url', 'url', 'asset', 'source_sha'):
             if previous.get(field) != current.get(field):
@@ -123,9 +136,8 @@ Apple Silicon and macOS 15 or later:
 
 ```sh
 brew tap fansionia/tap https://cnb.cool/fansionia/packages
-brew install fansionia/tap/dnr fansionia/tap/pi-dnr
+brew install fansionia/tap/dnr fansionia/tap/pi-dnr fansionia/tap/bw-agent
 brew install --cask fansionia/tap/etcher-dnr
-brew install fansionia/tap/mihomomo
 ```
 
 Recipes and their shared runtime dependencies download verified macOS archives
@@ -327,7 +339,7 @@ def public_release_matches(tag, receipts):
 
 
 def current_objects(objects, records):
-    if not isinstance(objects, dict):
+    if not isinstance(objects, dict) or any(retired_object(item) for item in objects.values()):
         return False
     receipts = {}
     public = {}
@@ -346,6 +358,11 @@ def current_objects(objects, records):
     except (OSError, ValueError, TypeError, KeyError):
         return False
     return True
+
+
+def retired_object(item):
+    return (isinstance(item, dict) and isinstance(item.get('tag'), str)
+            and item['tag'].startswith(('homebrew-clash-momo-v', 'homebrew-mihomomo-v')))
 
 
 def public_object(url, expected_size):
@@ -381,13 +398,9 @@ def prepare(output, source=ROOT, remote=REMOTE, client=None, full=False):
         raise ValueError('Unexpected symlink in managed CNB Homebrew content')
     identity = content_identity(files)
     accepted = snapshot_record(output, ACCEPTANCE)
-    removed = []
-    for path, expected in RETIRED.items():
-        target = output/path
-        if target.is_symlink() or (target.exists() and (not previous or digest(target) != expected)):
-            raise ValueError('Unrecognized retired Homebrew file: '+path)
-        if target.exists():
-            removed.append(path)
+    removed = sync.retired_files(output, RETIRED)
+    if removed and not previous:
+        raise ValueError('Cannot retire Homebrew files without CNB publisher ownership')
     current = not removed and exact_files(output, files)
     changed = recipe_inputs(records)
     needed = (full or not current or not accepted_snapshot(previous, accepted, identity, changed)
@@ -409,14 +422,14 @@ def prepare(output, source=ROOT, remote=REMOTE, client=None, full=False):
         accepted_projects = {}
     projects = sync.validation_projects(changed, accepted_projects, full)
     if not projects:
-        projects = ['mihomomo']
+        projects = [sync.ACTIVE_PROJECT]
     if client is None:
         authenticated_push(output, dry_run=True)
         client = Client(REPOSITORY, owner=OWNER, user_agent='fansionia-homebrew-mirror')
     previous_objects = previous.get('objects')
     objects = {url: item for url, item in previous_objects.items()
                if isinstance(item, dict) and isinstance(item.get('tag'), str)
-               and not item['tag'].startswith('homebrew-clash-momo-v')} if isinstance(previous_objects, dict) else {}
+               and not retired_object(item)} if isinstance(previous_objects, dict) else {}
     transferred = reused = 0
     for project, info in records.items():
         tag = sync.cnb_tag(project, info)
@@ -493,7 +506,8 @@ def accept(output, expected):
     records = {p: {k: v for k, v in dict(info, url=info['upstream_url']).items() if k != 'upstream_url'}
                for p, info in records.items()}
     files = managed_files(records)
-    if provenance.get('identity') != expected or content_identity(files) != expected or not exact_files(output, files):
+    if (provenance.get('identity') != expected or content_identity(files) != expected or not exact_files(output, files)
+            or any(sync.path_exists(output, path) for path in RETIRED)):
         raise ValueError('Public Homebrew content changed after installation tests')
     projects = recipe_inputs(records)
     write_json(output/ACCEPTANCE, {'schema': 1, 'identity': expected, 'policy': policy_identity(), 'projects': projects})
@@ -520,7 +534,7 @@ def publish(output):
     if any(path not in receipt['files'] for path in staged):
         raise ValueError('Unrelated files staged in candidate')
     for path in receipt['removed']:
-        if path not in RETIRED or (output/path).exists() or (output/path).is_symlink():
+        if path not in RETIRED or sync.path_exists(output, path):
             raise ValueError('Unexpected retired path in candidate')
     git(output, 'add', '--', *receipt['files'], *receipt['removed'])
     if subprocess.run(['git', '-C', str(output), 'diff', '--cached', '--quiet'], check=False).returncode == 0:

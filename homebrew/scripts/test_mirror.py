@@ -9,6 +9,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from test_fixtures import release_records
+
 spec = importlib.util.spec_from_file_location('homebrew_mirror', Path(__file__).with_name('mirror.py'))
 mirror = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mirror)
@@ -44,13 +46,8 @@ class HomebrewMirrorTests(unittest.TestCase):
         self.candidate = self.root/'candidate'
         self.source.mkdir()
         self.run_git(self.source, 'init', '--initial-branch=main')
-        self.records = {}
-        for project in mirror.sync.PROJECTS:
-            info = json.loads((mirror.ROOT/'homebrew/releases'/f'{project}.json').read_text())
-            import hashlib
-            info['sha256'] = hashlib.sha256(project.encode()).hexdigest()
-            info['github_digest'] = 'sha256:'+info['sha256']
-            self.records[project] = info
+        self.records = release_records()
+        for project, info in self.records.items():
             mirror.write_json(self.source/'homebrew/releases'/f'{project}.json', info)
         self.run_git(self.source, 'add', '.')
         self.run_git(self.source, 'commit', '-m', 'maintenance')
@@ -111,20 +108,29 @@ class HomebrewMirrorTests(unittest.TestCase):
     def test_retirement_removes_only_known_files_from_published_tree(self):
         self.prepare()
         self.publish()
-        relative = 'Casks/clash-momo.rb'
-        target = self.candidate/relative
-        target.write_text('old cask')
-        self.run_git(self.candidate, 'add', relative)
-        self.run_git(self.candidate, 'commit', '-m', 'old cask')
+        retired = ['Formula/mihomomo.rb', 'homebrew/releases/mihomomo.json']
+        for relative in retired:
+            (self.candidate/relative).write_text('old content')
+        provenance = json.loads((self.candidate/mirror.PROVENANCE).read_text())
+        old_tag = 'homebrew-mihomomo-v1.19.36-1'
+        provenance['objects']['historical-cnb-url'] = {'tag': old_tag}
+        mirror.write_json(self.candidate/mirror.PROVENANCE, provenance)
+        self.client.assets[(old_tag, 'historical-attachment')] = {'id': 99}
+        self.run_git(self.candidate, 'add', *retired, mirror.PROVENANCE)
+        self.run_git(self.candidate, 'commit', '-m', 'old core')
         self.run_git(self.candidate, 'push', 'origin', 'main')
         self.candidate = self.root/'retired'
         with self.assertRaisesRegex(ValueError, 'Unrecognized retired'):
             self.prepare()
         self.candidate = self.root/'known'
-        with patch.dict(mirror.RETIRED, {relative: mirror.digest(target)}):
+        with patch.dict(mirror.RETIRED, {path: mirror.digest(self.root/'candidate'/path) for path in retired}):
             self.prepare(verified=0)
             self.publish()
-        self.assertEqual(self.run_git(self.remote, 'ls-tree', 'main', relative), '')
+        for relative in retired:
+            self.assertEqual(self.run_git(self.remote, 'ls-tree', 'main', relative), '')
+            self.assertEqual(self.run_git(self.remote, 'show', f'main^:{relative}'), 'old content')
+        self.assertNotIn('historical-cnb-url', self.run_git(self.remote, 'show', f'main:{mirror.PROVENANCE}'))
+        self.assertIn((old_tag, 'historical-attachment'), self.client.assets)
         self.assertEqual(self.run_git(self.remote, 'show', 'main:unrelated.txt'), 'keep me')
 
     def test_tampered_candidate_cannot_publish(self):
@@ -178,6 +184,14 @@ class HomebrewMirrorTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'URL'):
             mirror.validate_info('dnr', {**self.records['dnr'], 'url': 'https://evil.invalid/asset'})
 
+    def test_bw_agent_release_record_requires_exact_identity(self):
+        info = self.records['bw-agent']
+        for altered in ({'source_sha': 'HEAD'}, {'github_digest': None}, {'version': '0.1.1'},
+                        {'revision': 2}, {'asset': 'bw-agent-0.1.0-macos-arm64.tar.gz'},
+                        {'tag': 'bw-agent-v0.1.0'}):
+            with self.subTest(altered=altered), self.assertRaises(ValueError):
+                mirror.validate_info('bw-agent', {**info, **altered})
+
     def test_second_identical_snapshot_is_noop(self):
         self.prepare()
         self.publish()
@@ -228,8 +242,8 @@ class HomebrewMirrorTests(unittest.TestCase):
         identity = json.loads((self.candidate/mirror.PROVENANCE).read_text())['identity']
         with patch.object(mirror, 'REMOTE', str(self.remote)), patch.dict(os.environ, CNB_MIRROR_TOKEN='test-only'):
             mirror.accept(self.candidate, identity)
-        missing = self.records['mihomomo']['asset']
-        del self.client.assets[(mirror.sync.cnb_tag('mihomomo', self.records['mihomomo']), missing)]
+        missing = self.records['bw-agent']['asset']
+        del self.client.assets[(mirror.sync.cnb_tag('bw-agent', self.records['bw-agent']), missing)]
 
         def public(url, size):
             if url.endswith('/'+missing):
@@ -239,8 +253,8 @@ class HomebrewMirrorTests(unittest.TestCase):
                 patch.object(mirror, 'verify_remote') as verify, patch.object(mirror, 'public_object', side_effect=public):
             result = mirror.prepare(self.root/'repair', self.source, str(self.remote), self.client)
         self.assertTrue(result['needed'])
-        verify.assert_called_once_with(mirror.sync.cnb_url('mihomomo', self.records['mihomomo']),
-                                       self.records['mihomomo']['sha256'])
+        verify.assert_called_once_with(mirror.sync.cnb_url('bw-agent', self.records['bw-agent']),
+                                       self.records['bw-agent']['sha256'])
 
     def test_public_failure_keeps_retry_required_but_reuses_verified_attachments(self):
         self.prepare()
@@ -271,7 +285,7 @@ class HomebrewMirrorTests(unittest.TestCase):
         identity = json.loads((self.candidate/mirror.PROVENANCE).read_text())['identity']
         with patch.object(mirror, 'REMOTE', str(self.remote)), patch.dict(os.environ, CNB_MIRROR_TOKEN='test-only'):
             mirror.accept(self.candidate, identity)
-        self.client.public_assets(mirror.sync.cnb_tag('mihomomo', self.records['mihomomo']))[0]['hash_value'] = 'f'*64
+        self.client.public_assets(mirror.sync.cnb_tag('bw-agent', self.records['bw-agent']))[0]['hash_value'] = 'f'*64
         with patch.object(mirror, 'source_files', side_effect=self.files), patch.object(mirror, 'public_object'), \
                 patch.object(mirror, 'verify_remote', side_effect=ValueError('CNB anonymous download SHA-256 mismatch')):
             with self.assertRaisesRegex(ValueError, 'SHA-256 mismatch'):
