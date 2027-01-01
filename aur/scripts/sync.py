@@ -132,7 +132,10 @@ def release_key(settings, tag):
     match = re.fullmatch(settings['tag_pattern'], tag)
     if not match:
         raise ValueError('Unexpected release tag')
-    if len(match.groups()) == 4:  # Stable-only releases have no channel or prerelease number.
+    if len(match.groups()) == 3:
+        major, minor, patch = match.groups()
+        stage, number, revision = None, None, settings.get('fixed_pkgrel', 1)
+    elif len(match.groups()) == 4:  # Stable-only releases have no channel or prerelease number.
         major, minor, patch, revision = match.groups()
         stage, number = None, None
     else:
@@ -141,11 +144,17 @@ def release_key(settings, tag):
             {'alpha': 0, 'beta': 1, 'rc': 2, None: 3}[stage], int(number or 0), int(revision))
 
 
+def fixed_release_version(settings, tag):
+    return f"{tag.removeprefix('v')}-{settings['fixed_pkgrel']}"
+
+
 def recipe_files(project, github):
     repository = project['repository']
     if 'release_bundle' in project:
         settings = project['release_bundle']
-        releases = [r for r in github.releases(repository) if not r['draft'] and re.fullmatch(settings['tag_pattern'], r['tag_name'])]
+        releases = [r for r in github.releases(repository) if not r['draft']
+                    and not (settings.get('stable_only') and r.get('prerelease'))
+                    and re.fullmatch(settings['tag_pattern'], r['tag_name'])]
         # These published recipe bundles intentionally include the beta channel.
         for release in sorted(releases, key=lambda r: release_key(settings, r['tag_name']), reverse=True):
             assets = [a for a in release['assets'] if a['name'].endswith(settings['asset_suffix'])]
@@ -154,6 +163,12 @@ def recipe_files(project, github):
             if len(assets) != 1:
                 raise ValueError('Ambiguous recipe bundle')
             asset = assets[0]
+            if 'fixed_pkgrel' in settings:
+                release_version = fixed_release_version(settings, release['tag_name'])
+                filename = f"{project['id']}-{release_version}{settings['asset_suffix']}"
+                url = f"https://github.com/{repository}/releases/download/{release['tag_name']}/{filename}"
+                if asset['name'] != filename or asset['browser_download_url'] != url:
+                    raise ValueError(f'Unexpected recipe bundle asset: {asset["name"]}')
             file = github.download(asset['browser_download_url'], digest_of_asset(asset))
             files = {}
             with tarfile.open(file) as archive:
@@ -283,6 +298,8 @@ def sync(project, github, full=False):
             raise
         print(project['id'] + ': awaiting first public recipe bundle')
         return []
+    settings = project.get('release_bundle', {})
+    expected = '0:'+fixed_release_version(settings, reference) if 'fixed_pkgrel' in settings else None
     for name, directory in project['packages'].items():
         prefix = directory + '/' if directory else ''
         files = {path[len(prefix):]: data for path, data in upstream.items()
@@ -292,6 +309,8 @@ def sync(project, github, full=False):
         meta = metadata(files['.SRCINFO'].decode())
         if meta['pkgbase'] != [name] or meta['pkgname'] != [name] or meta['arch'] != ['x86_64']:
             raise ValueError(f'Unexpected package identity or architecture: {name}')
+        if expected is not None and version(meta) != expected:
+            raise ValueError(f'{name}: recipe version does not match release tag {reference}')
         check_local_sources(files)
         previous = old.get('packages', {}).get(name) if old.get('repository') == project['repository'] else None
         assets = pin_binary(files, project['repository'], github, previous, full) if name.endswith('-bin') else []

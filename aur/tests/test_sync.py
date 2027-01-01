@@ -196,6 +196,8 @@ class MultiPackageReleaseTests(unittest.TestCase):
 
 
 class FirstReleaseCases:
+    tag_template = '{project}-v{version}-{revision}'
+
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
@@ -205,7 +207,7 @@ class FirstReleaseCases:
         self.addCleanup(patcher.stop)
         sources = json.loads((Path(__file__).parents[1]/'sources.json').read_text())
         self.project = next(project for project in sources['projects'] if project['id'] == self.project_id)
-        self.tag = f'{self.project_id}-v{self.pkgver}-{self.pkgrel}'
+        self.tag = self.tag_template.format(project=self.project_id, version=self.pkgver, revision=self.pkgrel)
         self.releases = [
             {'tag_name': self.tag, 'draft': True, 'assets': []},
             {'tag_name': f'{self.project_id}-v9.0.0-beta.1-1', 'draft': False, 'assets': []},
@@ -235,7 +237,7 @@ class FirstReleaseCases:
                     info = tarfile.TarInfo(f'{directory}/{filename}')
                     info.size = len(data)
                     archive.addfile(info, io.BytesIO(data))
-        url = f'https://github.com/fansion314/packages/releases/download/{self.tag}/{bundle.name}'
+        url = f'https://github.com/{self.project["repository"]}/releases/download/{self.tag}/{bundle.name}'
         digest = hashlib.sha256(bundle.read_bytes()).hexdigest()
         changed_file = self.root/'.cache/changed.json'
         receipt = state/f'{self.project_id}.json'
@@ -297,6 +299,53 @@ class ShotoriFirstReleaseTests(FirstReleaseCases, unittest.TestCase):
     package_names = ('shotori-kwin', 'shotori-kwin-bin')
     pkgver = '0.23.0'
     pkgrel = '2'
+
+
+class BwAgentFirstReleaseTests(FirstReleaseCases, unittest.TestCase):
+    project_id = 'bw-agent'
+    package_names = ('bw-agent', 'bw-agent-bin')
+    pkgver = '0.1.0'
+    pkgrel = '1'
+    tag_template = 'v{version}'
+
+    def test_prerelease_marked_with_bare_tag_is_not_stable(self):
+        release = dict(tag_name=self.tag, draft=False, prerelease=True, assets=[])
+        with patch.object(self.github, 'releases', return_value=[release]), \
+                self.assertRaises(sync.NoPublishedRecipeBundle):
+            sync.recipe_files(self.project, self.github)
+
+    def test_bare_tag_sorting_keeps_packaging_revision(self):
+        settings = self.project['release_bundle']
+        self.assertEqual(sync.release_key(settings, self.tag), (0, 1, 0, 3, 0, 1))
+        self.assertGreater(sync.release_key(settings, 'v0.1.10'), sync.release_key(settings, 'v0.1.9'))
+        for tag in ('v0.1.1-1', 'v0.1.1-rc.1', 'bw-agent-v0.1.1-1'):
+            with self.subTest(tag=tag), self.assertRaisesRegex(ValueError, 'Unexpected release tag'):
+                sync.release_key(settings, tag)
+
+    def test_latest_bundle_requires_exact_name_and_origin(self):
+        filename = 'bw-agent-0.1.0-1-aur.tar.gz'
+        url = f'https://github.com/fansion314/bw-agent/releases/download/{self.tag}/{filename}'
+        for asset in [dict(name='bw-agent-0.1.0-2-aur.tar.gz', browser_download_url=url),
+                      dict(name=filename, browser_download_url=url.replace('fansion314', 'other'))]:
+            releases = self.releases + [{'tag_name': self.tag, 'draft': False, 'assets': [asset]}]
+            with self.subTest(asset=asset), patch.object(self.github, 'releases', return_value=releases), \
+                    patch.object(self.github, 'download') as download, \
+                    self.assertRaisesRegex(ValueError, 'Unexpected recipe bundle asset'):
+                sync.sync(self.project, self.github)
+            download.assert_not_called()
+
+    def test_mismatched_binary_recipe_version_prevents_writing_either_recipe(self):
+        files = {}
+        for name in self.package_names:
+            revision = '2' if name.endswith('-bin') else self.pkgrel
+            files[f'aur/{name}/PKGBUILD'] = b'# fixture\n'
+            files[f'aur/{name}/.SRCINFO'] = (f'pkgbase = {name}\npkgname = {name}\npkgver = {self.pkgver}\n'
+                                           f'pkgrel = {revision}\narch = x86_64\n').encode()
+        with patch.object(sync, 'recipe_files', return_value=(self.tag, files)), \
+                self.assertRaisesRegex(ValueError, 'recipe version does not match release tag'):
+            sync.sync(self.project, self.github)
+        self.assertFalse((self.root/'packages').exists())
+        self.assertFalse((self.root/'state').exists())
 
 
 class SharedMomoReleaseTests(unittest.TestCase):

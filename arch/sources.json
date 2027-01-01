@@ -112,6 +112,17 @@
       ]
     },
     {
+      "id": "bw-agent",
+      "repository": "fansion314/bw-agent",
+      "tag_pattern": "^v([0-9]+)\\.([0-9]+)\\.([0-9]+)$",
+      "stable_only": true,
+      "fixed_pkgrel": 1,
+      "require_checksum": true,
+      "packages": [
+        "bw-agent"
+      ]
+    },
+    {
       "id": "mygo-music",
       "repository": "fansion314/packages",
       "tag_pattern": "^mygo-music-v([0-9]+)\\.([0-9]+)\\.([0-9]+)-([0-9]+)$",

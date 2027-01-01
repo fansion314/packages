@@ -50,7 +50,9 @@ def version_key(tag):
 
 
 def select_release(project, releases):
-    matches = [r for r in releases if not r['draft'] and re.fullmatch(project['tag_pattern'], r['tag_name'])]
+    matches = [r for r in releases if not r['draft']
+               and not (project.get('stable_only') and r.get('prerelease'))
+               and re.fullmatch(project['tag_pattern'], r['tag_name'])]
     if not matches:
         raise ReleaseIncomplete('No public release for '+project['id'])
     release = max(matches, key=lambda r: version_key(r['tag_name']))
@@ -96,13 +98,24 @@ def release_packages(project, release, names):
                 raise ReleaseIncomplete(f'Missing {name} package in {release["tag_name"]}')
             raise ValueError(f'Expected exactly one {name} package in {release["tag_name"]}')
         asset, match = packages[0]
+        version = match[1]+'-'+match[2]
+        if 'fixed_pkgrel' in project:
+            expected = f"{release['tag_name'].removeprefix('v')}-{project['fixed_pkgrel']}"
+            if version != expected or match[3] != 'x86_64':
+                raise ValueError('Package version or architecture does not match release tag: '+asset['name'])
         signature = assets.get(asset['name']+'.sig')
         if not signature:
             raise ReleaseIncomplete('Release is not completely signed: '+asset['name'])
+        inputs = [('', asset), ('signature_', signature)]
+        if project.get('require_checksum'):
+            companion = assets.get(asset['name']+'.sha256')
+            if not companion:
+                raise ReleaseIncomplete('Release is missing a checksum companion: '+asset['name'])
+            inputs.append(('checksum_', companion))
         record = {'project': project['id'], 'repository': project['repository'], 'tag': release['tag_name'],
-                  'name': name, 'version': match[1]+'-'+match[2], 'architecture': match[3],
+                  'name': name, 'version': version, 'architecture': match[3],
                   'filename': asset['name']}
-        for prefix, item in [('', asset), ('signature_', signature)]:
+        for prefix, item in inputs:
             digest = item.get('digest') or ''
             if not re.fullmatch(r'sha256:[0-9a-f]{64}', digest):
                 raise ValueError('Missing GitHub asset digest')
@@ -396,7 +409,8 @@ def ensure_monotonic(packages, previous, compare=None, settings=None):
         order = compare(package['version'], before['version'])
         if order < 0:
             raise ValueError('Refusing package downgrade: '+name)
-        if order == 0 and any(package[k] != before[k] for k in IMMUTABLE_PACKAGE_FIELDS):
+        if order == 0 and (any(package[k] != before[k] for k in IMMUTABLE_PACKAGE_FIELDS) or
+                           any(package.get(k) != before.get(k) for k in ('checksum_url', 'checksum_sha256'))):
             raise ValueError('Refusing same-version package replacement: '+name)
 
 
@@ -428,6 +442,13 @@ def archive_identity(package):
 
 
 def prepare_archive(package, directory):
+    # Archived fallbacks already passed companion verification before publication.
+    if 'checksum_url' in package and 'archive_url' not in package:
+        digest = package['checksum_sha256']
+        cache = ROOT.parent/'.cache/pacman-downloads'/digest
+        companion = download(package['checksum_url'], cache, digest)
+        if companion.read_text(encoding='ascii').split() != [package['sha256'], package['filename']]:
+            raise ValueError('Release checksum companion does not match: '+package['filename'])
     archive = Path(directory)/package['filename']
     for prefix, destination in [('', archive), ('signature_', Path(str(archive)+'.sig'))]:
         cache = ROOT.parent/'.cache/pacman-downloads'/package[prefix+'sha256']

@@ -55,6 +55,77 @@ class RepositoryTests(unittest.TestCase):
         self.assertEqual([(p['name'], p['tag']) for p in selected],
                          [('clash-momo', 'clash-momo-v0.2.0-1'), ('mihomomo', 'mihomomo-v0.1.0-1')])
 
+    def bw_agent_release(self, tag='v0.1.0', version='0.1.0-1', architecture='x86_64'):
+        settings = json.loads((ROOT/'sources.json').read_text())
+        project = next(p for p in settings['projects'] if p['id'] == 'bw-agent')
+        filename = f'bw-agent-{version}-{architecture}.pkg.tar.zst'
+        url = f'https://github.com/fansion314/bw-agent/releases/download/{tag}/{filename}'
+        assets = [{'name': filename+suffix, 'browser_download_url': url+suffix, 'digest': 'sha256:'+digit*64}
+                  for suffix, digit in [('', 'a'), ('.sig', 'b'), ('.sha256', 'c')]]
+        return project, {'tag_name': tag, 'draft': False, 'assets': assets}
+
+    def test_bw_agent_joins_discovery_on_first_non_draft_stable_tag(self):
+        project, release = self.bw_agent_release()
+        releases = [dict(release, draft=True), dict(release, prerelease=True),
+                    dict(release, tag_name='v9.0.0-rc.1'),
+                    dict(release, tag_name='bw-agent-v9.0.0-1')]
+        settings = {'projects': [project]}
+        with patch.object(repository, 'github', return_value=[releases]):
+            self.assertEqual(repository.discover(settings), [])
+            releases.append(release)
+            package, = repository.discover(settings)
+        self.assertEqual(package['filename'], 'bw-agent-0.1.0-1-x86_64.pkg.tar.zst')
+        self.assertEqual(package['version'], '0.1.0-1')
+        self.assertEqual(package['checksum_url'], package['url']+'.sha256')
+        self.assertEqual(package['checksum_sha256'], 'c'*64)
+
+    def test_bw_agent_checks_latest_release_version_architecture_and_companions(self):
+        project, first = self.bw_agent_release()
+        for version, architecture in [('0.1.1-2', 'x86_64'), ('0.1.0-1', 'x86_64'), ('0.1.1-1', 'any')]:
+            _, latest = self.bw_agent_release('v0.1.1', version, architecture)
+            with self.subTest(version=version, architecture=architecture), \
+                    self.assertRaisesRegex(ValueError, 'version or architecture'):
+                repository.select_release(project, [first, latest])
+        _, latest = self.bw_agent_release('v0.1.1', '0.1.1-1')
+        for index, message in [(1, 'completely signed'), (2, 'missing a checksum companion')]:
+            assets = latest['assets'][:index] + latest['assets'][index+1:]
+            with self.subTest(index=index), self.assertRaisesRegex(repository.ReleaseIncomplete, message):
+                repository.select_release(project, [first, dict(latest, assets=assets)])
+        assets = latest['assets'][:2] + [dict(latest['assets'][2], digest='sha256:invalid')]
+        with self.assertRaisesRegex(ValueError, 'Missing GitHub asset digest'):
+            repository.select_release(project, [first, dict(latest, assets=assets)])
+
+    def test_bw_agent_checks_checksum_contents_and_same_version_identity(self):
+        project, release = self.bw_agent_release()
+        package, = repository.select_release(project, [release])
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            destination = root/'output'
+            destination.mkdir()
+            companion = root/'checksum'
+            def download(url, path, expected):
+                if url == package['checksum_url']:
+                    self.assertEqual(expected, package['checksum_sha256'])
+                    return companion
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(b'fixture')
+                return path
+            with patch.object(repository, 'ROOT', root/'arch'), \
+                    patch.object(repository, 'download', side_effect=download) as fetch:
+                companion.write_text(f"{package['sha256']}  {package['filename']}\n")
+                archive = repository.prepare_archive(package, destination)
+                self.assertEqual(archive.read_bytes(), b'fixture')
+                self.assertEqual(fetch.call_count, 3)
+                fetch.reset_mock()
+                companion.write_text(f"{'0'*64}  {package['filename']}\n")
+                with self.assertRaisesRegex(ValueError, 'Release checksum companion does not match'):
+                    repository.prepare_archive(package, destination)
+                fetch.assert_called_once()
+        changed = dict(package, checksum_sha256='d'*64)
+        with self.assertRaisesRegex(ValueError, 'same-version package replacement'):
+            repository.ensure_monotonic([changed], {'packages': [package]}, compare=lambda *_: 0,
+                                        settings={'projects': [project]})
+
     def test_incomplete_new_release_does_not_silently_fall_back(self):
         with self.assertRaisesRegex(ValueError, 'completely signed'):
             repository.select_release(self.project, [self.release(), self.release('2.0.0', False)])
