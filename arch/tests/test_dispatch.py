@@ -45,7 +45,7 @@ class DispatchTests(unittest.TestCase):
 
     def test_internal_and_support_packages_are_accepted(self):
         for project in ['motrix', 'deepseek-harness', 'bitwarden', 'obsidian',
-                        'python-pptx', 'fansionia-keyring', 'clash-momo', 'mihomomo',
+                        'python-pptx', 'fansionia-keyring', 'clash-momo', 'mihomomo', 'bw-agent',
                         'mygo-music', 'longbridge', 'pura', 'shotori', 'microsoft-edge', 'orca-ade']:
             with self.subTest(project=project), \
                  patch.object(dispatch.subprocess, 'check_output', return_value=json.dumps({'state':'active'})), \
@@ -59,7 +59,11 @@ class DispatchTests(unittest.TestCase):
         for project, platform, outputs in [
             ('', 'all', ['aur=true', 'homebrew=true']),
             ('clash-momo', 'all', ['aur=true', 'homebrew=false']),
-            ('mihomomo', 'macos', ['aur=false', 'homebrew=true']),
+            ('mihomomo', 'macos', None),
+            ('mihomomo', 'all', ['aur=true', 'homebrew=false']),
+            ('bw-agent', 'macos', ['aur=false', 'homebrew=true']),
+            ('bw-agent', 'arch', ['aur=true', 'homebrew=false']),
+            ('bw-agent', 'all', ['aur=true', 'homebrew=true']),
             ('microsoft-edge', 'arch', ['aur=false', 'homebrew=false']),
             ('orca-ade', 'arch', ['aur=true', 'homebrew=false']),
             ('pura', 'arch', ['aur=true', 'homebrew=false']),
@@ -88,12 +92,12 @@ class DispatchTests(unittest.TestCase):
     def test_active_workflow_needs_only_dispatch(self):
         with patch.object(dispatch.subprocess, 'check_output', return_value=json.dumps({'state':'active'})), \
              patch.object(dispatch.subprocess, 'run') as run:
-            dispatch.main(['mihomomo', 'macos'])
+            dispatch.main(['bw-agent', 'macos'])
         self.assertEqual(run.call_count, 1)
         self.assertIn('platform=macos', run.call_args.args[0])
 
     def test_retired_platforms_do_not_dispatch(self):
-        for project, platform in [('clash-momo', 'windows'), ('clash-momo', 'macos'), ('shotori', 'macos')]:
+        for project, platform in [('mihomomo', 'macos'), ('clash-momo', 'windows'), ('clash-momo', 'macos'), ('shotori', 'macos')]:
             with self.subTest(project=project, platform=platform), patch.object(dispatch, 'dispatch') as notify:
                 with self.assertRaises(SystemExit):
                     dispatch.main([project, platform])

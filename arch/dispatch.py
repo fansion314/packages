@@ -59,12 +59,12 @@ def dispatch(project, platform):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('project', choices=['motrix', 'deepseek-harness', 'bitwarden', 'obsidian',
-                                          'python-pptx', 'fansionia-keyring', 'clash-momo', 'mihomomo',
+                                          'python-pptx', 'fansionia-keyring', 'clash-momo', 'mihomomo', 'bw-agent',
                                           'mygo-music', 'longbridge', 'pura', 'shotori', 'microsoft-edge', 'orca-ade'])
     parser.add_argument('platform', choices=['arch', 'macos'])
     args = parser.parse_args(argv)
-    if args.platform == 'macos' and args.project != 'mihomomo':
-        parser.error('Only mihomomo publishes Homebrew updates')
+    if args.platform == 'macos' and args.project != 'bw-agent':
+        parser.error('Only bw-agent publishes Homebrew updates')
     if args.platform == 'arch' and os.environ.get('BATCH_COMMIT'):
         group_uploads(os.environ['BATCH_COMMIT'], os.environ['GITHUB_RUN_ID'])
     dispatch(args.project, args.platform)

@@ -34,9 +34,12 @@
 | Longbridge | `packages/longbridge/` | `longbridge-v<V>-<R>`；`release.yml` | paru + pacman |
 | python-pptx、fansionia-keyring | `arch/support/<id>/PKGBUILD` | `<id>-v<V>-<R>`；`release-support.yml` | pacman |
 | Clash Momo | `../clash/clash-momo`，`fansion314/momo` 的 `clash-momo` 分支 | `clash-momo-v<V>-<R>`；`release-arch.yml` | paru + pacman |
+| bw-agent | `../bw-agent`，`fansion314/bw-agent` 的 `main` 分支 | `v<V>` | paru + pacman + Homebrew |
 | Mihomomo | `../clash/mihomomo`，`fansion314/momo` 的 `mihomomo` 分支 | `mihomomo-v<V>-<R>`；`release-arch.yml` | paru + pacman |
 
-- Clash Momo 与 Mihomomo 共用仓库，按各自标签族选择版本；Clash Momo 仅分发 Linux 版。先发布内核，再发布依赖该签名内核的客户端。上游来源记录在各分支 `UPSTREAM.json`，后续以补丁同步并追加提交。
+- bw-agent 的 main 和版本标签同步 GitHub `github` 与 Gitea `origin`，仅在 GitHub 发布。旧历史留在 Gitea 的 `archive/pre-github-v0.1.0`，禁止镜像旧分支到 GitHub。保留 `world.fansionia.bw-agent`、原生用户服务和系统密码库设置。
+- Clash Momo 与 Mihomomo 均只维护 Arch Linux x86_64，停止 macOS、Windows 构建和 Homebrew 分发，历史资产保留。
+- Clash Momo 与 Mihomomo 共用仓库，按各自标签族选择版本。先发布内核，再发布依赖该签名内核的客户端。上游来源记录在各分支 `UPSTREAM.json`，后续以补丁同步并追加提交。
 - 版本、打包号和准确上游提交以 `packages/<id>/manifest.json`、支持包 PKGBUILD 或外部源码仓库为准，不能依赖本文件中的历史版本。
 - 内部项目的源码与 bin 配方共用一个 Release。Bitwarden/Obsidian 使用官方 Linux 成品和系统 Electron，不合并官方源码、不重复携带 Electron；必须验证原生模块、bootstrap、应用布局及 ABI。
 - Longbridge 只重打包官方 stable Linux x86_64 tarball，manifest 固定版本化 URL 和官方 SHA-256；保留可执行文件字节、`.app` 布局与 `com.longbridge.app.desktop` 身份。pacman 包名 `longbridge`，paru 提供 `longbridge` / `longbridge-bin`，命令 `longbridge-desktop` 不占用独立 CLI 的 `longbridge`。使用系统 GTK3/WebKitGTK 4.1，更新交 pacman/paru；CI 检查动态库、原始字节和隔离配置下的真实窗口。
@@ -72,7 +75,7 @@
 
 ## Homebrew 与 paru
 
-- Homebrew 只允许 dnr、pi-dnr、etcher-dnr、mihomomo；两个来源的 tap 名称均为 `fansionia/tap`，显式 URL 为 `https://github.com/fansion314/packages.git` 或 `https://cnb.cool/fansionia/packages`，不保留旧 tap 名称兼容。实际 GitHub 维护仓库仍是 `fansion314/packages`。Apple Silicon/macOS 15+；Pi/Etcher 共享 dnr。Etcher 维持 ad-hoc 签名，不宣称 Apple notarization；隔离属性只从对应已安装 app 删除。
+- Homebrew 只允许 dnr、pi-dnr、etcher-dnr、bw-agent；两个来源的 tap 名称均为 `fansionia/tap`，显式 URL 为 `https://github.com/fansion314/packages.git` 或 `https://cnb.cool/fansionia/packages`，不保留旧 tap 名称兼容。实际 GitHub 维护仓库仍是 `fansion314/packages`。Apple Silicon/macOS 15+；Pi/Etcher 共享 dnr。Etcher 维持 ad-hoc 签名，不宣称 Apple notarization；隔离属性只从对应已安装 app 删除。
 - `homebrew/scripts/sync.py` 生成 formula/cask/release 记录；版本比较为数字 key `[major, minor, patch, packaging_release, macos_revision]`，拒绝降级、同 key 更换 URL/哈希。
 - CNB `main` 是自动生成的 Homebrew 分发内容，不是完整开发代码镜像。固定 GitHub 已验证维护提交，原样上传归档及 `.sha256` 到独立 `homebrew-…` Release，匿名验证下载摘要，再生成、安装测试并快进发布完整四项目 tap。保留 CNB 既有历史及非托管文件，不强推、不覆盖附件、不参与 pacman 镜像回收。复用 `CNB_MIRROR_TOKEN`，需该仓库代码与 Release 读写权限；token 和临时上传 URL 不得出现在日志或 Git 配置中。
 - 镜像发布后从公开 CNB tap 验证安装及 GitHub/CNB 双向切换。切换用 `brew tap --custom-remote fansionia/tap <URL>`，随后仅对该 tap 执行 `brew update-reset "$(brew --repository fansionia/tap)"`；文档须说明它会清除该 tap 的手工修改，禁止省略路径。主源更新不依赖 CNB 成功；镜像失败须修复或重试，不以触发成功代替发布完成。

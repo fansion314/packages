@@ -21,7 +21,8 @@ GitHub 源码与发布地址：**https://github.com/fansion314/packages**。
 | Microsoft Edge | `microsoft-edge` | 上游 AUR `microsoft-edge-stable-bin` | — |
 | Obsidian | `obsidian` | `obsidian-electron-bin` | — |
 | Clash Momo | `clash-momo` | `clash-momo-bin` | — |
-| Mihomomo | `mihomomo` | `mihomomo-bin` | `mihomomo` |
+| Mihomomo | `mihomomo` | `mihomomo-bin` | — |
+| [bw-agent](https://github.com/fansion314/bw-agent) | `bw-agent` | `bw-agent-bin` | `bw-agent` |
 
 所有 DNR 后端包是互斥替代品。Arch 仓库还提供 DSH 需要的 `python-pptx`
 和签名公钥维护包 `fansionia-keyring`。Bitwarden/Obsidian 使用官方成品应用和
@@ -152,6 +153,7 @@ sudo pacman -S fansionia/motrix fansionia/dsh fansionia/bitwarden fansionia/obsi
 sudo pacman -S mygo-music
 sudo pacman -S longbridge
 sudo pacman -S microsoft-edge
+sudo pacman -S bw-agent
 sudo pacman -S clash-momo  # 自动安装 mihomomo 和系统 Electron
 sudo pacman -S fansionia/droidloom-runtime fansionia/droidloom-image fansionia/droidloom-gui fansionia/droidloom-base
 ```
@@ -209,6 +211,7 @@ paru -S motrix-electron-bin dsh-electron-bin
 paru -S bitwarden-electron-bin obsidian-electron-bin
 paru -S mygo-music-bin  # 源码构建可选 mygo-music
 paru -S longbridge-bin  # 官方 tarball 重打包可选 longbridge
+paru -S bw-agent-bin       # 或选择源码配方 bw-agent
 paru -S clash-momo mihomomo
 ```
 
@@ -234,8 +237,12 @@ brew tap fansionia/tap https://cnb.cool/fansionia/packages
 ```sh
 brew install fansionia/tap/dnr fansionia/tap/pi-dnr
 brew install --cask fansionia/tap/etcher-dnr
-brew install fansionia/tap/mihomomo
+brew install fansionia/tap/bw-agent
 ```
+
+`bw-agent` 是独立的 Bitwarden 命令行客户端和 SSH agent。安装后可用 `bw-agent service install` 启用用户级服务。升级后重新执行该命令并按需解锁。详见[使用手册](https://github.com/fansion314/bw-agent/blob/main/docs/usage.zh-CN.md)。
+
+Clash Momo 和 Mihomomo 仅维护 Arch Linux x86_64 版本。macOS 和 Windows 的历史 Release 保留。
 
 Homebrew 要求 tap 名称为 `用户/仓库` 两段，不能只写 `fansionia`。
 显式提供 Git URL 时，名称无需与实际仓库路径一致；同一台机器上的
@@ -290,7 +297,7 @@ Worker 嵌入映射配置，不使用 KV，不运行时拉 JSON。保留最近�
 
 发布源主动通知下游，各渠道另有定时同步。GitHub 调度可能延迟。
 本仓库的标签发布会异步调度 `main` 上的 `downstream.yml`，须独立跟进该运行及正式域名安装结果。
-Homebrew 安装验证、原生 Arch 构建/包测试和正式域名 pacman 安装均在 CI 执行。Homebrew 主源同步仍保留维护状态项目的最后版本，但只对 `mihomomo` 跟进新版本。随后固定验证后的维护提交，上传并匿名校验 CNB 附件、测试完整候选 tap，再快进发布 CNB `main`，最后从公开镜像执行双向切换和完整安装验收。镜像失败不会撤回已验证的 GitHub 更新；失败的镜像步骤须修复或重跑，无版本变化时也会检查镜像是否完成。
+Homebrew 安装验证、原生 Arch 构建/包测试和正式域名 pacman 安装均在 CI 执行。Homebrew 主源同步仍保留维护状态项目的最后版本，但只对 `bw-agent` 跟进新版本。随后固定验证后的维护提交，上传并匿名校验 CNB 附件、测试完整候选 tap，再快进发布 CNB `main`，最后从公开镜像执行双向切换和完整安装验收。镜像失败不会撤回已验证的 GitHub 更新；失败的镜像步骤须修复或重跑，无版本变化时也会检查镜像是否完成。
 CI 烟雾测试不代表手动 GUI 或物理 USB 设备已经验收。
 
 ## 维护入口
