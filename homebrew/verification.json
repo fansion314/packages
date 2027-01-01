@@ -1,9 +1,9 @@
 {
   "projects": {
-    "dnr": "9fd88488d24cc826935f046029e3afd75d6afeb6fd2c91d9d282692d0c154c82",
-    "etcher-dnr": "339f9795e531df6c72a4d2c2bc4a946768e6f0868d59e1bfc6e05e028e8aebd6",
-    "mihomomo": "d8571b3a10da52bdc3e7562709fad9acdd03b1e08bfcae85667dec3e6858c0ca",
-    "pi-dnr": "f3566580a0adb5d1213eae0a71f7f685b656eeb9d409e41e98d1c5b1dea085f5"
+    "bw-agent": "d69ee68427f90aee2db06b861280800c51addf03dace6af17558e78a807ab563",
+    "dnr": "b703ccd32ae012f1ff8b4526d00d90db1a0f08f146fb196b3102823009d5cb62",
+    "etcher-dnr": "e0a3ac7b1f1356eba5589ac37cc807f7d8e98f34caa95bddab72722fb94d8cb2",
+    "pi-dnr": "b330f30a70576db99860e662b460f51b8890dc1ebe36da4b20f61083623ae6a1"
   },
   "schema": 1
 }

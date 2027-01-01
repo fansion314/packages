@@ -1,0 +1,19 @@
+{
+  "repository": "fansion314/bw-agent",
+  "tag": "v0.1.0",
+  "version": "0.1.0",
+  "release": 0,
+  "revision": 1,
+  "asset": "bw-agent-0.1.0-macos-arm64-r1.tar.gz",
+  "url": "https://github.com/fansion314/bw-agent/releases/download/v0.1.0/bw-agent-0.1.0-macos-arm64-r1.tar.gz",
+  "github_digest": "sha256:539db0202259d43e7b332bae31ed43f313f5ca39c9d92b2043f5f96e8964a2c1",
+  "source_sha": "486e238ee6f5451ee85a9160237d04db2e956918",
+  "sha256": "539db0202259d43e7b332bae31ed43f313f5ca39c9d92b2043f5f96e8964a2c1",
+  "key": [
+    0,
+    1,
+    0,
+    0,
+    1
+  ]
+}
