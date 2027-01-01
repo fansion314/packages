@@ -85,7 +85,7 @@ diff --git a/src/main/updater/linux-package/linux-update-package-type.ts b/src/m
 +++ b/src/main/updater/linux-package/linux-update-package-type.ts
 @@ -9,7 +9,7 @@
  import { isLinuxRepoConfigured } from './linux-repo-detection'
- import type { LinuxRootPackageType } from '../../../shared/updater/update-status-types'
+ import type { LinuxRootPackageType } from '#shared/updater/update-status-types'
  
 -export type LinuxPackageType = LinuxRootPackageType | 'non-root' | 'unusable'
 +export type LinuxPackageType = LinuxRootPackageType | 'pacman' | 'non-root' | 'unusable'
@@ -165,3 +165,25 @@ diff --git a/src/main/telemetry/linux-platform-props.ts b/src/main/telemetry/lin
  
  /** Parses /etc/os-release text without executing it, mapping ID and ID_LIKE to the closed allowlist. */
  export function parseLinuxOsRelease(raw: string): LinuxDistroId {
+diff --git a/src/cli/runtime/serve/updates/serve-orcad-supervised-base.ts b/src/cli/runtime/serve/updates/serve-orcad-supervised-base.ts
+--- a/src/cli/runtime/serve/updates/serve-orcad-supervised-base.ts
++++ b/src/cli/runtime/serve/updates/serve-orcad-supervised-base.ts
+@@ -73,6 +73,18 @@ async function readPackageBase(
+   appRoot: string,
+   userDataPath: string
+ ): Promise<SupervisedOrcadBase | null> {
++  const marker = await readFile(join(dirname(appRoot), 'package-type'), 'utf8').catch(
++    (error: unknown) => {
++      if (isFileMissing(error)) {
++        return ''
++      }
++      throw error
++    }
++  )
++  // Arch upgrades the supervised server together with the desktop and CLI.
++  if (marker.trim() === 'pacman') {
++    return null
++  }
+   const pkg: unknown = JSON.parse(await readFile(join(appRoot, 'out', 'package.json'), 'utf8'))
+   const appVersion = pkg && typeof pkg === 'object' && 'version' in pkg ? pkg.version : null
+   if (typeof appVersion !== 'string' || !isValidAppVersion(appVersion)) {

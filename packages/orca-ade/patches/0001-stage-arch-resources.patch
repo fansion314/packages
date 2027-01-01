@@ -100,7 +100,7 @@ diff --git a/config/electron-builder.config.cjs b/config/electron-builder.config
      '!skills{,/**/*}',
      '!tests{,/**/*}',
      // Exclude gitignored local screenshot evidence defensively so packaging cannot pick up stray captures.
-@@ -535,112 +512,24 @@
+@@ -535,118 +512,30 @@
    // so a test can point the guard at a scratch bundle instead of needing the repo's out/ built.
    beforePack: (
      context,
@@ -111,7 +111,13 @@ diff --git a/config/electron-builder.config.cjs b/config/electron-builder.config
 +    orcadTemplateDir = join(__dirname, '..', '.build/arch-ssh-template/orcad-template')
    ) => {
      // The template is the server every SSH host gets, so a dark test template must never ship.
-     assertNotDarkBuild([join(__dirname, '..', 'out', 'main'), mobileWebBundleDir, orcadTemplateDir])
+     const outDir = join(__dirname, '..', 'out')
+     assertNotDarkBuild([
+       join(outDir, 'main'),
+       join(outDir, 'cli'),
+       mobileWebBundleDir,
+       orcadTemplateDir
+     ])
      assertPackagedNativeVariantsInstalled(context.electronPlatformName, context.arch)
 -    assertBundledRipgrepInstalled()
      assertBundledBunAotRuntimeReady(
@@ -218,8 +224,8 @@ diff --git a/config/electron-builder.config.cjs b/config/electron-builder.config
 +      throw new Error('The Orca Arch package only targets Linux x64')
 +    }
    },
-   afterPack: async (context) => {
-     if (context.electronPlatformName === 'win32') {
+   ...(hourlyMacDaemon
+     ? { afterSign: (context) => notarizeHourlyApp(context, hourlyMacDaemon) }
 @@ -658,10 +547,8 @@
      if (!existsSync(resourcesDir)) {
        throw new Error(`Missing packaged resources directory: ${resourcesDir}`)
