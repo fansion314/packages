@@ -1,29 +1,29 @@
 {
   "repository": "fansion314/packages",
-  "reference": "obsidian-v1.15.1-2",
+  "reference": "obsidian-v1.16.2-1",
   "packages": {
     "obsidian-electron": {
-      "version": "0:1.15.1-2",
+      "version": "0:1.16.2-1",
       "files": {
-        ".SRCINFO": "a7c795b692f00f97f4a96d5b8d74660c7ca6cca9baadccec3cdeba99931a4b2c",
+        ".SRCINFO": "31c6bbb6009484e4e94525d2c2fbec13eda890813fe9a94e271f15137726d01c",
         "LICENSE-Obsidian": "d9fdc14f9c2fb95bb38310281268fdad413c1b49fa93213df3184f9b0ca1175c",
-        "PKGBUILD": "2d8caeb0ad284cdbd2329e1d073861a8d1fc98620091e20486f25b0a3f01ab1d",
+        "PKGBUILD": "97b03f35d0d4c45558ebd84fd7e87e5967a3cfa0d2d5fec63be398fc824cbf3f",
         "md.obsidian.Obsidian.desktop": "0251425a4f4efdc5efb0384eaee38dd2430107c5a43094877a4fa75b48e43020",
         "obsidian.sh": "5cab5220361350abc9f8faae746366f98f0db97ce9623736e1623f871e2000b9"
       },
       "assets": []
     },
     "obsidian-electron-bin": {
-      "version": "0:1.15.1-2",
+      "version": "0:1.16.2-1",
       "files": {
-        ".SRCINFO": "27340cbf2131bcfe859c38b38bc3df4fb341ae474715a89ec39037c44ec7f396",
-        "PKGBUILD": "9265217283cab4dbdb550fba06f93443038a1e9d977a5f17816fc1cdce7ee08d"
+        ".SRCINFO": "4f030ded113860415d3caf7833e9d7cfce780ede0b75eaea7dd629602e142b64",
+        "PKGBUILD": "caf0546c057976aebdf3ab59a2475939b72ad2bb2620e984e5c7e3007f9a9c11"
       },
       "assets": [
         {
-          "url": "https://github.com/fansion314/packages/releases/download/obsidian-v1.15.1-2/obsidian-1.15.1-2-x86_64.pkg.tar.zst",
-          "sha256": "30346c25bfb7f6f2f2763dda1e6a8f261bda2de741776baf676f7d66e6efa2db",
-          "size": 8086778
+          "url": "https://github.com/fansion314/packages/releases/download/obsidian-v1.16.2-1/obsidian-1.16.2-1-x86_64.pkg.tar.zst",
+          "sha256": "0330dc955ea2a9b9ff070defd3ceea5ce5ac2acc35df3330651450d3ec35cde8",
+          "size": 8423392
         }
       ]
     }

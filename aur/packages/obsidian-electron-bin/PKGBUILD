@@ -1,6 +1,6 @@
 pkgname=obsidian-electron-bin
-pkgver=1.15.1
-pkgrel=2
+pkgver=1.16.2
+pkgrel=1
 pkgdesc='Obsidian with the latest system Electron (prebuilt GitHub release)'
 arch=('x86_64')
 url='https://github.com/fansion314/packages'
@@ -12,9 +12,9 @@ options=('!strip' '!debug')
 
 # This pacman package is built by GitHub Actions from the sibling recipe.
 _package="obsidian-${pkgver}-${pkgrel}-x86_64.pkg.tar.zst"
-source_x86_64=("https://github.com/fansion314/packages/releases/download/obsidian-v1.15.1-2/${_package}")
+source_x86_64=("https://github.com/fansion314/packages/releases/download/obsidian-v1.16.2-1/${_package}")
 noextract=("${_package}")
-sha256sums_x86_64=('30346c25bfb7f6f2f2763dda1e6a8f261bda2de741776baf676f7d66e6efa2db')
+sha256sums_x86_64=('0330dc955ea2a9b9ff070defd3ceea5ce5ac2acc35df3330651450d3ec35cde8')
 
 package() {
     bsdtar -xf "$srcdir/$_package" -C "$pkgdir" usr
