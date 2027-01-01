@@ -1,5 +1,5 @@
 pkgname=fansionia-keyring
-pkgver=20261105
+pkgver=20270101
 pkgrel=1
 pkgdesc='Fansionia repository signing keys'
 arch=('any')
