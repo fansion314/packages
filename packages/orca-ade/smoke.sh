@@ -49,8 +49,10 @@ timeout 30s "$cli" serve --help | grep -Fi 'Usage: orca-cli serve'
 grep -F 'use `orca-cli`' "$source_dir/skills/orchestration/SKILL.md"
 timeout 30s "$resources/runtime/bun-aot/orca-runtime" --version | grep -Fx "$version"
 
-/usr/bin/node "$source_dir/arch-linux/ssh-template.cjs" verify "$resources/ssh-template"
+/usr/bin/node "$source_dir/arch-linux/ssh-template.cjs" verify-installed "$resources/ssh-template"
 diff -qr "$source_dir/.build/arch-ssh-template" "$resources/ssh-template"
+/usr/bin/node "$source_dir/arch-linux/verify-local.cjs" "$resources"
+python "$smoke_dir/smoke-serve.py" "$stage"
 (
   cd "$stage"
   timeout 80s /usr/bin/node "$smoke_dir/smoke-runtime.cjs" "$resources" "$source_dir"

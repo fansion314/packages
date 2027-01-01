@@ -85,3 +85,13 @@ rm -f "$resources/node_modules/ssh2/util/pagent.exe"
 rm -rf "$resources/node_modules/serve-sim/Sources"
 rm -f "$resources/node_modules/serve-sim/bin/serve-sim-bin" \
   "$resources/node_modules/serve-sim/dist/simcam/"{libSimCameraInjector.dylib,serve-sim-camera-helper}
+
+# Build after electron-builder so the local template cannot leak into app.asar.
+# Use the exact desktop helpers. Only this machine runs this Arch glibc slot.
+install -d .build/arch-helpers/linux-x64-glibc
+for helper in orca-terminal-host orca-sidecar journal-file-lock orca-provider-exec orca-worktree-cow-clone; do
+  ln -f "$resources/bin/$helper" ".build/arch-helpers/linux-x64-glibc/$helper"
+done
+ORCAD_RUST_BIN_DIR="$PWD/.build/arch-helpers" ORCAD_OMIT_AGENT_BROWSER=0 \
+  node config/scripts/orcad-distribution/template/build-orcad-template.mjs \
+    --standalone-bun --targets linux-x64-glibc --arch-local

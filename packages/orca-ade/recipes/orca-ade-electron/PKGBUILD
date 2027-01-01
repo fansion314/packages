@@ -51,6 +51,23 @@ package() {
   install -d "$resources" "$pkgdir/usr/bin"
   cp -a dist/linux-unpacked/resources/. "$resources/"
   cp -a .build/arch-ssh-template "$resources/ssh-template"
+  local out="$resources/app.asar.unpacked/out"
+  cp -a out/orcad-template "$out/"
+  local slot="$out/orcad-template/targets/linux-x64-glibc"
+  local file
+  # Slot verification requires regular files. Hard links also keep both entry names.
+  cmp "$resources/runtime/bun-aot/orca-runtime" "$slot/orcad"
+  ln -f "$resources/runtime/bun-aot/orca-runtime" "$slot/orcad"
+  cmp "$resources/agent-browser-linux-x64" "$slot/agent-browser-linux-x64"
+  ln -f "$resources/agent-browser-linux-x64" "$slot/agent-browser-linux-x64"
+  cmp "$resources/ssh-template/ripgrep/linux-x64/rg" "$slot/ripgrep/linux-x64/rg"
+  ln -f "$resources/ssh-template/ripgrep/linux-x64/rg" "$slot/ripgrep/linux-x64/rg"
+  for file in "$slot"/bin/*; do
+    cmp "$resources/bin/${file##*/}" "$file"
+    ln -f "$resources/bin/${file##*/}" "$file"
+  done
+  node arch-linux/verify-local.cjs "$resources"
+  node arch-linux/ssh-template.cjs verify-installed "$resources/ssh-template"
   install -Dm755 arch-linux/orca-ade "$resources/bin/orca-ade"
   ln -s ../lib/orca-ade/bin/orca-ade "$pkgdir/usr/bin/orca-ade"
   ln -s ../lib/orca-ade/bin/orca-cli "$pkgdir/usr/bin/orca-cli"

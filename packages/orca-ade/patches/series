@@ -3,3 +3,4 @@
 0003-use-system-bun-for-builds.patch
 0004-respect-system-electron.patch
 0005-linux-cli-command.patch
+0006-local-standalone-bun.patch

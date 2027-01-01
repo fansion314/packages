@@ -33,7 +33,7 @@ function expectedPaths(resources, manifest) {
   return paths
 }
 
-function verify(resources) {
+function verify(resources, installed = false) {
   // Refuse symlinks, special files, extra files and hardlinks into another payload.
   const files = []
   function walk(directory, prefix = '') {
@@ -43,6 +43,12 @@ function verify(resources) {
       const stat = lstatSync(local)
       if (stat.isDirectory()) {
         walk(local, path + '/')
+      } else if (installed && path === 'ripgrep/linux-x64/rg' && stat.isFile() && stat.nlink === 2) {
+        // Only the installed package can share this exact file with its local slot.
+        const peer = lstatSync(join(dirname(resources),
+          'app.asar.unpacked/out/orcad-template/targets/linux-x64-glibc', path))
+        if (peer.dev !== stat.dev || peer.ino !== stat.ino) throw new Error('Unexpected rg hard link')
+        files.push(path)
       } else if (stat.isFile() && stat.nlink === 1) {
         files.push(path)
       } else {
@@ -121,10 +127,11 @@ async function extract(deb, digest, destination) {
 
 async function main([action, input, digest, output]) {
   if (action === 'verify' && input && !digest) return verify(resolve(input))
+  if (action === 'verify-installed' && input && !digest) return verify(resolve(input), true)
   if (action === 'extract' && input && /^[0-9a-f]{64}$/.test(digest) && output) {
     return extract(resolve(input), digest, resolve(output))
   }
-  throw new Error('Usage: ssh-template.cjs extract DEB SHA256 DESTINATION | verify DIRECTORY')
+  throw new Error('Usage: ssh-template.cjs extract DEB SHA256 DESTINATION | verify DIRECTORY | verify-installed DIRECTORY')
 }
 
 main(process.argv.slice(2)).catch((error) => {
